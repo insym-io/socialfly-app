@@ -37,7 +37,15 @@ export class AuthService {
     return isDisposableEmailDomain(domain) || !!isFakeDomain(domain);
   }
 
-  async canRegister(provider: string) {
+  async canRegister(provider: string, email?: string) {
+    const allowed = (process.env.SIGNUP_ALLOWED_EMAILS || '')
+      .split(',')
+      .map((p) => p.trim().toLowerCase())
+      .filter(Boolean);
+    if (email && allowed.includes(email.toLowerCase())) {
+      return true;
+    }
+
     if (
       process.env.DISABLE_REGISTRATION !== 'true' ||
       provider === Provider.GENERIC
@@ -75,7 +83,7 @@ export class AuthService {
           throw new Error('Email already exists');
         }
 
-        if (!(await this.canRegister(provider))) {
+        if (!(await this.canRegister(provider, body.email))) {
           throw new Error('Registration is disabled');
         }
 

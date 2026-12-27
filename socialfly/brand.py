@@ -322,6 +322,24 @@ for path in (REACT / "translation/locales").glob("*/translation.json"):
 if texts < 90 or translated < 300:
     raise SystemExit(f"only {texts} texts and {translated} translations found, check upstream")
 
+# ---------------------------------------------------------------- only what works here
+# Nothing on screen that is not set up on our server: Google sign-in needs its own keys, the Agent an AI key.
+edit(UI / "layout/top.menu.tsx", ("      name: 'Agent',\n", "      name: 'Agent',\n      hide: true,\n"))
+cut(UI / "auth/login.tsx", r'          <div className="text-\[14px\] mt-\[32px\] mb-\[12px\]">\s*\{t\(\'continue_with\'.*?<div className="px-\[16px\]">\{t\(\'or\', \'or\'\)\}</div>\s*</div>\s*</div>\n',
+    '          <div className="flex flex-col mt-[32px]">\n')
+cut(UI / "auth/register.tsx", r'          <div className="text-\[14px\] mt-\[32px\] mb-\[12px\]">\s*\{t\(\'continue_with\'.*?<div className="px-\[16px\]">\{t\(\'or\', \'or\'\)\}</div>\s*</div>\s*</div>\s*\)\}\n',
+    '          <div className="flex flex-col text-[14px] mt-[32px]">\n')
+
+# ---------------------------------------------------------------- one address at a time
+# Sign-up can stay closed while a named address (Meta's reviewer, a customer) may still open an account.
+edit(Path("apps/backend/src/services/auth/auth.service.ts"),
+     ("async canRegister(provider: string) {\n    if (\n",
+      "async canRegister(provider: string, email?: string) {\n    const allowed = (process.env.SIGNUP_ALLOWED_EMAILS || '')\n"
+      "      .split(',')\n      .map((p) => p.trim().toLowerCase())\n      .filter(Boolean);\n"
+      "    if (email && allowed.includes(email.toLowerCase())) {\n      return true;\n    }\n\n    if (\n"),
+     ("        if (!(await this.canRegister(provider))) {\n          throw new Error('Registration is disabled');\n        }\n\n        const create = await this._organizationService.createOrgAndUser(\n          body,",
+      "        if (!(await this.canRegister(provider, body.email))) {\n          throw new Error('Registration is disabled');\n        }\n\n        const create = await this._organizationService.createOrgAndUser(\n          body,"))
+
 # ---------------------------------------------------------------- nothing left behind
 left = []
 for path in (p for root in ROOTS for p in root.rglob("*") if p.suffix in (".ts", ".tsx", ".scss", ".json")):
