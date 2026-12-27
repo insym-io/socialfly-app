@@ -55,7 +55,7 @@ export const ShowNotification: FC<{
         </div>
       </div>
       {newNotification && (
-        <div className="w-[8px] h-[8px] mt-[6px] rounded-full bg-[#1f5eff] shrink-0" />
+        <div className="w-[8px] h-[8px] mt-[6px] rounded-full bg-btnPrimary shrink-0" />
       )}
     </div>
   );
@@ -99,7 +99,7 @@ export const NotificationOpenComponent = () => {
           {t('notifications', 'Notifications')}
         </div>
         {!!newCount && (
-          <div className="h-[20px] min-w-[20px] px-[6px] rounded-full bg-[#1f5eff] text-white text-[12px] font-[600] flex items-center justify-center">
+          <div className="h-[20px] min-w-[20px] px-[6px] rounded-full bg-btnPrimary text-white text-[12px] font-[600] flex items-center justify-center">
             {newCount}
           </div>
         )}
@@ -113,7 +113,7 @@ export const NotificationOpenComponent = () => {
         )}
         {!isLoading && !notifications.length && (
           <div className="flex flex-col items-center justify-center gap-[12px] py-[40px] px-[16px] text-center">
-            <div className="w-[48px] h-[48px] rounded-full bg-[#1f5eff]/10 flex items-center justify-center text-[#1f5eff]">
+            <div className="w-[48px] h-[48px] rounded-full bg-btnPrimary/10 flex items-center justify-center text-[#1f5eff]">
               <svg
                 xmlns="http://www.w3.org/2000/svg"
                 width="24"

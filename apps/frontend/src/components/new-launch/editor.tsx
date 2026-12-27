@@ -431,7 +431,7 @@ export const EditorWrapper: FC<{
           onClick={goBackToGlobal}
         >
           <div className="flex gap-[6px] items-center mobile:hidden">
-            <div className="w-[8px] h-[8px] rounded-full bg-[#7fa6ff]" />
+            <div className="w-[8px] h-[8px] rounded-full bg-btnPrimary" />
             <div className="text-[14px] font-[600]">
               {t('editing_a_specific_network', 'Editing a Specific Network')}
             </div>
@@ -504,7 +504,7 @@ export const EditorWrapper: FC<{
               )}
             </div>
             <div>
-              <div className="text-white rounded-[8px] h-[44px] px-[20px] bg-[#3b74ff] cursor-pointer flex justify-center items-center">
+              <div className="text-white rounded-[10px] h-[44px] px-[20px] bg-btnPrimary cursor-pointer flex justify-center items-center">
                 {t('edit_content', 'Edit content')}
               </div>
             </div>
@@ -572,7 +572,9 @@ export const EditorWrapper: FC<{
                   // on phones the icons sit in the corner, next to the first line
                   'flex flex-col items-center gap-[10px] pe-[12px] mobile:absolute mobile:top-[24px] mobile:end-0 mobile:z-[100] mobile:flex-row-reverse mobile:gap-[12px] mobile:pe-0',
                   // the first post can't be deleted on phones, like the app
-                  index === 0 && 'mobile:hidden'
+                  index === 0 && 'mobile:hidden',
+                  // a single post has nothing to be ordered against
+                  items.length === 1 && '!hidden'
                 )}
               >
                 <div className="mobile:hidden">
@@ -590,7 +592,7 @@ export const EditorWrapper: FC<{
                       'delete_post_tooltip',
                       'Delete Post'
                     )}
-                    className="cursor-pointer text-[#FF3F3F]"
+                    className="cursor-pointer text-bad"
                   />
                 )}
                 {index > 0 && (

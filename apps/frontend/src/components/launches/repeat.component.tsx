@@ -95,11 +95,11 @@ export const RepeatComponent: FC<{
               <div
                 className={clsx(
                   'w-[24px] h-[24px] rounded-full border-[1.5px] flex justify-center items-center',
-                  selected ? 'border-[#7fa6ff]' : 'border-newTextColor/20'
+                  selected ? 'border-btnPrimary' : 'border-newTextColor/20'
                 )}
               >
                 {selected && (
-                  <div className="w-[12px] h-[12px] rounded-full bg-[#7fa6ff]" />
+                  <div className="w-[12px] h-[12px] rounded-full bg-btnPrimary" />
                 )}
               </div>
             </div>
@@ -114,7 +114,7 @@ export const RepeatComponent: FC<{
       ref={ref}
       className={clsx(
         'border rounded-[8px] justify-center flex items-center relative h-[44px] text-[15px] font-[600] select-none',
-        isOpen ? 'border-[#1f5eff]' : 'border-newTextColor/10',
+        isOpen ? 'border-btnPrimary' : 'border-newTextColor/10',
       )}
     >
       <div
@@ -134,7 +134,7 @@ export const RepeatComponent: FC<{
         </div>
       </div>
       {isOpen && (
-        <div className="z-[300] absolute start-0 bottom-[100%] w-[240px] bg-newBgColorInner p-[12px] menu-shadow -translate-y-[10px] flex flex-col">
+        <div className="z-[300] absolute start-0 bottom-[100%] w-[240px] bg-newBgColorInner border border-newTableBorder p-[12px] menu-shadow -translate-y-[10px] flex flex-col">
           {list.map((p) => (
             <div
               onClick={() => {
@@ -142,7 +142,7 @@ export const RepeatComponent: FC<{
                 setIsOpen(false);
               }}
               key={p.label}
-              className="h-[40px] py-[8px] px-[20px] -mx-[12px] hover:bg-newBgColor"
+              className="h-[40px] py-[8px] px-[20px] -mx-[12px] hover:bg-boxHover"
             >
               {p.label}
             </div>

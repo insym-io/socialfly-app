@@ -71,7 +71,7 @@ export function Login() {
       <form className="flex-1 flex" onSubmit={form.handleSubmit(onSubmit)}>
         <div className="flex flex-col flex-1">
           <div>
-            <h1 className="text-[40px] font-[500] -tracking-[0.8px] text-start cursor-pointer">
+            <h1 className="text-[32px] leading-[1.15] font-[700] tracking-[-0.02em] text-start">
               {t('sign_in', 'Sign In')}
             </h1>
           </div>
@@ -104,7 +104,7 @@ export function Login() {
                   </p>
                   <Link
                     href="/auth/activate"
-                    className="text-amber-400 underline hover:font-bold text-sm"
+                    className="text-amber-400 underline hover:text-textItemFocused text-sm"
                   >
                     {t('resend_activation_email', 'Resend Activation Email')}
                   </Link>
@@ -114,7 +114,7 @@ export function Login() {
                 <div className="w-full flex">
                   <Button
                     type="submit"
-                    className="flex-1 rounded-[10px] !h-[52px]"
+                    className="flex-1 rounded-[10px] !h-[48px]"
                     loading={loading}
                   >
                     {t('sign_in_1', 'Sign in')}
@@ -129,7 +129,7 @@ export function Login() {
                 <p className="mt-4 text-sm">
                   <Link
                     href="/auth/forgot"
-                    className="underline hover:font-bold cursor-pointer"
+                    className="underline hover:text-textItemFocused cursor-pointer"
                   >
                     {t('forgot_password', 'Forgot password')}
                   </Link>

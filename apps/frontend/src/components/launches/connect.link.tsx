@@ -35,7 +35,7 @@ const Wrapper: FC<{ children: ReactNode }> = ({ children }) => (
   <div className="flex flex-1 items-center justify-center text-white relative overflow-hidden">
     {/* Background gradient decoration */}
     <div className="absolute inset-0 opacity-30">
-      <div className="absolute top-[20%] left-[10%] w-[300px] h-[300px] bg-[#1f5eff] rounded-full blur-[120px]" />
+      <div className="absolute top-[20%] left-[10%] w-[300px] h-[300px] bg-btnPrimary rounded-full blur-[120px]" />
       <div className="absolute bottom-[20%] right-[10%] w-[250px] h-[250px] bg-[#7fa6ff] rounded-full blur-[120px]" />
     </div>
     {children}
@@ -99,7 +99,7 @@ export const ConnectLink: FC<{ token: string }> = ({ token }) => {
     return (
       <Wrapper>
         <div className="relative z-10 flex justify-center">
-          <div className="w-[48px] h-[48px] border-[3px] border-[#1f5eff] border-t-transparent rounded-full animate-spin" />
+          <div className="w-[48px] h-[48px] border-[3px] border-btnPrimary border-t-transparent rounded-full animate-spin" />
         </div>
       </Wrapper>
     );
@@ -125,7 +125,7 @@ export const ConnectLink: FC<{ token: string }> = ({ token }) => {
           <div className="text-[28px] font-semibold mb-[12px]">
             {t('connect_link_expired', 'This link is no longer valid')}
           </div>
-          <div className="text-[16px] text-[#9C9C9C] max-w-[400px]">
+          <div className="text-[16px] text-[#96a3bb] max-w-[400px]">
             {t(
               'connect_link_expired_description',
               'Connection links work for one hour. Ask whoever sent it to you for a new one.'
@@ -146,19 +146,19 @@ export const ConnectLink: FC<{ token: string }> = ({ token }) => {
   return (
     <Wrapper>
       <div className="relative z-10 w-full max-w-[500px] mx-auto px-[20px] py-[40px]">
-        <div className="bg-[#1A1919] rounded-[16px] overflow-hidden flex flex-col">
+        <div className="bg-[#151c2b] rounded-[16px] overflow-hidden flex flex-col">
           <div className="relative h-[140px] bg-[#141313] overflow-hidden flex items-center justify-center gap-[14px]">
-            <div className="absolute -top-[70px] left-[5%] w-[260px] h-[200px] bg-[#1f5eff] rounded-full blur-[60px] opacity-80" />
+            <div className="absolute -top-[70px] left-[5%] w-[260px] h-[200px] bg-btnPrimary rounded-full blur-[60px] opacity-80" />
             <div className="absolute -bottom-[90px] right-0 w-[240px] h-[200px] bg-[#7fa6ff] rounded-full blur-[70px] opacity-60" />
             <div className="absolute inset-0 bg-[radial-gradient(rgba(255,255,255,0.22)_1px,transparent_1px)] bg-[length:7px_7px]" />
-            <div className="relative w-[72px] h-[72px] rounded-[18px] bg-[#0B0A0A] border-[2px] border-white/20 shadow-[0_8px_24px_rgba(0,0,0,0.45)] flex items-center justify-center">
+            <div className="relative w-[72px] h-[72px] rounded-[18px] bg-[#0d1320] border-[2px] border-white/20 shadow-[0_8px_24px_rgba(0,0,0,0.45)] flex items-center justify-center">
               <img
                 src="/brand.svg"
                 alt="SocialFLy"
                 className="w-[40px] h-[44px]"
               />
             </div>
-            <div className="relative w-[36px] h-[36px] rounded-[10px] bg-[#1A1919] border border-[#2A2929] flex items-center justify-center">
+            <div className="relative w-[36px] h-[36px] rounded-[10px] bg-[#151c2b] border border-[#263046] flex items-center justify-center">
               <svg
                 className="w-[18px] h-[18px]"
                 viewBox="0 0 24 24"
@@ -173,7 +173,7 @@ export const ConnectLink: FC<{ token: string }> = ({ token }) => {
                 <path d="M8 12h8" />
               </svg>
             </div>
-            <div className="relative w-[72px] h-[72px] rounded-[18px] bg-[#0B0A0A] border-[2px] border-white/20 shadow-[0_8px_24px_rgba(0,0,0,0.45)] flex items-center justify-center">
+            <div className="relative w-[72px] h-[72px] rounded-[18px] bg-[#0d1320] border-[2px] border-white/20 shadow-[0_8px_24px_rgba(0,0,0,0.45)] flex items-center justify-center">
               <PlatformIcon
                 identifier={data.identifier}
                 size={44}
@@ -192,7 +192,7 @@ export const ConnectLink: FC<{ token: string }> = ({ token }) => {
               )}
             </h1>
 
-            <div className="border border-[#2A2929] rounded-[12px] p-[16px] flex flex-col gap-[14px] text-[14px]">
+            <div className="border border-[#263046] rounded-[12px] p-[16px] flex flex-col gap-[14px] text-[14px]">
               <Row
                 icon={
                   <path d="M12 3l7 3v5c0 4.5-3 8.5-7 10-4-1.5-7-5.5-7-10V6l7-3z" />
@@ -245,7 +245,7 @@ export const ConnectLink: FC<{ token: string }> = ({ token }) => {
               )}
             </div>
 
-            <div className="text-[12px] uppercase tracking-[0.5px] text-[#9C9C9C] text-center">
+            <div className="text-[12px] uppercase tracking-[0.5px] text-[#96a3bb] text-center">
               {t(
                 'connect_link_next',
                 'You will be taken to {{platform}} to sign in and approve the access',
@@ -257,7 +257,7 @@ export const ConnectLink: FC<{ token: string }> = ({ token }) => {
               <button
                 onClick={connect}
                 disabled={submitting}
-                className="bg-[#1f5eff] hover:bg-[#3b74ff] disabled:opacity-50 text-white rounded-[8px] py-[12px] px-[16px] text-[14px] font-semibold transition-colors"
+                className="bg-btnPrimary hover:bg-btnPrimary disabled:opacity-50 text-white rounded-[8px] py-[12px] px-[16px] text-[14px] font-semibold transition-colors"
               >
                 {submitting
                   ? t('connect_link_connecting', 'Connecting...')
@@ -276,7 +276,7 @@ export const ConnectLink: FC<{ token: string }> = ({ token }) => {
                     )}
                 </div>
               )}
-              <div className="text-[12px] text-[#9C9C9C] text-center">
+              <div className="text-[12px] text-[#96a3bb] text-center">
                 {t(
                   'connect_link_close',
                   'Not what you expected? Close this page and nothing will be connected.'
@@ -286,7 +286,7 @@ export const ConnectLink: FC<{ token: string }> = ({ token }) => {
           </div>
         </div>
 
-        <div className="mt-[20px] flex items-center justify-center gap-[8px] text-[14px] text-[#9C9C9C]">
+        <div className="mt-[20px] flex items-center justify-center gap-[8px] text-[14px] text-[#96a3bb]">
           {t('connect_link_secured_by', 'Secured by')}
           <span className="text-white flex">
             <LogoTextComponent />

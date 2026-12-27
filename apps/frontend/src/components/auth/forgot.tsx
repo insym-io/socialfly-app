@@ -40,7 +40,7 @@ export function Forgot() {
       <FormProvider {...form}>
         <form onSubmit={form.handleSubmit(onSubmit)}>
           <div>
-            <h1 className="text-3xl font-bold text-start mb-4 cursor-pointer">
+            <h1 className="text-[32px] leading-[1.15] font-[700] tracking-[-0.02em] text-start mb-4">
               {t('forgot_password_1', 'Forgot Password')}
             </h1>
           </div>
@@ -57,7 +57,7 @@ export function Forgot() {
               </div>
               <div className="text-center mt-6">
                 <div className="w-full flex">
-                  <Button type="submit" className="flex-1 !h-[52px] !rounded-[10px]" loading={loading}>
+                  <Button type="submit" className="flex-1 !h-[48px] !rounded-[10px]" loading={loading}>
                     {t(
                       'send_password_reset_email',
                       'Send Password Reset Email'

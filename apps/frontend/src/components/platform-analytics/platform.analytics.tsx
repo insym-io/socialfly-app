@@ -178,7 +178,7 @@ export const PlatformAnalytics = () => {
               </svg>
             </div>
           </div>
-          <div className="flex gap-[2px] mobile:gap-[6px] flex-col mobile:flex-row mobile:overflow-x-auto -mx-[6px] group-[.sidebar]:mx-0 scrollbar scrollbar-thumb-fifth scrollbar-track-newBgColor">
+          <div className="flex gap-[2px] mobile:gap-[6px] flex-col mobile:flex-row mobile:overflow-x-auto mobile:scrollbar-none -mx-[6px] mobile:-mx-[16px] mobile:px-[16px] group-[.sidebar]:mx-0 scrollbar scrollbar-thumb-fifth scrollbar-track-newBgColor">
             {sortedIntegrations.map((integration, index) => (
               <div
                 key={integration.id}

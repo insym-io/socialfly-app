@@ -379,7 +379,7 @@ const AppliedCouponDisplay: FC<{
 
   return (
     <div className="flex flex-col gap-[8px]">
-      <div className="flex items-center gap-[12px] p-[16px] rounded-[12px] border border-[#1f5eff]/30 bg-[#1f5eff]/10">
+      <div className="flex items-center gap-[12px] p-[16px] rounded-[12px] border border-btnPrimary/30 bg-btnPrimary/10">
         <div className="flex-1">
           <div className="flex items-center gap-[8px] flex-wrap">
             <svg

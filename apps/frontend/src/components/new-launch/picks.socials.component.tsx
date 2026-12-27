@@ -134,70 +134,56 @@ export const PicksSocialsComponent: FC<{
     );
   }
 
-  // an unselected channel is grayed out and a locked one faded, as a whole. A
-  // brand mark can't be: only its avatar is (see isBrandMark)
-  const dimChannel = (integration: Integrations) =>
-    clsx(
-      selectedIntegrations.findIndex(
-        (p) => p.integration.id === integration.id
-      ) === -1 && 'grayscale',
-      locked && 'opacity-50'
-    );
-
   return (
-    <div className={clsx('flex', locked && 'pointer-events-none')}>
-      <div className="flex flex-1">
-        <div className="innerComponent flex-1 flex">
-          <div className="flex flex-wrap gap-[12px] flex-1">
-            {availableIntegrations.map((integration) => (
-              <div
-                key={integration.id}
-                className="flex gap-[8px] items-center"
-                {...(toolTip && {
-                  'data-tooltip-id': 'tooltip',
-                  'data-tooltip-content': integration.name,
-                })}
-              >
-                <div
-                  onClick={toggleIntegration(integration)}
-                  className={clsx(
-                    'cursor-pointer border-[2px] relative rounded-full flex justify-center items-center bg-fifth filter transition-all duration-500',
-                    selectedIntegrations.findIndex(
-                      (p) => p.integration.id === integration.id
-                    ) === -1
-                      ? 'border-transparent'
-                      : 'border-[#3b74ff]',
-                    !isBrandMark(integration.identifier) &&
-                      dimChannel(integration)
-                  )}
-                >
-                  <ImageWithFallback
-                    fallbackSrc="/no-picture.jpg"
-                    src={integration.picture || '/no-picture.jpg'}
-                    className={clsx(
-                      'rounded-full transition-all min-w-[42px] border-[1.5px] min-h-[42px]',
-                      selectedIntegrations.findIndex(
-                        (p) => p.integration.id === integration.id
-                      ) === -1
-                        ? 'border-transparent'
-                        : 'border-[#000]',
-                      isBrandMark(integration.identifier) &&
-                        dimChannel(integration)
-                    )}
-                    alt={integration.identifier}
-                    width={42}
-                    height={42}
-                  />
-                  <PlatformBadge
-                    integration={integration}
-                    inactive={!!dimChannel(integration)}
-                  />
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-      </div>
+    <div
+      className={clsx(
+        'flex flex-1 flex-wrap gap-[8px]',
+        // many Pages: the list scrolls instead of pushing the text away
+        'max-h-[156px] overflow-y-auto scrollbar scrollbar-thumb-newColColor scrollbar-track-newBgColorInner',
+        locked && 'pointer-events-none'
+      )}
+    >
+      {availableIntegrations.map((integration) => {
+        const selected = selectedIntegrations.some(
+          (p) => p.integration.id === integration.id
+        );
+        return (
+          <button
+            type="button"
+            key={integration.id}
+            aria-pressed={selected}
+            onClick={toggleIntegration(integration)}
+            {...(toolTip && {
+              'data-tooltip-id': 'tooltip',
+              'data-tooltip-content': integration.name,
+            })}
+            className={clsx(
+              'flex items-center gap-[12px] h-[46px] ps-[6px] pe-[14px] max-w-[240px] rounded-[12px] border text-[14px] font-[600] transition-colors',
+              selected
+                ? 'border-btnPrimary bg-boxFocused text-textItemFocused'
+                : 'border-newTableBorder text-textItemBlur hover:text-newTextColor hover:bg-boxHover'
+            )}
+          >
+            <span className="relative shrink-0">
+              <ImageWithFallback
+                fallbackSrc="/no-picture.jpg"
+                src={integration.picture || '/no-picture.jpg'}
+                className={clsx(
+                  'rounded-[8px] w-[32px] h-[32px] object-cover',
+                  locked && 'opacity-50'
+                )}
+                alt=""
+                width={32}
+                height={32}
+              />
+              <PlatformBadge integration={integration} inactive={locked} />
+            </span>
+            <span className={clsx('truncate', locked && 'opacity-50')}>
+              {integration.name}
+            </span>
+          </button>
+        );
+      })}
     </div>
   );
 };

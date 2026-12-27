@@ -6,6 +6,7 @@ import { FC, ReactNode } from 'react';
 import { textSlicer } from '@gitroom/helpers/utils/count.length';
 import { escape } from 'lodash';
 import { PlatformIcon } from '@gitroom/frontend/components/ui/platform.icon.component';
+import { useT } from '@gitroom/react/translation/get.transation.service.client';
 import { useLaunchStore } from '@gitroom/frontend/components/new-launch/store';
 import { stripHtmlValidation } from '@gitroom/helpers/utils/strip.html.validation';
 
@@ -13,6 +14,7 @@ export const GeneralPreviewComponent: FC<{
   maximumCharacters?: number;
   firstPostCard?: ReactNode;
 }> = (props) => {
+  const t = useT();
   const { value: topValue, integration } = useIntegration();
   const current = useLaunchStore((state) => state.current);
   const mediaDir = useMediaDirectory();
@@ -95,7 +97,7 @@ export const GeneralPreviewComponent: FC<{
             <div className="flex-1 flex flex-col gap-[4px]">
               <div className="flex">
                 <div className="h-[22px] text-[15px] font-[700]">
-                  {current === 'global' ? 'Global Edit' : integration?.name}
+                  {current === 'global' ? t('your_post', 'Your post') : integration?.name}
                 </div>
                 <div className="text-[15px] text-customColor26 mt-[1px] ms-[2px]">
                   <svg

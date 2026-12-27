@@ -52,7 +52,7 @@ export function ForgotReturn({ token }: { token: string }) {
     <FormProvider {...form}>
       <form onSubmit={form.handleSubmit(onSubmit)}>
         <div>
-          <h1 className="text-3xl font-bold text-start mb-4 cursor-pointer">
+          <h1 className="text-[32px] leading-[1.15] font-[700] tracking-[-0.02em] text-start mb-4">
             {t('forgot_password_1', 'Forgot Password')}
           </h1>
         </div>

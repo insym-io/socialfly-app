@@ -131,7 +131,7 @@ export const SettingsPopup: FC<{
   return (
     <>
       <div className="bg-newBgColorInner p-[16px] mobile:px-[16px] mobile:py-[10px] flex flex-col w-[248px] mobile:w-full">
-        <div className="flex flex-1 flex-col gap-[2px] mobile:flex-row mobile:gap-[6px] mobile:overflow-x-auto scrollbar scrollbar-thumb-fifth scrollbar-track-newBgColor">
+        <div className="flex flex-1 flex-col gap-[2px] mobile:flex-row mobile:gap-[6px] mobile:overflow-x-auto scrollbar scrollbar-thumb-newColColor scrollbar-track-newBgColorInner mobile:scrollbar-none mobile:-mx-[16px] mobile:px-[16px]">
           {list.map(({ tab: tabKey, label }) => (
             <button
               type="button"
@@ -151,7 +151,7 @@ export const SettingsPopup: FC<{
         </div>
         <div>
           {showLogout && (
-            <div className="mt-4 mobile:mt-[8px]">
+            <div className="mt-4 px-[12px] text-[14px] mobile:hidden">
               <LogoutComponent />
             </div>
           )}
@@ -243,6 +243,12 @@ export const SettingsPopup: FC<{
               )}
             </div>
           </form>
+          {/* phones: signing out sits after the settings, not between them */}
+          {showLogout && (
+            <div className="hidden mobile:block py-[16px] text-center text-[14px] font-[600]">
+              <LogoutComponent />
+            </div>
+          )}
         </FormProvider>
       </div>
     </>

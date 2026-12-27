@@ -289,7 +289,7 @@ export const DatePicker: FC<{
   });
   return (
     <div
-      className="px-[16px] border border-newTextColor/10 mobile:border-newTextColor/[0.08] rounded-[8px] mobile:rounded-[6px] justify-center flex gap-[8px] items-center relative h-[44px] mobile:h-[34px] text-[15px] mobile:text-[13px] whitespace-nowrap font-[600] ml-[7px] mobile:ml-0 select-none flex-1 mobile:min-w-0"
+      className="px-[16px] border border-newTableBorder hover:bg-boxHover transition-colors cursor-pointer rounded-[10px] mobile:rounded-[8px] justify-center flex gap-[8px] items-center relative h-[44px] mobile:h-[34px] text-[15px] mobile:text-[13px] whitespace-nowrap font-[600] ml-[7px] mobile:ml-0 select-none flex-1 mobile:min-w-0"
       onClick={onOpen || changeShow}
       ref={ref}
     >
@@ -297,7 +297,7 @@ export const DatePicker: FC<{
         <CalendarIcon />
       </div>
       <div className="cursor-pointer mobile:hidden">
-        {date.format(isUSCitizen() ? 'MM/DD/YYYY hh:mm A' : 'DD/MM/YYYY HH:mm')}
+        {date.format(isUSCitizen() ? 'ddd, MMM D, h:mm A' : 'ddd D MMM, HH:mm')}
       </div>
       <div className="cursor-pointer hidden mobile:block truncate">
         {date.format(isUSCitizen() ? 'MMM D, h:mm A' : 'D MMM, HH:mm')}
@@ -305,7 +305,7 @@ export const DatePicker: FC<{
       {open && (
         <div
           onClick={(e) => e.stopPropagation()}
-          className="animate-fadeIn absolute bottom-[100%] mb-[16px] start-[50%] -translate-x-[50%] bg-sixth border border-tableBorder text-textColor rounded-[16px] z-[300] p-[16px] flex flex-col"
+          className="animate-fadeIn absolute bottom-[100%] mb-[16px] start-[50%] -translate-x-[50%] bg-newBgColorInner border border-newTableBorder shadow-lg text-textColor rounded-[16px] z-[300] p-[16px] flex flex-col"
         >
           <DatePickerPanel date={date} onChange={onChange} />
           <Button className="mt-[12px]" onClick={changeShow}>

@@ -205,8 +205,8 @@ export const Component: FC<{
             <div
               className={clsx(
                 !modal.removeLayout &&
-                  'gap-[40px] p-[32px] mobile:gap-[24px] mobile:p-[16px]',
-                'bg-newBgColorInner mx-auto flex flex-col w-fit rounded-[24px] mobile:rounded-[16px] relative mobile:!max-w-full',
+                  'gap-[24px] p-[28px] mobile:gap-[20px] mobile:p-[16px]',
+                'bg-newBgColorInner mx-auto flex flex-col w-fit rounded-[20px] mobile:rounded-[16px] relative border border-newTableBorder shadow-lg mobile:!max-w-full',
                 modal.destructive && 'border-2 border-red-700',
                 modal.size ? '' : 'min-w-[600px] mobile:min-w-0 mobile:w-full',
                 modal.fullScreen && 'h-full'
@@ -221,14 +221,15 @@ export const Component: FC<{
               onClick={(e) => e.stopPropagation()}
             >
               <div className="flex items-center">
-                <div className="text-[24px] mobile:text-[20px] mobile:pe-[28px] font-[600] flex-1">
+                <div className="text-[20px] mobile:text-[18px] pe-[36px] font-[700] tracking-[-0.01em] flex-1">
                   {modal.title}
                 </div>
                 {typeof modal.withCloseButton === 'undefined' ||
                 modal.withCloseButton ? (
                   <div className="cursor-pointer">
                     <button
-                      className="outline-none absolute end-[20px] top-[20px] mobile:end-[12px] mobile:top-[12px] mantine-UnstyledButton-root mantine-ActionIcon-root hover:bg-tableBorder cursor-pointer mantine-Modal-close mantine-1dcetaa"
+                      aria-label="Close"
+                      className="absolute end-[20px] top-[24px] mobile:end-[10px] mobile:top-[12px] w-[36px] h-[36px] flex items-center justify-center rounded-[10px] text-textItemBlur hover:text-newTextColor hover:bg-boxHover transition-colors cursor-pointer"
                       type="button"
                       onClick={closeModalFunction}
                     >

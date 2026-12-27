@@ -232,10 +232,10 @@ export const ShowAllProviders = forwardRef((props, ref) => {
           }}
         >
           {global?.[0]?.content?.length === 0 ? (
-            <div>
+            <div className="text-[14px] text-textItemBlur">
               {t(
-                'start_writing_your_post',
-                'Start writing your post for a preview'
+                'preview_shows_here',
+                'Your post shows here as you write it.'
               )}
             </div>
           ) : (

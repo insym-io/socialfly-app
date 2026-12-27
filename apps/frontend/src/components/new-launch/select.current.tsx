@@ -1,6 +1,6 @@
 'use client';
 
-import { FC, RefObject, useCallback, useEffect, useRef, useState } from 'react';
+import { FC, RefObject, useEffect, useRef, useState } from 'react';
 import {
   SelectedIntegrations,
   useLaunchStore,
@@ -14,12 +14,7 @@ import {
 import { useShallow } from 'zustand/react/shallow';
 import { GlobalIcon } from '@gitroom/frontend/components/ui/icons';
 import { useT } from '@gitroom/react/translation/get.transation.service.client';
-import { Integrations } from '@gitroom/frontend/components/launches/calendar.context';
 import { useExistingData } from '@gitroom/frontend/components/launches/helpers/use.existing.data';
-import {
-  useDecisionModal,
-  useModals,
-} from '@gitroom/frontend/components/layout/new-modal';
 
 export function useHasScroll(ref: RefObject<HTMLElement | null>): boolean {
   const [hasHorizontalScroll, setHasHorizontalScroll] = useState(false);
@@ -56,7 +51,7 @@ export function useHasScroll(ref: RefObject<HTMLElement | null>): boolean {
 }
 
 export const SelectCurrent: FC = () => {
-  const modals = useDecisionModal();
+  const t = useT();
   const existingData = useExistingData();
   const {
     selectedIntegrations,
@@ -64,11 +59,9 @@ export const SelectCurrent: FC = () => {
     setCurrent,
     locked,
     setHide,
-    addOrRemoveSelectedIntegration,
   } = useLaunchStore(
     useShallow((state) => ({
       selectedIntegrations: state.selectedIntegrations,
-      addOrRemoveSelectedIntegration: state.addOrRemoveSelectedIntegration,
       current: state.current,
       setCurrent: state.setCurrent,
       locked: state.locked,
@@ -78,25 +71,6 @@ export const SelectCurrent: FC = () => {
 
   const contentRef = useRef<HTMLDivElement>(null);
   const hasScroll = useHasScroll(contentRef);
-
-  const removeSocial = useCallback(
-    (sIntegration: Integrations) => async (e: any) => {
-      e.stopPropagation();
-      e.preventDefault();
-      const open = await modals.open({
-        title: 'Remove Social Account',
-        description:
-          'Are you sure you want to remove this social from scheduling?',
-      });
-
-      if (!open) {
-        return;
-      }
-
-      addOrRemoveSelectedIntegration(sIntegration, {});
-    },
-    []
-  );
 
   return (
     <>
@@ -116,15 +90,18 @@ export const SelectCurrent: FC = () => {
                 setCurrent('global');
               }}
               className={clsx(
-                'cursor-pointer flex gap-[8px] rounded-[8px] w-[40px] h-[40px] mobile:w-[44px] mobile:h-[44px] mobile:shrink-0 justify-center items-center bg-newBgLineColor mobile:bg-newSettings',
+                'cursor-pointer flex gap-[8px] rounded-[10px] h-[40px] px-[12px] mobile:w-[44px] mobile:h-[44px] mobile:px-0 shrink-0 justify-center items-center bg-btnSimple text-[13px] font-[600]',
                 current !== 'global'
-                  ? 'text-[#A3A3A3]'
-                  : 'border mobile:border-[1.5px] border-[#7fa6ff] text-[#7fa6ff]',
+                  ? 'border border-transparent text-textItemBlur hover:text-newTextColor'
+                  : 'border border-btnPrimary bg-boxFocused text-textItemFocused',
                 locked && 'opacity-50'
               )}
             >
               <div>
                 <GlobalIcon className="mobile:w-[24px] mobile:h-[24px]" />
+              </div>
+              <div className="mobile:hidden">
+                {t('all_channels', 'All channels')}
               </div>
             </div>
           )}
@@ -139,27 +116,19 @@ export const SelectCurrent: FC = () => {
               }}
               key={integration.id}
               className={clsx(
-                'border mobile:border-[1.5px] cursor-pointer relative flex gap-[8px] h-[40px] mobile:h-[44px] mobile:shrink-0 rounded-[8px] items-center bg-newBgLineColor mobile:bg-newSettings justify-center',
+                'border cursor-pointer relative flex gap-[8px] h-[40px] mobile:h-[44px] mobile:shrink-0 rounded-[10px] items-center bg-btnSimple justify-center',
                 isBrandMark(integration.identifier)
                   ? 'px-[6px] shrink-0'
                   : 'w-[40px] mobile:w-[44px]',
                 !isBrandMark(integration.identifier) && locked && 'opacity-50',
                 current === integration.id
-                  ? 'border-[#7fa6ff] text-[#7fa6ff]'
+                  ? 'border-btnPrimary !bg-boxFocused text-textItemFocused'
                   : 'border-transparent'
               )}
             >
               {/* an existing post keeps its channels, each with its own content */}
               {!existingData.integration && (
-                <>
-                  <div
-                    onClick={removeSocial(integration)}
-                    className="absolute justify-center items-center flex mobile:hidden w-[8px] h-[8px] -top-[1px] -start-[3px] bg-red-500 rounded-full text-white text-[8px]"
-                  >
-                    X
-                  </div>
-                  <IsGlobal id={integration.id} />
-                </>
+                <IsGlobal id={integration.id} />
               )}
               <div
                 {...{
@@ -196,7 +165,7 @@ export const SelectCurrent: FC = () => {
                       'absolute z-10 bottom-[6px] end-[6px]'
                   )}
                   iconClassName="min-w-[12px] min-h-[12px] rounded-[3px]"
-                  markClassName="bg-newBgLineColor mobile:bg-newSettings"
+                  markClassName="bg-btnSimple"
                 />
               </div>
             </div>
@@ -229,7 +198,7 @@ export const IsGlobal: FC<{ id: string }> = ({ id }) => {
         'no_longer_global_mode',
         'No longer in global mode'
       )}
-      className="w-[8px] h-[8px] bg-[#7fa6ff] -top-[1px] -end-[3px] absolute rounded-full"
+      className="w-[8px] h-[8px] bg-btnPrimary -top-[1px] -end-[3px] absolute rounded-full"
     />
   );
 };

@@ -145,7 +145,11 @@ const WeekNowLine: FC<{ days: dayjs.Dayjs[] }> = ({ days }) => {
         className="absolute inset-0 bg-newBgColorInner pointer-events-none"
         style={{ gridColumn: '1 / 2', gridRow }}
       >
-        <div className="absolute end-0 -translate-y-1/2" style={{ top }}>
+        <div
+          className="absolute end-0 -translate-y-1/2"
+          // just after midnight there is no room above the line
+          style={{ top: now.hour() ? top : `max(${top}, 10px)` }}
+        >
           {/* same format as the hour labels */}
           <NowTime time={now.format(isUSCitizen() ? 'h:mm A' : 'H:mm')} />
         </div>

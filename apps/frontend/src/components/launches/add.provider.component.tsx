@@ -1,5 +1,6 @@
 'use client';
 
+import { ChevronRightIcon } from '@gitroom/frontend/components/ui/icons';
 import { useModals } from '@gitroom/frontend/components/layout/new-modal';
 import React, { FC, useCallback, useMemo } from 'react';
 import { useFetch } from '@gitroom/helpers/utils/custom.fetch';
@@ -702,16 +703,20 @@ export const AddProviderComponent: FC<{
   );
 
   const t = useT();
+  // a few networks read better as rows, a long list as tiles
+  const rows = !isMobile && social.length <= 4;
 
   return (
-    <div className="w-full flex flex-col gap-[20px] rounded-[4px] relative]">
+    <div className="w-full flex flex-col gap-[20px] relative">
       <div className="flex flex-col">
         <div
           className={clsx(
             isMobile && 'gap-[20px] flex flex-col',
+            rows && 'flex flex-col gap-[8px]',
             !isMobile &&
+              !rows &&
               'grid grid-cols-5 gap-[10px] justify-items-center justify-center mobile:!grid-cols-3',
-            isMobile ? {} : onboarding ? 'grid-cols-9' : 'grid-cols-5'
+            !isMobile && !rows && (onboarding ? 'grid-cols-9' : 'grid-cols-5')
           )}
         >
           {social
@@ -728,7 +733,8 @@ export const AddProviderComponent: FC<{
               );
             })
             .map((item) => (
-              <div
+              <button
+                type="button"
                 key={item.identifier}
                 onClick={getSocialLink(
                   props.invite,
@@ -747,8 +753,10 @@ export const AddProviderComponent: FC<{
                 className={clsx(
                   isMobile
                     ? 'flex-row h-[72px] p-[16px]'
+                    : rows
+                    ? 'flex-row !gap-[14px] h-[76px] px-[16px] border border-newTableBorder'
                     : 'flex-col p-[10px] h-[100px] justify-center mobile:text-[13px] mobile:leading-[1.2]',
-                  'w-full text-[14px] rounded-[8px] bg-newTableHeader text-textColor relative items-center flex gap-[10px] cursor-pointer'
+                  'w-full text-[14px] rounded-[12px] bg-newTableHeader hover:bg-boxHover transition-colors text-newTextColor relative items-center flex gap-[10px] cursor-pointer'
                 )}
               >
                 <div>
@@ -763,11 +771,20 @@ export const AddProviderComponent: FC<{
                 </div>
                 <div
                   className={clsx(
-                    isMobile ? '' : 'whitespace-pre-wrap',
-                    'text-center'
+                    rows
+                      ? 'flex-1 text-start text-[15px] font-[600]'
+                      : clsx('text-center', !isMobile && 'whitespace-pre-wrap')
                   )}
                 >
                   {item.name}
+                  {rows && item.identifier === 'facebook' && (
+                    <div className="text-[13px] font-[500] text-textItemBlur">
+                      {t(
+                        'facebook_page_connect_hint',
+                        'Plan posts and see statistics for the Pages you manage'
+                      )}
+                    </div>
+                  )}
                   {!!item.toolTip && !isMobile && (
                     <svg
                       width="15"
@@ -784,7 +801,13 @@ export const AddProviderComponent: FC<{
                     </svg>
                   )}
                 </div>
-              </div>
+                {rows && (
+                  <ChevronRightIcon
+                    size={20}
+                    className="shrink-0 text-textItemBlur rtl:rotate-180"
+                  />
+                )}
+              </button>
             ))}
         </div>
       </div>

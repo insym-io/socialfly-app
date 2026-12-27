@@ -8,7 +8,7 @@ import { setCookie } from '@gitroom/frontend/components/layout/layout.context';
 import { useT } from '@gitroom/react/translation/get.transation.service.client';
 export const LogoutComponent: FC<{ isShort?: boolean }> = ({ isShort }) => {
   const fetch = useFetch();
-  const { isGeneral, isSecured } = useVariables();
+  const { isSecured } = useVariables();
   const t = useT();
 
   const logout = useCallback(async () => {
@@ -37,9 +37,8 @@ export const LogoutComponent: FC<{ isShort?: boolean }> = ({ isShort }) => {
         {isShort ? (
           'Logout'
         ) : (
-          <span className="text-red-400">
-            {t('logout_from', 'Logout from')}
-            {isGeneral ? ' SocialFLy' : ' SocialFLy'}
+          <span className="text-bad">
+            {t('sign_out', 'Sign out')}
           </span>
         )}
       </div>

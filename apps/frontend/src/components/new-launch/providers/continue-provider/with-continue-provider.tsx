@@ -270,7 +270,7 @@ export function withContinueProvider<TItem, TSelection>(
             onChange={(e) => setSearch(e.target.value)}
             placeholder={t('search_pages', 'Search Pages')}
             aria-label={t('search_pages', 'Search Pages')}
-            className="h-[42px] w-full rounded-[8px] border border-[#8a8a8a66] focus:border-forth bg-transparent px-[12px] outline-none"
+            className="h-[44px] w-full rounded-[10px] border border-newTableBorder focus:border-btnPrimary bg-newBgColorInner px-[14px] text-[14px] outline-none"
           />
         )}
         {!!getSearchText && isMultiple && selectable.length > 1 && (
@@ -292,7 +292,7 @@ export function withContinueProvider<TItem, TSelection>(
           className={clsx(
             'select-none cursor-pointer',
             getSearchText
-              ? 'flex flex-col gap-[6px] max-h-[50vh] overflow-y-auto scrollbar scrollbar-thumb-fifth scrollbar-track-newBgColor'
+              ? 'flex flex-col gap-[6px] max-h-[50vh] overflow-y-auto scrollbar scrollbar-thumb-newColColor scrollbar-track-newBgColorInner'
               : 'grid grid-cols-3 justify-items-center gap-[10px]'
           )}
         >
@@ -309,19 +309,16 @@ export function withContinueProvider<TItem, TSelection>(
               <div
                 key={getItemId(item)}
                 className={clsx(
-                  'flex w-full gap-[10px] border border-input p-[10px] rounded-[8px]',
+                  'flex w-full gap-[12px] border p-[10px] rounded-[12px] text-[14px] font-[500] transition-colors',
                   getSearchText
                     ? 'items-center text-start shrink-0'
                     : 'flex-col text-center',
                   disabled || full
                     ? 'opacity-50 cursor-not-allowed'
-                    : getSearchText
-                    ? 'hover:border-forth'
-                    : 'hover:bg-seventh',
-                  selected &&
-                    (getSearchText
-                      ? '!border-forth'
-                      : 'bg-seventh border-primary')
+                    : 'hover:bg-boxHover',
+                  selected
+                    ? 'border-btnPrimary bg-boxFocused text-textItemFocused'
+                    : 'border-newTableBorder'
                 )}
                 onClick={disabled || full ? undefined : handleSelect(item)}
                 {...(full
@@ -338,7 +335,7 @@ export function withContinueProvider<TItem, TSelection>(
                 {!!getSearchText && <Tick checked={selected} />}
                 {renderItem(item, selected)}
                 {!!getSearchText && !!connectedIds && !isNew(item) && (
-                  <span className="shrink-0 text-[12px] opacity-60">
+                  <span className="shrink-0 text-[12px] text-textItemBlur">
                     {t('page_connected', 'Connected')}
                   </span>
                 )}

@@ -202,7 +202,7 @@ export const DeletePublishedBar: FC<{
               {t('cancel', 'Cancel')}
             </Button>
             <Button
-              className="!h-[36px] !bg-red-600"
+              className="!h-[36px] !bg-bad !text-white"
               disabled={!selected.length || !!progress}
               onClick={state.remove}
             >
@@ -218,7 +218,7 @@ export const DeletePublishedBar: FC<{
       {!!failed.length && (
         <div
           role="alert"
-          className="border border-red-500 rounded-[8px] p-[10px] text-[13px] flex flex-col gap-[4px]"
+          className="border border-bad rounded-[10px] p-[10px] text-[13px] flex flex-col gap-[4px]"
         >
           <b>{t('not_deleted', 'Not deleted')}</b>
           {failed.map((item, index) => (

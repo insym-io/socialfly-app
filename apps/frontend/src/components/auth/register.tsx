@@ -92,7 +92,7 @@ export function Register() {
           'We could not sign you in. The sign-in may have expired or continued in another browser. Please try again.'
         )}
         <br />
-        <Link className="underline hover:font-bold" href="/auth/login">
+        <Link className="underline hover:text-textItemFocused" href="/auth/login">
           {t('sign_in', 'Sign In')}
         </Link>
       </div>
@@ -195,7 +195,7 @@ export function RegisterAfter({
       <form className="flex-1 flex" onSubmit={form.handleSubmit(onSubmit)}>
         <div className="flex flex-col flex-1">
           <div>
-            <h1 className="text-[40px] font-[500] -tracking-[0.8px] text-start cursor-pointer">
+            <h1 className="text-[32px] leading-[1.15] font-[700] tracking-[-0.02em] text-start">
               {t('sign_up', 'Sign Up')}
             </h1>
           </div>
@@ -238,7 +238,7 @@ export function RegisterAfter({
                 &nbsp;
                 <a
                   href={`https://socialfly.site/terms`}
-                  className="underline hover:font-bold"
+                  className="underline hover:text-textItemFocused"
                   rel="nofollow"
                 >
                   {t('terms_of_service', 'Terms of Service')}
@@ -248,7 +248,7 @@ export function RegisterAfter({
                 <a
                   href={`https://socialfly.site/privacy`}
                   rel="nofollow"
-                  className="underline hover:font-bold"
+                  className="underline hover:text-textItemFocused"
                 >
                   {t('privacy_policy', 'Privacy Policy')}
                 </a>
@@ -258,7 +258,7 @@ export function RegisterAfter({
                 <div className="w-full flex">
                   <Button
                     type="submit"
-                    className="flex-1 rounded-[10px] !h-[52px]"
+                    className="flex-1 rounded-[10px] !h-[48px]"
                     loading={loading}
                   >
                     {t('create_account', 'Create Account')}
