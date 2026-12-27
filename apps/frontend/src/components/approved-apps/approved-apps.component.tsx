@@ -1,9 +1,9 @@
 'use client';
 
-import { FC, Fragment, useCallback } from 'react';
+import { FC, useCallback } from 'react';
 import { useFetch } from '@gitroom/helpers/utils/custom.fetch';
 import useSWR from 'swr';
-import { Button } from '@gitroom/react/form/button';
+import { SettingsList } from '@gitroom/frontend/components/settings/settings.list';
 import { useToaster } from '@gitroom/react/toaster/toaster';
 import { deleteDialog } from '@gitroom/react/helpers/delete.dialog';
 import { useT } from '@gitroom/react/translation/get.transation.service.client';
@@ -32,27 +32,40 @@ export const ApprovedAppsComponent: FC = () => {
       if (
         await deleteDialog(
           t(
-            'are_you_sure_revoke_access',
-            `Are you sure you want to revoke access for ${app.oauthApp?.name}?`,
-            { name: app.oauthApp?.name }
-          )
+            'remove_app_access_text',
+            '{{name}} will no longer be able to use your SocialFLy account.',
+            {
+              name: app.oauthApp?.name,
+              interpolation: { escapeValue: false },
+            }
+          ),
+          t('remove_app_access', 'Remove access'),
+          t('remove_app_access_title', 'Remove access for this app?'),
+          t('cancel', 'Cancel'),
+          true
         )
       ) {
         try {
-          await fetch(`/user/approved-apps/${app.id}`, {
+          const res = await fetch(`/user/approved-apps/${app.id}`, {
             method: 'DELETE',
           });
-          toaster.show(
-            t('access_revoked', 'Access revoked successfully'),
-            'success'
-          );
+          if (!res.ok) {
+            throw new Error();
+          }
+          toaster.show(t('app_access_removed', 'Access removed'), 'success');
           mutate();
         } catch {
-          toaster.show(t('failed_to_revoke', 'Failed to revoke access'), 'warning');
+          toaster.show(
+            t(
+              'app_access_not_removed',
+              'We could not remove access. Please try again.'
+            ),
+            'warning'
+          );
         }
       }
     },
-    []
+    [t, mutate]
   );
 
   if (apps === undefined) {
@@ -60,63 +73,63 @@ export const ApprovedAppsComponent: FC = () => {
   }
 
   return (
-    <div className="flex flex-col gap-[20px]">
-      <div className="text-customColor18">
-        {t(
-          'apps_you_have_authorized',
-          'Applications you have authorized to access your SocialFLy account.'
-        )}
-      </div>
-
-      <div className="bg-sixth border-fifth border rounded-[4px] p-[24px]">
-        {!apps?.length ? (
-          <div className="text-customColor18">
-            {t('no_approved_apps', 'No approved apps yet.')}
-          </div>
-        ) : (
-          <div className="flex flex-col gap-[16px]">
-            {apps.map((app: any) => (
-              <div
-                key={app.id}
-                className="flex items-center justify-between p-[12px] border border-fifth rounded-[4px]"
-              >
-                <div className="flex items-center gap-[12px]">
-                  {app.oauthApp?.picture?.path ? (
-                    <img
-                      src={app.oauthApp.picture.path}
-                      alt={app.oauthApp.name}
-                      className="w-[40px] h-[40px] rounded-full object-cover"
-                    />
-                  ) : (
-                    <div className="w-[40px] h-[40px] rounded-full bg-fifth flex items-center justify-center text-customColor18">
-                      {app.oauthApp?.name?.[0]?.toUpperCase() || '?'}
-                    </div>
-                  )}
-                  <div>
-                    <div className="text-[14px] font-bold">
-                      {app.oauthApp?.name}
-                    </div>
-                    {app.oauthApp?.description && (
-                      <div className="text-customColor18 text-[12px]">
-                        {app.oauthApp.description}
-                      </div>
-                    )}
-                    <div className="text-customColor18 text-[12px]">
-                      {t('authorized_on', 'Authorized on')}{' '}
-                      {new Date(app.createdAt).toLocaleDateString(undefined, {
-                        timeZone: getTimezone(),
-                      })}
-                    </div>
-                  </div>
-                </div>
-                <Button onClick={revokeApp(app)}>
-                  {t('revoke', 'Revoke')}
-                </Button>
+    <SettingsList
+      title={t('approved_apps_title', 'Approved apps')}
+      description={t(
+        'approved_apps_description',
+        'Apps you allowed to use your SocialFLy account.'
+      )}
+      empty={t('no_approved_apps', 'No approved apps yet.')}
+    >
+      {apps?.map?.((app: any) => (
+        <div
+          key={app.id}
+          className="flex items-center gap-[12px] min-h-[68px] px-[20px] mobile:px-[16px] py-[12px]"
+        >
+          {app.oauthApp?.picture?.path ? (
+            <img
+              src={app.oauthApp.picture.path}
+              alt=""
+              className="shrink-0 w-[40px] h-[40px] rounded-[10px] object-cover"
+            />
+          ) : (
+            <div
+              aria-hidden="true"
+              className="shrink-0 w-[40px] h-[40px] rounded-[10px] bg-boxHover flex items-center justify-center text-[15px] font-[600] text-textItemBlur"
+            >
+              {app.oauthApp?.name?.[0]?.toUpperCase() || '?'}
+            </div>
+          )}
+          <div className="flex-1 min-w-0">
+            <div className="text-[14px] font-[600] truncate">
+              {app.oauthApp?.name}
+            </div>
+            {app.oauthApp?.description && (
+              <div className="mt-[2px] text-[13px] text-textItemBlur break-words">
+                {app.oauthApp.description}
               </div>
-            ))}
+            )}
+            <div className="mt-[2px] text-[13px] text-textItemBlur">
+              {t('approved_app_since', 'Allowed on {{date}}', {
+                date: new Date(app.createdAt).toLocaleDateString(undefined, {
+                  timeZone: getTimezone(),
+                }),
+                interpolation: { escapeValue: false },
+              })}
+            </div>
           </div>
-        )}
-      </div>
-    </div>
+          <button
+            type="button"
+            aria-label={`${t('remove_app_access', 'Remove access')}: ${
+              app.oauthApp?.name
+            }`}
+            onClick={revokeApp(app)}
+            className="shrink-0 h-[44px] px-[12px] me-[-8px] rounded-[10px] text-[14px] font-[600] text-textItemBlur hover:text-bad hover:bg-boxHover transition-colors"
+          >
+            {t('remove_app_access', 'Remove access')}
+          </button>
+        </div>
+      ))}
+    </SettingsList>
   );
 };

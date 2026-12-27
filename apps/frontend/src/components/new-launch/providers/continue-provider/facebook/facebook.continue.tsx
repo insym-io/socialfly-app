@@ -17,22 +17,18 @@ interface FacebookItem {
 export const FacebookContinue = withContinueProvider<FacebookItem, string>({
   endpoint: 'pages',
   swrKey: 'load-facebook-pages',
-  titleKey: 'select_page',
-  titleDefault: 'Select Page:',
-  titleMultipleKey: 'select_pages',
-  titleMultipleDefault: 'Select Page(s):',
+  titleKey: 'pages_choose_one',
+  titleDefault: 'Choose a Page',
+  titleMultipleKey: 'pages_choose_many',
+  titleMultipleDefault: 'Choose the Pages to connect',
   emptyStateMessages: [
     {
-      key: 'we_couldn_t_find_any_business_connected_to_the_selected_pages',
-      text: "We couldn't find any business connected to the selected pages.",
+      key: 'pages_none',
+      text: 'Facebook did not share any Page with SocialFLy.',
     },
     {
-      key: 'we_recommend_you_to_connect_all_the_pages_and_all_the_businesses',
-      text: 'We recommend you to connect all the pages and all the businesses.',
-    },
-    {
-      key: 'please_close_this_dialog_delete_your_integration_and_add_a_new_channel_again',
-      text: 'Please close this dialog, delete your integration and add a new channel again.',
+      key: 'pages_none_text',
+      text: 'Connect again and choose "Opt in to all current and future Pages" on the Facebook screen. You need to be able to manage the Page.',
     },
   ],
   getDisabledMessage: (item) =>

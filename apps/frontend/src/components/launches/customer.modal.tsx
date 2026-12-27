@@ -48,35 +48,48 @@ export const CustomerModal: FC<{
   );
   const { data } = useSWR('/customers', loadCustomers);
   return (
-    <div className="relative w-full">
-      <div className="mb-[80px] flex flex-col gap-[6px]">
-        <label htmlFor="customer-name" className="text-[14px] text-white">
-          {t('select_customer_label', 'Select Customer')}
+    <form
+      className="w-full flex flex-col gap-[20px]"
+      onSubmit={(e) => {
+        e.preventDefault();
+        saveCustomer();
+      }}
+    >
+      <div className="flex flex-col gap-[6px]">
+        <label htmlFor="customer-name" className="text-[14px] font-[600]">
+          {t('group_name', 'Group name')}
         </label>
         <input
           id="customer-name"
           list="customer-name-options"
           value={customer ?? ''}
           onChange={(e) => setCustomer(e.target.value)}
-          placeholder={t('start_typing', 'Start typing...')}
+          autoFocus={true}
           autoComplete="off"
-          className="bg-newBgColorInner h-[42px] border-newTableBorder border rounded-[8px] text-textColor placeholder-textColor px-[16px] text-[14px] outline-none"
+          className="h-[46px] px-[14px] rounded-[10px] border border-newTableBorder bg-newBgColorInner text-[15px] outline-none focus:border-btnPrimary"
         />
+        <div className="text-[13px] leading-[1.5] text-textItemBlur">
+          {t(
+            'group_name_text',
+            'Choose a group you have or type a new name. Pages in a group are shown together in the calendar.'
+          )}
+        </div>
         <datalist id="customer-name-options">
           {(data?.map((p: any) => p.name) || []).map((name: string) => (
             <option key={name} value={name} />
           ))}
         </datalist>
       </div>
-
-      <div className="my-[16px] flex gap-[10px]">
-        <Button onClick={() => saveCustomer()}>{t('save', 'Save')}</Button>
+      <div className="flex justify-end gap-[10px] mobile:flex-col-reverse">
         {!!integration?.customer?.name && (
-          <Button className="bg-red-700" onClick={removeFromCustomer}>
-            {t('remove_from_customer', 'Remove from customer')}
+          <Button secondary={true} className="!h-[44px]" onClick={removeFromCustomer}>
+            {t('group_remove', 'Remove from group')}
           </Button>
         )}
+        <Button type="submit" className="!h-[44px]" disabled={!customer?.trim()}>
+          {t('save', 'Save')}
+        </Button>
       </div>
-    </div>
+    </form>
   );
 };

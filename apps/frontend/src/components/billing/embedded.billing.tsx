@@ -21,8 +21,16 @@ export const EmbeddedBilling: FC<{
   secret: string;
   showCoupon?: boolean;
   autoApplyCoupon?: string;
+  planLabel: string;
   onSubmit?: () => void;
-}> = ({ stripe, secret, showCoupon = false, autoApplyCoupon, onSubmit }) => {
+}> = ({
+  stripe,
+  secret,
+  showCoupon = false,
+  autoApplyCoupon,
+  planLabel,
+  onSubmit,
+}) => {
   const [saveSecret, setSaveSecret] = useState(secret);
   const [loading, setLoading] = useState(false);
   const [mode, setMode] = useCookie('mode', 'dark');
@@ -55,7 +63,7 @@ export const EmbeddedBilling: FC<{
   }
 
   return (
-    <div className="flex flex-col w-full pt-[48px] billing-form flex-1 tablet:pt-0">
+    <div className="flex flex-col w-full billing-form">
       <CheckoutProvider
         stripe={stripe}
         options={{
@@ -63,9 +71,10 @@ export const EmbeddedBilling: FC<{
           elementsOptions: {
             appearance: {
               variables: {
+                colorPrimary: '#1f5eff',
                 colorText: mode === 'dark' ? '#ffffff' : '#0e0e0e',
-                borderRadius: '8px',
-                colorBackground: mode === 'dark' ? '#1E1E1E' : '#FFFFFF',
+                borderRadius: '10px',
+                colorBackground: mode === 'dark' ? '#131b2b' : '#ffffff',
               },
               rules: {
                 '.Label': {
@@ -75,7 +84,7 @@ export const EmbeddedBilling: FC<{
                 },
                 '.Input': {
                   height: '44px',
-                  backgroundColor: mode === 'dark' ? '#1E1E1E' : '#FFFFFF',
+                  backgroundColor: mode === 'dark' ? '#131b2b' : '#ffffff',
                 },
               },
             },
@@ -85,6 +94,7 @@ export const EmbeddedBilling: FC<{
         <FormWrapper
           showCoupon={showCoupon}
           autoApplyCoupon={autoApplyCoupon}
+          planLabel={planLabel}
           onSubmit={onSubmit}
         />
       </CheckoutProvider>
@@ -95,8 +105,9 @@ export const EmbeddedBilling: FC<{
 const FormWrapper: FC<{
   showCoupon?: boolean;
   autoApplyCoupon?: string;
+  planLabel: string;
   onSubmit?: () => void;
-}> = ({ showCoupon = false, autoApplyCoupon, onSubmit }) => {
+}> = ({ showCoupon = false, autoApplyCoupon, planLabel, onSubmit }) => {
   const checkoutState = useCheckout();
   const toaster = useToaster();
   const [loading, setLoading] = useState(false);
@@ -127,6 +138,7 @@ const FormWrapper: FC<{
         showCoupon={showCoupon}
         autoApplyCoupon={autoApplyCoupon}
         loading={loading}
+        planLabel={planLabel}
       />
     </form>
   );
@@ -136,22 +148,15 @@ const StripeInputs: FC<{
   showCoupon: boolean;
   autoApplyCoupon?: string;
   loading: boolean;
-}> = ({ showCoupon, autoApplyCoupon, loading }) => {
+  planLabel: string;
+}> = ({ showCoupon, autoApplyCoupon, loading, planLabel }) => {
   const checkout = useCheckout();
   const t = useT();
   const [ready, setReady] = useState(false);
   return (
     <>
-      {/*<div>*/}
-      {/*  <h4 className="mb-[32px] text-[24px] font-[700]">*/}
-      {/*    {checkout.type === 'loading'*/}
-      {/*      ? ''*/}
-      {/*      : t('billing_billing_address', 'Billing Address')}*/}
-      {/*  </h4>*/}
-      {/*  <BillingAddressElement />*/}
-      {/*</div>*/}
       <div>
-        <h4 className="mb-[32px] text-[24px] font-[700]">
+        <h4 className="mb-[16px] text-[18px] font-[700]">
           {checkout.type === 'loading' ? '' : t('billing_payment', 'Payment')}
         </h4>
         <PaymentElement
@@ -162,18 +167,18 @@ const StripeInputs: FC<{
           }}
           onReady={() => setReady(true)}
         />
-        {ready && <PriceBreakdown />}
+        {ready && <PriceBreakdown planLabel={planLabel} />}
         {showCoupon && ready && (
           <CouponInput autoApplyCoupon={autoApplyCoupon} />
         )}
         {ready && <SubmitBar loading={loading} />}
         {checkout.type === 'loading' ? null : (
-          <div className="mt-[24px] text-[16px] font-[600] flex gap-[4px] items-center">
+          <div className="mt-[16px] text-[13px] text-textItemBlur flex gap-[6px] items-center justify-center">
             <div>
               {t('billing_powered_by_stripe', 'Secure payments processed by')}
             </div>
             <svg
-              className="mt-[4px]"
+              className="mt-[3px]"
               xmlns="http://www.w3.org/2000/svg"
               width="47"
               height="20"
@@ -194,7 +199,7 @@ const StripeInputs: FC<{
   );
 };
 
-const PriceBreakdown: FC = () => {
+const PriceBreakdown: FC<{ planLabel: string }> = ({ planLabel }) => {
   const checkoutState = useCheckout();
   const t = useT();
 
@@ -209,7 +214,6 @@ const PriceBreakdown: FC = () => {
   const hasDiscount = discountAmounts && discountAmounts.length > 0;
 
   // Get values
-  const planName = lineItem?.name || t('billing_subscription', 'Subscription');
   const unitAmount = lineItem?.unitAmount?.amount || '$0.00';
   const discountDisplay = hasDiscount ? discountAmounts[0] : null;
   const dueToday = checkout?.total?.total?.amount || '$0.00';
@@ -223,20 +227,20 @@ const PriceBreakdown: FC = () => {
       : t('billing_yearly', 'Yearly');
 
   return (
-    <div className="mt-[40px]">
-      <h4 className="mb-[16px] text-[24px] font-[700]">
+    <div className="mt-[24px]">
+      <h4 className="mb-[12px] text-[18px] font-[700]">
         {t('billing_order_summary', 'Order Summary')}
       </h4>
-      <div className="rounded-[12px] border border-newColColor p-[20px] flex flex-col gap-[12px]">
+      <div className="rounded-[14px] border border-newTableBorder p-[20px] flex flex-col gap-[12px]">
         {/* Plan */}
         <div className="flex justify-between items-center">
           <div className="flex flex-col">
-            <span className="font-[600] text-textColor">{planName}</span>
-            <span className="text-[13px] text-textColor/60">
+            <span className="font-[600] text-newTextColor">{planLabel}</span>
+            <span className="text-[13px] text-textItemBlur">
               {billingInterval}
             </span>
           </div>
-          <span className="font-[500] text-textColor">{unitAmount}</span>
+          <span className="font-[500] text-newTextColor">{unitAmount}</span>
         </div>
 
         {/* Discount */}
@@ -272,21 +276,21 @@ const PriceBreakdown: FC = () => {
         )}
 
         {/* Divider */}
-        <div className="border-t border-newColColor my-[4px]" />
+        <div className="border-t border-newTableBorder my-[4px]" />
 
         {/* Due today */}
         <div className="flex justify-between items-center">
-          <span className="font-[600] text-textColor">
+          <span className="font-[600] text-newTextColor">
             {t('billing_due_today', 'Due today')}
           </span>
-          <span className="font-[700] text-[18px] text-textColor">
+          <span className="font-[700] text-[18px] text-newTextColor">
             {dueToday}
           </span>
         </div>
 
         {/* Next billing info */}
         {nextBillingTotal && nextBillingDate && (
-          <div className="flex justify-between items-center text-[13px] text-textColor/60">
+          <div className="flex justify-between items-center text-[13px] text-textItemBlur">
             <span>
               {t('billing_then', 'Then')} {nextBillingTotal}{' '}
               {t('billing_on', 'on')} {nextBillingDate}
@@ -294,14 +298,6 @@ const PriceBreakdown: FC = () => {
           </div>
         )}
 
-        <div className="text-[12px]">
-          <strong>
-            {t(
-              'billing_cancel_notice',
-              'Cancel anytime from settings without talking to a person and never be charged.'
-            )}
-          </strong>
-        </div>
       </div>
     </div>
   );
@@ -379,7 +375,7 @@ const AppliedCouponDisplay: FC<{
 
   return (
     <div className="flex flex-col gap-[8px]">
-      <div className="flex items-center gap-[12px] p-[16px] rounded-[12px] border border-btnPrimary/30 bg-btnPrimary/10">
+      <div className="flex items-center gap-[12px] p-[16px] rounded-[14px] border border-btnPrimary/30 bg-btnPrimary/10">
         <div className="flex-1">
           <div className="flex items-center gap-[8px] flex-wrap">
             <svg
@@ -388,7 +384,8 @@ const AppliedCouponDisplay: FC<{
               height="20"
               viewBox="0 0 24 24"
               fill="none"
-              stroke="#7fa6ff"
+              stroke="currentColor"
+              className="text-textItemFocused"
               strokeWidth="2"
               strokeLinecap="round"
               strokeLinejoin="round"
@@ -396,8 +393,8 @@ const AppliedCouponDisplay: FC<{
               <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" />
               <polyline points="22 4 12 14.01 9 11.01" />
             </svg>
-            <span className="font-[600] text-[#7fa6ff]">{appliedCode}</span>
-            <span className="text-[14px] text-textColor/70">
+            <span className="font-[600] text-textItemFocused">{appliedCode}</span>
+            <span className="text-[14px] text-textItemBlur">
               {t('billing_discount_applied', 'applied')}
               {discountDisplay && ` (${discountDisplay})`}
             </span>
@@ -407,13 +404,13 @@ const AppliedCouponDisplay: FC<{
           type="button"
           onClick={onRemove}
           disabled={isApplying}
-          className="text-[14px] text-textColor/50 hover:text-textColor font-[500] disabled:opacity-50"
+          className="text-[14px] text-textItemBlur hover:text-newTextColor font-[500] disabled:opacity-50"
         >
           {t('billing_remove', 'Remove')}
         </button>
       </div>
       {expirationDate && (
-        <p className="text-[13px] text-textColor/50 flex items-center gap-[6px]">
+        <p className="text-[13px] text-textItemBlur flex items-center gap-[6px]">
           <svg
             xmlns="http://www.w3.org/2000/svg"
             width="14"
@@ -511,7 +508,7 @@ export const CouponInput: FC<{ autoApplyCoupon?: string }> = ({
   // Show applied coupon (either manually applied or pre-applied from backend)
   if (effectiveAppliedCode) {
     return (
-      <div className="mt-[40px]">
+      <div className="mt-[24px]">
         <AppliedCouponDisplay
           appliedCode={effectiveAppliedCode}
           checkout={checkout}
@@ -525,11 +522,11 @@ export const CouponInput: FC<{ autoApplyCoupon?: string }> = ({
   // Show "Have a promo code?" link
   if (!showInput) {
     return (
-      <div className="mt-[40px]">
+      <div className="mt-[24px]">
         <button
           type="button"
           onClick={() => setShowInput(true)}
-          className="text-[16px] text-textColor/60 hover:text-textColor font-[500] flex items-center gap-[8px] transition-colors"
+          className="text-[16px] text-textItemBlur hover:text-newTextColor font-[500] flex items-center gap-[8px] transition-colors"
         >
           <svg
             xmlns="http://www.w3.org/2000/svg"
@@ -552,9 +549,9 @@ export const CouponInput: FC<{ autoApplyCoupon?: string }> = ({
 
   // Show input field
   return (
-    <div className="mt-[40px]">
+    <div className="mt-[24px]">
       <div className="flex items-center gap-[12px] mb-[12px]">
-        <h4 className="text-[18px] font-[600] text-textColor">
+        <h4 className="text-[18px] font-[600] text-newTextColor">
           {t('billing_discount_coupon', 'Discount Coupon')}
         </h4>
         <button
@@ -563,7 +560,7 @@ export const CouponInput: FC<{ autoApplyCoupon?: string }> = ({
             setShowInput(false);
             setCouponCode('');
           }}
-          className="text-[14px] text-textColor/50 hover:text-textColor transition-colors"
+          className="text-[14px] text-textItemBlur hover:text-newTextColor transition-colors"
         >
           {t('billing_cancel', 'Cancel')}
         </button>
@@ -576,7 +573,7 @@ export const CouponInput: FC<{ autoApplyCoupon?: string }> = ({
           placeholder={t('billing_enter_coupon_code', 'Enter coupon code')}
           disabled={isApplying}
           autoFocus
-          className="flex-1 h-[44px] px-[16px] rounded-[8px] border border-newColColor bg-newBgColor text-textColor placeholder:text-textColor/50 focus:outline-none focus:border-boxFocused disabled:opacity-50"
+          className="flex-1 h-[44px] px-[16px] rounded-[8px] border border-newTableBorder bg-newBgColor text-newTextColor placeholder:text-textItemBlur focus:outline-none focus:border-boxFocused disabled:opacity-50"
           onKeyDown={(e) => {
             if (e.key === 'Enter') {
               e.preventDefault();
@@ -610,46 +607,24 @@ const SubmitBar: FC<{ loading: boolean }> = ({ loading }) => {
     return null;
   }
 
+  const trialEnd = checkout.checkout.recurring?.trial?.trialEnd;
+
   return (
-    <div className="animate-fadeIn h-[92px] mobile:h-auto fixed bottom-0 w-full px-[12px] pb-[12px] left-0 bg-newBgColor z-[100]">
-      <div className="w-full h-full border-t border-newColColor bg-newBgColorInner px-[80px] tablet:px-[33px] mobile:!px-[16px] flex mobile:flex-col gap-[32px] mobile:gap-[16px] justify-end items-center font-[400] text-[14px] text-[#A3A3A3] mobile:py-[16px]">
-        {checkout.checkout.recurring?.trial?.trialEnd ? (
-          <div>
-            {t('billing_your_7_day_trial_is', 'Your 7-day trial is')}{' '}
-            <span className="text-textColor font-[600]">
-              {t('billing_100_percent_free', '100% free')}
-            </span>{' '}
-            {t('billing_ending', 'ending')}{' '}
-            <br className="hidden mobile:block" />
-            <span className="text-textColor font-[600]">
-              {newDayjs(
-                checkout.checkout.recurring?.trial?.trialEnd * 1000
-              ).format('MMMM D, YYYY')}{' '}
-              —{' '}
-            </span>
-            <span className="text-textColor font-[600]">
-              {t(
-                'billing_cancel_anytime_short',
-                'Cancel anytime from settings'
-              )}
-            </span>
-          </div>
-        ) : null}
-        <div>
-          <Button
-            className="h-[42px] rounded-[10px] mobile:w-full"
-            type="submit"
-            loading={loading}
-          >
-            {checkout.checkout.recurring?.trial?.trialEnd
-              ? t(
-                  'billing_pay_0_start_trial',
-                  'Pay $0 Today - Start your free trial!'
-                )
-              : t('billing_pay_now', 'Pay Now')}
-          </Button>
-        </div>
-      </div>
+    <div className="mt-[24px]">
+      <Button className="w-full !h-[48px] !text-[16px]" type="submit" loading={loading}>
+        {trialEnd
+          ? t('plan_start_trial', 'Start 7 days free')
+          : t('billing_pay_now', 'Pay Now')}
+      </Button>
+      {!!trialEnd && (
+        <p className="mt-[12px] text-center text-[13px] leading-[1.5] text-textItemBlur text-balance">
+          {t(
+            'plan_trial_until',
+            'You pay nothing today. Cancel by {{date}} in Billing and you will not be charged.',
+            { date: newDayjs(trialEnd * 1000).format('MMMM D, YYYY') }
+          )}
+        </p>
+      )}
     </div>
   );
 };

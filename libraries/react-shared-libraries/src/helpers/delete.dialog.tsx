@@ -12,8 +12,9 @@ export const deleteDialog = async (
     title: title || i18next.t('are_you_sure', 'Are you sure?'),
     description: message,
     approveLabel:
-      confirmButton || i18next.t('yes_delete_it', 'Yes, delete it!'),
-    cancelLabel: cancelButton || i18next.t('no_cancel', 'No, cancel!'),
-    destructive,
+      confirmButton || i18next.t('delete', 'Delete'),
+    cancelLabel: cancelButton || i18next.t('cancel', 'Cancel'),
+    // with no other wording the question is about deleting
+    destructive: destructive ?? !confirmButton,
   });
 };

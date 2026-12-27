@@ -220,7 +220,7 @@ export function withContinueProvider<TItem, TSelection>(
 
     if (!isLoading && !resolvedData?.length) {
       return (
-        <div className="text-center flex flex-col justify-center items-center text-[18px] leading-[26px] h-[300px]">
+        <div className="text-center flex flex-col justify-center items-center text-[15px] leading-[1.5] py-[32px] text-balance">
           {emptyStateMessages.map((msg, index) => (
             <span key={msg.key}>
               {t(msg.key, msg.text)}
@@ -245,11 +245,14 @@ export function withContinueProvider<TItem, TSelection>(
 
     return (
       <div className="flex flex-col gap-[20px]">
-        <div>
-          {isMultiple && titleMultipleKey
-            ? t(titleMultipleKey, titleMultipleDefault!)
-            : t(titleKey, titleDefault)}
-        </div>
+        {/* the full page has this as its own title */}
+        {!onBack && (
+          <div className="text-[15px] font-[600]">
+            {isMultiple && titleMultipleKey
+              ? t(titleMultipleKey, titleMultipleDefault!)
+              : t(titleKey, titleDefault)}
+          </div>
+        )}
         {isMultiple && !!channelQuota && channelQuota.total < 10000 && (
           <div className="flex justify-between text-[14px]">
             <span>
@@ -276,7 +279,9 @@ export function withContinueProvider<TItem, TSelection>(
         {!!getSearchText && isMultiple && selectable.length > 1 && (
           <button
             type="button"
-            className="flex items-center gap-[10px] px-[11px] text-[14px]"
+            role="checkbox"
+            aria-checked={allSelected}
+            className="self-start h-[40px] flex items-center gap-[10px] px-[11px] rounded-[10px] text-[14px] font-[600] hover:bg-boxHover"
             onClick={toggleAll}
           >
             <Tick checked={allSelected} />
@@ -320,6 +325,21 @@ export function withContinueProvider<TItem, TSelection>(
                     ? 'border-btnPrimary bg-boxFocused text-textItemFocused'
                     : 'border-newTableBorder'
                 )}
+                role={isMultiple ? 'checkbox' : 'radio'}
+                aria-checked={selected}
+                aria-disabled={!!disabled || full}
+                tabIndex={disabled || full ? -1 : 0}
+                onKeyDown={(e) => {
+                  if (
+                    (e.key === 'Enter' || e.key === ' ') &&
+                    e.target === e.currentTarget
+                  ) {
+                    e.preventDefault();
+                    if (!disabled && !full) {
+                      handleSelect(item)();
+                    }
+                  }
+                }}
                 onClick={disabled || full ? undefined : handleSelect(item)}
                 {...(full
                   ? {
@@ -377,12 +397,22 @@ export function withContinueProvider<TItem, TSelection>(
           })}
         </div>
         <div className="flex gap-[10px]">
-          <Button disabled={!selections.length || isSaving} loading={isSaving} onClick={handleSave}>
-            {t('save', 'Save')}
-            {isMultiple && selections.length > 1 && ` (${selections.length})`}
+          <Button
+            className="!h-[46px]"
+            disabled={!selections.length || isSaving}
+            loading={isSaving}
+            onClick={handleSave}
+          >
+            {!getSearchText
+              ? t('save', 'Save')
+              : selections.length > 1
+              ? t('pages_connect_many', 'Connect {{count}} Pages', {
+                  count: selections.length,
+                })
+              : t('pages_connect_one', 'Connect Page')}
           </Button>
           {!!onBack && hasDisabled && (
-            <Button type="button" secondary={true} onClick={onBack}>
+            <Button type="button" secondary={true} className="!h-[46px]" onClick={onBack}>
               {t('back_to_postiz', 'Back to SocialFLy')}
             </Button>
           )}

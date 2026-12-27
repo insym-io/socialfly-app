@@ -1,12 +1,14 @@
 import { IsIn } from 'class-validator';
 import { Transform } from 'class-transformer';
+import { soldPlans } from '@gitroom/nestjs-libraries/database/prisma/subscriptions/pricing';
 
 export class BillingSubscribeDto {
   @IsIn(['MONTHLY', 'YEARLY'])
   period: 'MONTHLY' | 'YEARLY';
 
-  @IsIn(['STANDARD', 'PRO', 'TEAM', 'ULTIMATE'])
-  billing: 'STANDARD' | 'PRO' | 'TEAM' | 'ULTIMATE';
+  // not ULTIMATE: that is the free partner account, given by an admin
+  @IsIn(soldPlans)
+  billing: (typeof soldPlans)[number];
 
   utm: string;
 

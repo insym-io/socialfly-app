@@ -1,14 +1,26 @@
 'use client';
 
 import { EventEmitter } from 'events';
-import React, { FC, useCallback, useEffect, useRef, useState } from 'react';
-import { TopTitle } from '@gitroom/frontend/components/launches/helpers/top.title.component';
+import React, {
+  FC,
+  useCallback,
+  useEffect,
+  useId,
+  useRef,
+  useState,
+} from 'react';
 import { useFetch } from '@gitroom/helpers/utils/custom.fetch';
 import { hasExtension } from '@gitroom/helpers/utils/has.extension';
 import { useLaunchStore } from '@gitroom/frontend/components/new-launch/store';
 import { useVariables } from '@gitroom/react/helpers/variable.context';
 import { useModals } from '@gitroom/frontend/components/layout/new-modal';
-import { MediaBox } from '@gitroom/frontend/components/media/media.component';
+import {
+  MediaBox,
+  mediaLibrarySize,
+} from '@gitroom/frontend/components/media/media.component';
+import { useT } from '@gitroom/react/translation/get.transation.service.client';
+import { useToaster } from '@gitroom/react/toaster/toaster';
+import { Button } from '@gitroom/react/form/button';
 const postUrlEmitter = new EventEmitter();
 
 export const MediaSettingsLayout = () => {
@@ -100,8 +112,11 @@ export const CreateThumbnail: FC<{
     | undefined;
   altText?: string;
   onAltTextChange?: (altText: string) => void;
+  onCancel?: () => void;
 }> = (props) => {
-  const { onSelect, media } = props;
+  const { onSelect, media, onCancel } = props;
+  const t = useT();
+  const toaster = useToaster();
   const { backendUrl } = useVariables();
   const videoRef = useRef<HTMLVideoElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -195,8 +210,12 @@ export const CreateThumbnail: FC<{
         }
       } catch (fallbackError) {
         console.error('Fallback capture also failed:', fallbackError);
-        alert(
-          'Unable to capture frame. This might be due to CORS restrictions on the video source.'
+        toaster.show(
+          t(
+            'could_not_use_frame',
+            'We could not use this frame. Choose an image from your media instead.'
+          ),
+          'warning'
         );
         setIsCapturing(false);
       }
@@ -212,17 +231,18 @@ export const CreateThumbnail: FC<{
   if (!media) return null;
 
   return (
-    <div className="flex flex-col space-y-4">
-      <div className="relative bg-black rounded-lg overflow-hidden">
+    <div className="flex flex-col gap-[12px]">
+      <div className="bg-black rounded-[14px] overflow-hidden">
         <video
           ref={videoRef}
           src={
             backendUrl + '/public/stream?url=' + encodeURIComponent(media.path)
           }
-          className="w-full h-[200px] object-contain"
+          className="w-full h-[260px] object-contain"
           onLoadedMetadata={handleLoadedMetadata}
           onTimeUpdate={handleTimeUpdate}
           muted
+          playsInline
           preload="metadata"
           crossOrigin="anonymous"
         />
@@ -230,62 +250,41 @@ export const CreateThumbnail: FC<{
       </div>
 
       {isLoaded && (
-        <>
-          <div className="flex flex-col space-y-2">
-            <input
-              type="range"
-              min="0"
-              max={duration}
-              step="0.1"
-              value={currentTime}
-              onChange={handleSeek}
-              className="w-full h-2 bg-fifth rounded-lg appearance-none cursor-pointer slider"
-              style={{
-                background: `linear-gradient(to right, #4f46e5 0%, #4f46e5 ${
-                  (currentTime / duration) * 100
-                }%, #374151 ${(currentTime / duration) * 100}%, #374151 100%)`,
-              }}
-            />
-            <div className="flex justify-between text-sm text-textColor">
-              <span>{formatTime(currentTime)}</span>
-              <span>{formatTime(duration)}</span>
-            </div>
+        <div>
+          <input
+            type="range"
+            min="0"
+            max={duration}
+            step="0.1"
+            value={currentTime}
+            onChange={handleSeek}
+            aria-label={t('video_position', 'Position in the video')}
+            aria-valuetext={formatTime(currentTime)}
+            className="block w-full h-[44px] cursor-pointer accent-btnPrimary rounded-[10px] focus-visible:!outline focus-visible:!outline-2 focus-visible:!outline-btnPrimary"
+          />
+          <div className="flex justify-between text-[13px] text-textItemBlur tabular-nums">
+            <span>{formatTime(currentTime)}</span>
+            <span>{formatTime(duration)}</span>
           </div>
-
-          <div className="flex justify-center">
-            <button
-              onClick={captureFrame}
-              disabled={isCapturing}
-              className="bg-forth text-white px-6 py-2 rounded-lg hover:bg-opacity-80 transition-all disabled:opacity-50 disabled:cursor-not-allowed"
-            >
-              {isCapturing ? 'Capturing...' : 'Select This Frame'}
-            </button>
-          </div>
-        </>
+        </div>
       )}
 
-      <style jsx>{`
-        .slider::-webkit-slider-thumb {
-          appearance: none;
-          width: 20px;
-          height: 20px;
-          border-radius: 50%;
-          background: #4f46e5;
-          cursor: pointer;
-          border: 2px solid #ffffff;
-          box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
-        }
-
-        .slider::-moz-range-thumb {
-          width: 20px;
-          height: 20px;
-          border-radius: 50%;
-          background: #4f46e5;
-          cursor: pointer;
-          border: 2px solid #ffffff;
-          box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
-        }
-      `}</style>
+      <div className="mt-[12px] flex justify-end gap-[10px] mobile:flex-col-reverse">
+        {!!onCancel && (
+          <Button secondary={true} className="!h-[44px]" onClick={onCancel}>
+            {t('back', 'Back')}
+          </Button>
+        )}
+        {isLoaded && (
+          <Button
+            className="!h-[44px]"
+            onClick={captureFrame}
+            loading={isCapturing}
+          >
+            {t('use_this_frame', 'Use this frame')}
+          </Button>
+        )}
+      </div>
     </div>
   );
 };
@@ -311,6 +310,8 @@ export const MediaComponentInner: FC<{
     | undefined;
 }> = (props) => {
   const { onClose, onSelect, media } = props;
+  const t = useT();
+  const altId = useId();
   const setActivateExitButton = useLaunchStore((e) => e.setActivateExitButton);
   const newFetch = useFetch();
   const modals = useModals();
@@ -365,158 +366,144 @@ export const MediaComponentInner: FC<{
     onClose();
   }, [altText, newThumbnail, thumbnail, thumbnailTimestamp]);
 
+  const isVideo = hasExtension(media?.path, 'mp4');
+
+  if (isVideo && isEditingThumbnail) {
+    return (
+      <CreateThumbnail
+        onSelect={(blob: Blob, timestampMs: number) => {
+          setNewThumbnail(URL.createObjectURL(blob));
+          setThumbnailTimestamp(timestampMs);
+          setIsEditingThumbnail(false);
+        }}
+        onCancel={() => setIsEditingThumbnail(false)}
+        media={media}
+        altText={altText}
+        onAltTextChange={setAltText}
+      />
+    );
+  }
+
   return (
-    <div className="mt-[10px] flex flex-col gap-[20px]">
-      <div className="flex flex-col space-y-2">
-        <label className="text-sm text-textColor font-medium">
-          Alt Text (for accessibility)
+    <div className="flex flex-col gap-[24px]">
+      <div className="flex flex-col gap-[6px]">
+        <label htmlFor={altId} className="text-[14px] font-[600]">
+          {t('alt_text_label', 'Alt text')}
         </label>
         <input
+          id={altId}
           type="text"
           value={altText}
           onChange={(e) => setAltText(e.target.value)}
-          placeholder="Describe the image/video content..."
-          className="w-full px-3 py-2 bg-fifth border border-tableBorder rounded-lg text-textColor placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-forth focus:border-transparent"
+          aria-describedby={`${altId}-help`}
+          className="w-full h-[44px] px-[16px] bg-newBgColorInner border border-newTableBorder rounded-[10px] text-[14px] mobile:text-[16px] text-newTextColor focus:border-btnPrimary transition-colors"
         />
+        <div
+          id={`${altId}-help`}
+          className="text-[13px] leading-[1.5] text-textItemBlur"
+        >
+          {isVideo
+            ? t(
+                'alt_text_help_video',
+                'Say what the video shows, for people who cannot see it.'
+              )
+            : t(
+                'alt_text_help_image',
+                'Say what the picture shows, for people who cannot see it.'
+              )}
+        </div>
       </div>
-      {hasExtension(media?.path, 'mp4') && (
-        <>
-          {/* Alt Text Input */}
-          <div>
-            {!isEditingThumbnail ? (
-              <div className="flex flex-col">
-                <div className="flex flex-col space-y-2">
-                  <span className="text-sm text-textColor">Thumbnail:</span>
-                  {(newThumbnail || thumbnail) && (
-                    <img
-                      src={newThumbnail || thumbnail}
-                      alt="Current thumbnail"
-                      className="max-w-full max-h-[500px] object-contain rounded-lg border border-tableBorder"
-                    />
-                  )}
-                </div>
 
-                {/* Action Buttons */}
-                <div className="flex space-x-2 mt-[12px]">
-                  <button
-                    disabled={loading}
-                    onClick={() => setIsEditingThumbnail(true)}
-                    className="bg-third text-textColor px-6 py-2 rounded-lg hover:bg-opacity-80 transition-all flex-1 border border-tableBorder whitespace-nowrap"
-                  >
-                    Select Frame
-                  </button>
-                  <button
-                    disabled={loading}
-                    onClick={() =>
-                      modals.openModal({
-                        title: 'Media Library',
-                        askClose: false,
-                        closeOnEscape: true,
-                        fullScreen: true,
-                        size: 'calc(100% - 80px)',
-                        height: 'calc(100% - 80px)',
-                        children: (close) => (
-                          <MediaBox
-                            type="image-static"
-                            closeModal={close}
-                            setMedia={(m) => {
-                              const [first] = m || [];
-                              if (first) {
-                                setNewThumbnail(null);
-                                setThumbnail(first.path);
-                                setThumbnailTimestamp(null);
-                              }
-                            }}
-                          />
-                        ),
-                      })
-                    }
-                    className="bg-third text-textColor px-6 py-2 rounded-lg hover:bg-opacity-80 transition-all flex-1 border border-tableBorder whitespace-nowrap"
-                  >
-                    From Gallery
-                  </button>
-                  {(thumbnail || newThumbnail) && (
-                    <button
-                      disabled={loading}
-                      onClick={() => {
-                        setNewThumbnail(null);
-                        setThumbnail(null);
+      {isVideo && (
+        <div className="flex flex-col gap-[10px]">
+          <div className="text-[14px] font-[600]">
+            {t('video_thumbnail', 'Thumbnail')}
+          </div>
+          {newThumbnail || thumbnail ? (
+            <img
+              src={newThumbnail || thumbnail}
+              alt={t('current_thumbnail', 'Current thumbnail')}
+              className="self-start max-w-full max-h-[320px] object-contain rounded-[14px] border border-newTableBorder"
+            />
+          ) : (
+            <div className="text-[13px] leading-[1.5] text-textItemBlur">
+              {t(
+                'no_thumbnail_yet',
+                'No thumbnail chosen. The channel picks one by itself.'
+              )}
+            </div>
+          )}
+          <div className="flex flex-wrap gap-[10px] mobile:flex-col">
+            <Button
+              secondary={true}
+              className="!h-[44px]"
+              disabled={loading}
+              onClick={() => setIsEditingThumbnail(true)}
+            >
+              {t('choose_a_frame', 'Choose a frame')}
+            </Button>
+            <Button
+              secondary={true}
+              className="!h-[44px]"
+              disabled={loading}
+              onClick={() =>
+                modals.openModal({
+                  title: t('media_library', 'Media Library'),
+                  askClose: false,
+                  closeOnEscape: true,
+                  fullScreen: true,
+                  size: mediaLibrarySize(),
+                  height: mediaLibrarySize(),
+                  children: (close) => (
+                    <MediaBox
+                      type="image-static"
+                      closeModal={close}
+                      setMedia={(m) => {
+                        const [first] = m || [];
+                        if (first) {
+                          setNewThumbnail(null);
+                          setThumbnail(first.path);
+                          setThumbnailTimestamp(null);
+                        }
                       }}
-                      className="bg-red-600 text-white px-6 py-2 rounded-lg hover:bg-opacity-80 transition-all flex-1 border border-red-700 whitespace-nowrap"
-                    >
-                      Clear
-                    </button>
-                  )}
-                </div>
-              </div>
-            ) : (
-              <div>
-                {/* Back button */}
-                <div className="flex justify-start">
-                  <button
-                    onClick={() => setIsEditingThumbnail(false)}
-                    className="text-textColor hover:text-white transition-colors flex items-center space-x-2"
-                  >
-                    <svg
-                      width="16"
-                      height="16"
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      xmlns="http://www.w3.org/2000/svg"
-                    >
-                      <path
-                        d="M19 12H5M12 19L5 12L12 5"
-                        stroke="currentColor"
-                        strokeWidth="2"
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                      />
-                    </svg>
-                    <span>Back</span>
-                  </button>
-                </div>
-
-                {/* Thumbnail Editor */}
-                <CreateThumbnail
-                  onSelect={(blob: Blob, timestampMs: number) => {
-                    // Convert blob to base64 or handle as needed
-                    const reader = new FileReader();
-                    reader.onload = () => {
-                      // You can handle the result here - for now just call onSelect with the blob URL
-                      const url = URL.createObjectURL(blob);
-                      setNewThumbnail(url);
-                      setThumbnailTimestamp(timestampMs);
-                      setIsEditingThumbnail(false);
-                    };
-                    reader.readAsDataURL(blob);
-                  }}
-                  media={media}
-                  altText={altText}
-                  onAltTextChange={setAltText}
-                />
-              </div>
+                    />
+                  ),
+                })
+              }
+            >
+              {t('choose_from_media', 'Choose from media')}
+            </Button>
+            {(thumbnail || newThumbnail) && (
+              <button
+                type="button"
+                disabled={loading}
+                onClick={() => {
+                  setNewThumbnail(null);
+                  setThumbnail(null);
+                  setThumbnailTimestamp(null);
+                }}
+                className="h-[44px] px-[16px] rounded-[10px] text-[14px] font-[600] text-[#c4281c] dark:text-[#ff8a80] hover:bg-boxHover disabled:opacity-50 transition-colors"
+              >
+                {t('remove_thumbnail', 'Remove thumbnail')}
+              </button>
             )}
           </div>
-        </>
-      )}
-
-      {!isEditingThumbnail && (
-        <div className="flex space-x-2 !mt-[20px]">
-          <button
-            disabled={loading}
-            onClick={onClose}
-            className="flex-1 bg-gray-600 text-white px-6 py-2 rounded-lg hover:bg-opacity-80 transition-all"
-          >
-            Cancel
-          </button>
-          <button
-            onClick={save}
-            className="flex-1 bg-forth text-white px-6 py-2 rounded-lg hover:bg-opacity-80 transition-all"
-          >
-            Save Changes
-          </button>
         </div>
       )}
+
+      <div className="flex justify-end gap-[10px] mobile:flex-col-reverse">
+        <Button
+          secondary={true}
+          className="!h-[44px]"
+          disabled={loading}
+          onClick={onClose}
+        >
+          {t('cancel', 'Cancel')}
+        </Button>
+        <Button className="!h-[44px]" loading={loading} onClick={save}>
+          {t('save', 'Save')}
+        </Button>
+      </div>
     </div>
   );
 };

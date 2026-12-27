@@ -3,11 +3,14 @@
 import { FC, useCallback, useEffect, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { useFetch } from '@gitroom/helpers/utils/custom.fetch';
-import { Logo } from '@gitroom/frontend/components/new-layout/logo';
+import { useT } from '@gitroom/react/translation/get.transation.service.client';
+import { Button } from '@gitroom/react/form/button';
+import { MessagePage } from '@gitroom/frontend/components/ui/empty.state';
 import {
-  consentRedirect,
-  OAuthSelfHosted,
-} from '@gitroom/frontend/components/oauth/self.hosted.component';
+  LinkPage,
+  LoadingPage,
+} from '@gitroom/frontend/components/launches/connect.link';
+import { consentRedirect } from '@gitroom/frontend/components/oauth/self.hosted.component';
 import useSWR from 'swr';
 
 const useCurrentUser = (logged: boolean) => {
@@ -29,11 +32,13 @@ const useOrganizations = (logged: boolean) => {
 export const OAuthAuthorize: FC<{ logged: boolean }> = ({ logged }) => {
   const searchParams = useSearchParams();
   const fetch = useFetch();
+  const t = useT();
   const [appInfo, setAppInfo] = useState<any>(null);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
-  const [selfHosted, setSelfHosted] = useState(false);
+  // sent back to the app: a desktop app opens and leaves this page behind
+  const [leaving, setLeaving] = useState(false);
 
   const clientId = searchParams.get('client_id');
   const responseType = searchParams.get('response_type');
@@ -51,12 +56,12 @@ export const OAuthAuthorize: FC<{ logged: boolean }> = ({ logged }) => {
 
   useEffect(() => {
     if (!clientId || !responseType) {
-      setError('Missing required parameters (client_id, response_type)');
+      setError('missing');
       setLoading(false);
       return;
     }
     if (responseType !== 'code') {
-      setError('Only response_type=code is supported');
+      setError('type');
       setLoading(false);
       return;
     }
@@ -77,14 +82,14 @@ export const OAuthAuthorize: FC<{ logged: boolean }> = ({ logged }) => {
       .then((r) => r.json())
       .then((data) => {
         if (data.statusCode && data.statusCode >= 400) {
-          setError(data.message || 'Invalid OAuth request');
+          setError(data.message || 'invalid');
         } else {
           setAppInfo(data);
         }
         setLoading(false);
       })
       .catch(() => {
-        setError('Failed to validate OAuth request');
+        setError('no_answer');
         setLoading(false);
       });
   }, [
@@ -120,12 +125,13 @@ export const OAuthAuthorize: FC<{ logged: boolean }> = ({ logged }) => {
 
         const redirect = result.redirect && consentRedirect(result.redirect);
         if (redirect) {
+          setLeaving(true);
           window.location.href = redirect;
         } else {
-          setError(result.message || 'Failed to process authorization');
+          setError(result.message || 'not_saved');
         }
       } catch {
-        setError('Failed to process authorization');
+        setError('not_saved');
         setSubmitting(false);
       }
     },
@@ -147,48 +153,43 @@ export const OAuthAuthorize: FC<{ logged: boolean }> = ({ logged }) => {
   }, []);
 
   if (loading) {
-    return (
-      <div className="flex flex-1 items-center justify-center text-white relative overflow-hidden">
-        <div className="relative z-10 text-center">
-          <div className="flex justify-center mb-[24px]">
-            <Logo />
-          </div>
-          <div className="text-[16px] text-[#96a3bb]">Please wait...</div>
-          <div className="mt-[32px] flex justify-center">
-            <div className="w-[48px] h-[48px] border-[3px] border-btnPrimary border-t-transparent rounded-full animate-spin" />
-          </div>
-        </div>
-      </div>
-    );
+    return <LoadingPage title={t('allow_checking', 'Checking the request')} />;
   }
 
   if (error) {
+    // our own reasons; the server's come as text
+    const reasons: Record<string, string> = {
+      missing: t(
+        'allow_error_missing',
+        'The link is incomplete: client_id or response_type is missing. Go back to the app and connect again.'
+      ),
+      type: t(
+        'allow_error_type',
+        'The app asked in a way SocialFLy does not support: only response_type=code works. Tell the maker of the app.'
+      ),
+      invalid: t(
+        'allow_error_invalid',
+        'The request is not valid. Go back to the app and connect again.'
+      ),
+      no_answer: t(
+        'allow_error_no_answer',
+        'SocialFLy did not answer. Check your internet connection and reload the page.'
+      ),
+      not_saved: t(
+        'allow_error_not_saved',
+        'Your answer was not saved. Go back to the app and connect again.'
+      ),
+    };
     return (
-      <div className="flex flex-1 items-center justify-center text-white relative overflow-hidden">
-        <div className="relative z-10 text-center">
-          <div className="flex justify-center mb-[24px]">
-            <Logo />
-          </div>
-          <div className="w-[80px] h-[80px] mx-auto mb-[24px] rounded-full bg-red-500/20 flex items-center justify-center">
-            <svg
-              className="w-[40px] h-[40px] text-red-500"
-              fill="currentColor"
-              viewBox="0 0 20 20"
-            >
-              <path
-                fillRule="evenodd"
-                d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z"
-                clipRule="evenodd"
-              />
-            </svg>
-          </div>
-          <div className="text-[28px] font-semibold mb-[12px]">
-            Could not authorize
-          </div>
-          <div className="text-[16px] text-[#96a3bb] max-w-[400px]">
-            {error}
-          </div>
-        </div>
+      <div role="alert" className="w-full min-w-0">
+        <MessagePage
+          title={t('allow_error_title', 'The app was not connected')}
+          text={
+            <span className="[overflow-wrap:anywhere]">
+              {reasons[error] || error}
+            </span>
+          }
+        />
       </div>
     );
   }
@@ -197,112 +198,106 @@ export const OAuthAuthorize: FC<{ logged: boolean }> = ({ logged }) => {
     return null;
   }
 
+  // i18next escapes interpolated values for HTML, React already does
+  const values = {
+    app: appInfo.app.name,
+    interpolation: { escapeValue: false },
+  };
+
   return (
-    <div className="flex flex-1 items-center justify-center text-white relative overflow-hidden">
-      <div className="relative z-10 w-full max-w-[500px] mx-auto px-[20px]">
-        <div className="flex justify-center mb-[32px]">
-          <Logo />
-        </div>
-
-        <div className="bg-[#151c2b] rounded-[16px] p-[32px] flex flex-col gap-[24px]">
-          <div className="flex flex-col items-center gap-[16px]">
-            {appInfo.app.picture?.path ? (
-              <img
-                src={appInfo.app.picture.path}
-                alt={appInfo.app.name}
-                className="w-[64px] h-[64px] rounded-full object-cover"
-              />
-            ) : (
-              <div className="w-[64px] h-[64px] rounded-full bg-[#263046] flex items-center justify-center text-[24px] text-[#96a3bb]">
-                {appInfo.app.name?.[0]?.toUpperCase() || '?'}
-              </div>
-            )}
-            <h2 className="text-[22px] font-[700] text-center">
-              {appInfo.app.name}
-            </h2>
-            {appInfo.app.description && (
-              <div className="text-[#96a3bb] text-center text-[14px]">
-                {appInfo.app.description}
-              </div>
-            )}
+    <LinkPage>
+      <div className="flex flex-col items-center text-center">
+        {appInfo.app.picture?.path ? (
+          <img
+            src={appInfo.app.picture.path}
+            alt=""
+            className="w-[64px] h-[64px] rounded-[14px] object-cover"
+          />
+        ) : (
+          <div
+            aria-hidden="true"
+            className="w-[64px] h-[64px] rounded-[14px] border border-newTableBorder flex items-center justify-center text-[24px] font-[600] text-textItemBlur"
+          >
+            {appInfo.app.name?.[0]?.toUpperCase() || '?'}
           </div>
-
-          {selfHosted ? (
-            <OAuthSelfHosted
-              appName={appInfo.app.name}
-              askEmail={!!appInfo.selfHostedEmail}
-              params={{
-                client_id: clientId,
-                state,
-                redirect_uri: redirectUri,
-                code_challenge: codeChallenge,
-                code_challenge_method: codeChallengeMethod,
-                resource,
-              }}
-              onBack={() => setSelfHosted(false)}
-            />
-          ) : (
-            <>
-              <div className="border-t border-[#263046] pt-[16px]">
-                <div className="text-[14px] text-[#96a3bb] mb-[12px]">
-                  This application is requesting access to your SocialFLy
-                  account. It will be able to:
-                </div>
-                <ul className="text-[14px] list-disc list-inside space-y-[4px]">
-                  <li>Access your integrations and channels</li>
-                  <li>Create and schedule posts on your behalf</li>
-                  <li>Read your post analytics</li>
-                </ul>
-              </div>
-
-              {logged && (
-                <div className="text-[14px] text-[#96a3bb]">
-                  Access will be granted to the organization{' '}
-                  <span className="text-white font-semibold">
-                    {organization?.name || '...'}
-                  </span>
-                </div>
-              )}
-
-              {logged ? (
-                <div className="flex gap-[12px]">
-                  <button
-                    onClick={() => handleAction('approve')}
-                    disabled={submitting || !organization}
-                    className="flex-1 bg-btnPrimary hover:bg-btnPrimary disabled:opacity-50 text-white rounded-[10px] h-[48px] px-[16px] text-[14px] font-semibold transition-[filter] hover:brightness-110"
-                  >
-                    Authorize
-                  </button>
-                  <button
-                    onClick={() => handleAction('deny')}
-                    disabled={submitting}
-                    className="flex-1 bg-[#263046] hover:bg-[#33405c] disabled:opacity-50 text-white rounded-[10px] h-[48px] px-[16px] text-[14px] font-semibold transition-[filter] hover:brightness-110"
-                  >
-                    Deny
-                  </button>
-                </div>
-              ) : (
-                <button
-                  onClick={signIn}
-                  className="bg-btnPrimary hover:bg-btnPrimary text-white rounded-[10px] h-[48px] px-[16px] text-[14px] font-semibold transition-[filter] hover:brightness-110"
-                >
-                  Sign in to SocialFLy
-                </button>
-              )}
-
-              {!!appInfo.selfHosted && (
-                <button
-                  onClick={() => setSelfHosted(true)}
-                  disabled={submitting}
-                  className="text-[14px] text-[#96a3bb] hover:text-white disabled:opacity-50 transition-colors"
-                >
-                  Use self-hosted
-                </button>
-              )}
-            </>
+        )}
+        <h1 className="mt-[20px] w-full text-[24px] mobile:text-[22px] leading-[1.25] font-[700] tracking-[-0.01em] text-balance [overflow-wrap:anywhere]">
+          {t(
+            'allow_title',
+            '{{app}} wants to use your SocialFLy account',
+            values
           )}
-        </div>
+        </h1>
+        {appInfo.app.description && (
+          <p className="mt-[8px] w-full text-[15px] leading-[1.5] text-textItemBlur [overflow-wrap:anywhere]">
+            {appInfo.app.description}
+          </p>
+        )}
       </div>
-    </div>
+
+      <div className="text-[15px] leading-[1.5]">
+        <p>{t('allow_it_can', 'If you allow it, the app can:')}</p>
+        <ul className="mt-[8px] ps-[20px] list-disc flex flex-col gap-[6px]">
+          <li>
+            {t('allow_see_channels', 'See your connected Pages and accounts')}
+          </li>
+          <li>
+            {t('allow_make_posts', 'Create and schedule posts in your name')}
+          </li>
+          <li>{t('allow_read_stats', 'Read the statistics of your posts')}</li>
+        </ul>
+      </div>
+
+      {logged && (
+        <dl className="flex justify-between gap-[16px] rounded-[14px] border border-newTableBorder p-[16px] text-[15px] leading-[1.5]">
+          <dt className="text-textItemBlur">
+            {t('allow_workspace', 'Workspace')}
+          </dt>
+          <dd className="min-w-0 text-end font-[600] [overflow-wrap:anywhere]">
+            {organization?.name || '...'}
+          </dd>
+        </dl>
+      )}
+
+      <div className="flex flex-col gap-[12px]">
+        {logged ? (
+          <div className="flex gap-[12px] mobile:flex-col">
+            <Button
+              onClick={() => handleAction('approve')}
+              disabled={submitting || !organization}
+              className="flex-1 mobile:flex-none !h-[48px]"
+            >
+              {t('allow_yes', 'Allow')}
+            </Button>
+            <Button
+              secondary={true}
+              onClick={() => handleAction('deny')}
+              disabled={submitting}
+              className="flex-1 mobile:flex-none !h-[48px]"
+            >
+              {t('allow_no', 'Do not allow')}
+            </Button>
+          </div>
+        ) : (
+          <Button onClick={signIn} className="w-full !h-[48px]">
+            {t('sign_in_to_socialfly', 'Sign in to SocialFLy')}
+          </Button>
+        )}
+        <p
+          role="status"
+          className="text-[14px] leading-[1.5] text-textItemBlur text-center text-balance"
+        >
+          {leaving
+            ? t(
+                'allow_leaving',
+                'Taking you back to the app. If this page stays open, you can close it.'
+              )
+            : t(
+                'allow_trust',
+                'Continue only if you started this yourself in an app you trust.'
+              )}
+        </p>
+      </div>
+    </LinkPage>
   );
 };

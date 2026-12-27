@@ -472,11 +472,11 @@ export class StripeService extends PaymentProviderAbstract {
 
     const findProduct =
       allProducts.data.find(
-        (product) => product.name.toUpperCase() === body.billing.toUpperCase()
+        (product) => product.name.toUpperCase() === priceData.name.toUpperCase()
       ) ||
       (await stripe.products.create({
         active: true,
-        name: body.billing,
+        name: priceData.name,
       }));
 
     const pricesList = await stripe.prices.list({
@@ -1114,11 +1114,11 @@ export class StripeService extends PaymentProviderAbstract {
 
     const findProduct =
       allProducts.data.find(
-        (product) => product.name.toUpperCase() === body.billing.toUpperCase()
+        (product) => product.name.toUpperCase() === priceData.name.toUpperCase()
       ) ||
       (await stripe.products.create({
         active: true,
-        name: body.billing,
+        name: priceData.name,
       }));
 
     const pricesList = await stripe.prices.list({
@@ -1180,11 +1180,11 @@ export class StripeService extends PaymentProviderAbstract {
 
     const findProduct =
       allProducts.data.find(
-        (product) => product.name.toUpperCase() === body.billing.toUpperCase()
+        (product) => product.name.toUpperCase() === priceData.name.toUpperCase()
       ) ||
       (await stripe.products.create({
         active: true,
-        name: body.billing,
+        name: priceData.name,
       }));
 
     const pricesList = await stripe.prices.list({

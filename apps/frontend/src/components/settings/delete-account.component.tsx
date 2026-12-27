@@ -61,7 +61,10 @@ export const useDeleteAccountConfirm = () => {
 
     return deleteDialog(
       message,
-      t('yes_delete_my_account', 'Yes, delete my account')
+      t('yes_delete_my_account', 'Yes, delete my account'),
+      undefined,
+      undefined,
+      true
     );
   }, []);
 };

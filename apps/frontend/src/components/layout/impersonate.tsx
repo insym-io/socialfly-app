@@ -736,7 +736,7 @@ export const Subscription = () => {
         .filter((f) => !f.includes('FREE'))
         .map((key) => (
           <option key={key} value={key}>
-            {key}
+            {pricing[key].name}
           </option>
         ))}
     </Select>

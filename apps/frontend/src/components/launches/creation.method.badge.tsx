@@ -1,5 +1,6 @@
 import { FC } from 'react';
 import clsx from 'clsx';
+import { useT } from '@gitroom/react/translation/get.transation.service.client';
 
 type CreationMethod = 'UNKNOWN' | 'WEB' | 'API' | 'MCP' | 'AUTOPOST' | 'CLI';
 
@@ -10,41 +11,48 @@ interface Props {
   ringColor?: string;
 }
 
-const tooltipFor = (m: string) =>
-  m === 'AUTOPOST' ? 'Auto-posted by system' : `Created via ${m}`;
-
+// Where a post was made: a quiet label, the full sentence is in the tooltip
 export const CreationMethodBadge: FC<Props> = ({
   creationMethod,
   size = 'xs',
   className,
   ringColor,
 }) => {
+  const t = useT();
   if (!creationMethod || creationMethod === 'UNKNOWN') return null;
 
-  const sizeClasses =
-    size === 'xs'
-      ? 'h-[12px] px-[4px] text-[7px]'
-      : size === 'md'
-      ? 'h-[22px] px-[10px] text-[12px]'
-      : 'h-[18px] px-[8px] text-[10px]';
+  const label =
+    creationMethod === 'WEB'
+      ? t('made_in_web', 'Web')
+      : creationMethod === 'AUTOPOST'
+      ? t('made_in_auto', 'Auto')
+      : creationMethod;
+
+  const tooltip =
+    creationMethod === 'WEB'
+      ? t('made_in_web_tooltip', 'Made on the website')
+      : creationMethod === 'AUTOPOST'
+      ? t('made_in_auto_tooltip', 'Posted automatically')
+      : t('made_in_tooltip', 'Made through {{method}}', {
+          method: creationMethod,
+        });
 
   return (
-    <div
+    <span
       className={clsx(
-        'inline-flex items-center justify-center rounded-full text-white font-bold uppercase tracking-wide leading-none cursor-default',
-        sizeClasses,
-        creationMethod === 'WEB' && 'bg-[#6b7280]',
-        creationMethod === 'API' && 'bg-[#2563eb]',
-        creationMethod === 'MCP' && 'bg-[#9333ea]',
-        creationMethod === 'AUTOPOST' && 'bg-[#d97706]',
-        creationMethod === 'CLI' && 'bg-[#0f766e]',
+        'inline-flex items-center justify-center whitespace-nowrap font-[600] leading-none cursor-default bg-newBgColorInner text-textItemBlur border border-newTableBorder',
+        size === 'xs'
+          ? 'h-[16px] px-[4px] rounded-[5px] text-[10px]'
+          : size === 'md'
+          ? 'h-[26px] px-[10px] rounded-[8px] text-[13px]'
+          : 'h-[22px] px-[8px] rounded-[6px] text-[12px]',
         className
       )}
       style={ringColor ? { boxShadow: `0 0 0 2px ${ringColor}` } : undefined}
       data-tooltip-id="tooltip"
-      data-tooltip-content={tooltipFor(creationMethod)}
+      data-tooltip-content={tooltip}
     >
-      {creationMethod}
-    </div>
+      {label}
+    </span>
   );
 };

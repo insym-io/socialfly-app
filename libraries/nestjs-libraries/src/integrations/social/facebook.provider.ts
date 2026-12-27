@@ -116,6 +116,16 @@ export class FacebookProvider extends SocialAbstract implements SocialProvider {
         value: string;
       }
     | undefined {
+    // Request limits (app 4, user 17, page 32, calls 613, business 80000-80014):
+    // the request was refused before it did anything, so asking again is safe
+    if (/"code":\s*(4|17|32|613|800(0\d|1[0-4]))\b/.test(body)) {
+      return {
+        type: 'retry' as const,
+        value:
+          'Facebook is limiting how many requests it accepts right now. Wait a few minutes and try again.',
+      };
+    }
+
     // Access token validation errors - require re-authentication
     if (body.indexOf('Error validating access token') > -1) {
       return {
@@ -316,7 +326,8 @@ export class FacebookProvider extends SocialAbstract implements SocialProvider {
         value: 'Facebook is temporarily unavailable, please try again later',
       };
     }
-    if (body.indexOf('490') > -1) {
+    // only as Facebook's own code: "490" is also part of ids and trace numbers
+    if (/"(code|error_subcode)":\s*490\b/.test(body)) {
       return {
         type: 'refresh-token' as const,
         value: 'Access token expired, please re-authenticate',

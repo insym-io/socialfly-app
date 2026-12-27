@@ -11,7 +11,13 @@ import { IntegrationContext } from '@gitroom/frontend/components/launches/helper
 import { newDayjs } from '@gitroom/frontend/components/layout/set.timezone';
 import { useVariables } from '@gitroom/react/helpers/variable.context';
 import { ToolTip } from '@gitroom/frontend/components/layout/top.tip';
-import { Row } from '@gitroom/frontend/components/launches/connect.link';
+import {
+  LinkPage,
+  LoadingPage,
+  Row,
+} from '@gitroom/frontend/components/launches/connect.link';
+import { MessagePage } from '@gitroom/frontend/components/ui/empty.state';
+import { Button } from '@gitroom/react/form/button';
 import useSWR from 'swr';
 
 interface TwoStepState {
@@ -24,7 +30,8 @@ interface TwoStepState {
 }
 
 interface SuccessState {
-  message: string;
+  // only some of the chosen pages were added
+  partial?: { added: number; total: number; reason: string };
 }
 
 // This browser did not ask for the connection: where the channel goes
@@ -65,6 +72,7 @@ export const ContinueIntegration: FC<{
   const { extensionId, backendUrl } = useVariables();
   const [error, setError] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [usedInTrial, setUsedInTrial] = useState(false);
   const [errorReturnURL, setErrorReturnURL] = useState<string | null>(null);
   const [twoStepState, setTwoStepState] = useState<TwoStepState | null>(null);
   const [successState, setSuccessState] = useState<SuccessState | null>(null);
@@ -76,7 +84,7 @@ export const ContinueIntegration: FC<{
 
   // Helper to handle navigation - redirects if logged or returnURL exists, otherwise shows inline
   const navigateOrShow = useCallback(
-    (path: string, returnURL: string | undefined, successMessage: string) => {
+    (path: string, returnURL: string | undefined, showInline: () => void) => {
       if (returnURL) {
         // If returnURL exists, always redirect to it with the path params
         const params = path.includes('?') ? path.split('?')[1] : '';
@@ -87,8 +95,8 @@ export const ContinueIntegration: FC<{
         // If logged in without returnURL, use normal navigation
         push(path);
       } else {
-        // If not logged in without returnURL, show success inline
-        setSuccessState({ message: successMessage });
+        // If not logged in without returnURL, show the result inline
+        showInline();
       }
     },
     [logged, push]
@@ -187,14 +195,20 @@ export const ContinueIntegration: FC<{
         navigateOrShow(
           `/launches?precondition=true`,
           returnURL,
-          'Precondition failed'
+          () => {
+            setUsedInTrial(true);
+            setError(true);
+          }
         );
         return;
       }
 
       if (data.status === HttpStatusCode.NotAcceptable) {
         const { msg, returnURL } = await data.json();
-        navigateOrShow(`/launches?msg=${msg}`, returnURL, msg);
+        navigateOrShow(`/launches?msg=${msg}`, returnURL, () => {
+          setErrorMessage(msg);
+          setError(true);
+        });
         return;
       }
 
@@ -205,7 +219,7 @@ export const ContinueIntegration: FC<{
         const errorData = await data.json().catch(() => ({}));
         const message =
           errorData.message || errorData.msg || 'Could not add provider';
-        setErrorMessage(message);
+        setErrorMessage(errorData.message || errorData.msg || null);
         if (errorData.returnURL) {
           setErrorReturnURL(
             failedReturnURL(errorData.returnURL, provider, message)
@@ -273,9 +287,9 @@ export const ContinueIntegration: FC<{
           onboarding ? '&onboarding=true' : ''
         }`,
         returnURL,
-        'Channel Updated'
+        () => setSuccessState({})
       );
-    })();
+    })().catch(() => setError(true)); // no answer: never leave the loader on
   }, []);
 
   useEffect(() => {
@@ -329,7 +343,7 @@ export const ContinueIntegration: FC<{
           const errorData = await response.json().catch(() => ({}));
           const message =
             errorData.message || 'Failed to save channel configuration';
-          setErrorMessage(message);
+          setErrorMessage(errorData.message || null);
           if (twoStepState.returnURL) {
             setErrorReturnURL(
               failedReturnURL(twoStepState.returnURL, provider, message)
@@ -365,7 +379,18 @@ export const ContinueIntegration: FC<{
             twoStepState.onboarding ? '&onboarding=true' : ''
           }`,
           twoStepState.returnURL,
-          'Channel Added'
+          () =>
+            setSuccessState(
+              failed?.length
+                ? {
+                    partial: {
+                      added: data.pages.length - failed.length,
+                      total: data.pages.length,
+                      reason: failed[0].error,
+                    },
+                  }
+                : {}
+            )
         );
       } finally {
         setIsSaving(false);
@@ -429,37 +454,39 @@ export const ContinueIntegration: FC<{
     };
     return names[provider] || provider;
   }, [provider]);
+  const providerValues = {
+    provider: providerDisplayName,
+    interpolation: { escapeValue: false },
+  };
 
   // Success state for non-logged users without returnURL
   if (successState) {
+    const { partial } = successState;
     return (
-      <div className="flex flex-1 items-center justify-center text-white relative overflow-hidden">
-
-        <div className="relative z-10 text-center">
-          <div className="w-[80px] h-[80px] mx-auto mb-[24px] rounded-full bg-green-500/20 flex items-center justify-center">
-            <svg
-              className="w-[40px] h-[40px] text-green-500"
-              fill="currentColor"
-              viewBox="0 0 20 20"
-            >
-              <path
-                fillRule="evenodd"
-                d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z"
-                clipRule="evenodd"
-              />
-            </svg>
-          </div>
-          <div className="text-[28px] font-semibold mb-[12px]">
-            {t('channel_connected', 'Channel Connected!')}
-          </div>
-          <div className="text-[16px] text-[#96a3bb] max-w-[400px]">
-            {successState.message ||
+      <div role="status" className="w-full min-w-0">
+        <MessagePage
+          title={
+            partial
+              ? t('link_partly_connected', 'Not everything was connected')
+              : t('link_connected', 'Your account is connected')
+          }
+          text={
+            partial ? (
+              <span className="[overflow-wrap:anywhere]">
+                {t(
+                  'link_partly_connected_text',
+                  '{{added}} of {{total}} were connected. The others were refused: {{reason}}',
+                  { ...partial, interpolation: { escapeValue: false } }
+                )}
+              </span>
+            ) : (
               t(
-                'channel_connected_description',
-                `Your ${providerDisplayName} channel has been successfully connected. You can close this window now.`
-              )}
-          </div>
-        </div>
+                'link_connected_text',
+                'There is nothing else to do. You can close this page.'
+              )
+            )
+          }
+        />
       </div>
     );
   }
@@ -472,103 +499,112 @@ export const ContinueIntegration: FC<{
       interpolation: { escapeValue: false },
     };
     return (
-      <div className="flex flex-1 items-center justify-center text-white relative overflow-hidden">
-
-        <div className="relative z-10 w-full max-w-[550px] mx-auto px-[20px]">
-          <div className="bg-[#151c2b] rounded-[16px] p-[32px] flex flex-col gap-[24px]">
-            <h1 className="text-[24px] leading-[32px] font-semibold text-center">
-              {t(
-                'connect_confirm_title',
-                'Connect your {{platform}} to the SocialFLy workspace "{{workspace}}"?',
-                values
-              )}
-            </h1>
-
-            <div className="border border-[#263046] rounded-[12px] p-[16px] flex flex-col gap-[14px] text-[14px]">
-              <Row
-                icon={
-                  <path d="M12 3l7 3v5c0 4.5-3 8.5-7 10-4-1.5-7-5.5-7-10V6l7-3z" />
-                }
-              >
-                {t(
-                  'connect_confirm_trust',
-                  'Only continue if you started this connection yourself, or you trust whoever sent you the link'
-                )}
-              </Row>
-              <Row
-                icon={
-                  <>
-                    <rect x="4" y="4" width="16" height="6" rx="1.5" />
-                    <rect x="4" y="14" width="16" height="6" rx="1.5" />
-                    <path d="M8 7h.01M8 17h.01" />
-                  </>
-                }
-              >
-                {t(
-                  'connect_confirm_workspace',
-                  'Whoever manages the workspace "{{workspace}}" will be able to schedule and publish posts from your {{platform}} account',
-                  values
-                )}
-              </Row>
-            </div>
-
-            <div className="flex flex-col gap-[12px]">
-              <button
-                onClick={() => {
-                  setConfirmState(null);
-                  connect(true);
-                }}
-                className="bg-btnPrimary hover:bg-btnPrimary text-white rounded-[8px] py-[12px] px-[16px] text-[14px] font-semibold transition-colors"
-              >
-                {t('connect_confirm_continue', 'Yes, connect my account')}
-              </button>
-              <div className="text-[12px] text-[#96a3bb] text-center">
-                {t(
-                  'connect_link_close',
-                  'Not what you expected? Close this page and nothing will be connected.'
-                )}
-              </div>
-            </div>
-          </div>
+      <LinkPage>
+        <h1 className="text-[24px] mobile:text-[22px] leading-[1.25] font-[700] tracking-[-0.01em] text-center text-balance [overflow-wrap:anywhere]">
+          {t(
+            'connect_confirm_title',
+            'Connect your {{platform}} to the SocialFLy workspace "{{workspace}}"?',
+            values
+          )}
+        </h1>
+        <ul className="flex flex-col gap-[14px]">
+          <Row
+            icon={
+              <path d="M12 3l7 3v5c0 4.5-3 8.5-7 10-4-1.5-7-5.5-7-10V6l7-3z" />
+            }
+          >
+            {t(
+              'link_confirm_trust',
+              'Continue only if you started this yourself, or you trust the person who sent you the link.'
+            )}
+          </Row>
+          <Row
+            icon={
+              <>
+                <rect x="4" y="4" width="16" height="6" rx="1.5" />
+                <rect x="4" y="14" width="16" height="6" rx="1.5" />
+                <path d="M8 7h.01M8 17h.01" />
+              </>
+            }
+          >
+            {t(
+              'link_confirm_workspace',
+              'Everyone who manages "{{workspace}}" will be able to schedule and publish posts on your {{platform}}.',
+              values
+            )}
+          </Row>
+        </ul>
+        <div className="flex flex-col gap-[12px]">
+          <Button
+            onClick={() => {
+              setConfirmState(null);
+              connect(true);
+            }}
+            className="w-full !h-[48px]"
+          >
+            {t('connect_confirm_continue', 'Yes, connect my account')}
+          </Button>
+          <p className="text-[14px] leading-[1.5] text-textItemBlur text-center text-balance">
+            {t(
+              'connect_link_close',
+              'Not what you expected? Close this page and nothing will be connected.'
+            )}
+          </p>
         </div>
-      </div>
+      </LinkPage>
     );
   }
 
   if (error) {
     return (
-      <div className="flex flex-1 items-center justify-center text-white relative overflow-hidden">
-
-        <div className="relative z-10 text-center">
-          <div className="w-[80px] h-[80px] mx-auto mb-[24px] rounded-full bg-red-500/20 flex items-center justify-center">
-            <svg
-              className="w-[40px] h-[40px] text-red-500"
-              fill="currentColor"
-              viewBox="0 0 20 20"
-            >
-              <path
-                fillRule="evenodd"
-                d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z"
-                clipRule="evenodd"
-              />
-            </svg>
-          </div>
-          <div className="text-[28px] font-semibold mb-[12px]">
-            {t('could_not_add_provider', 'Could not add provider')}
-          </div>
-          <div className="text-[16px] text-[#96a3bb] max-w-[400px]">
-            {errorMessage ||
-              t(
-                'you_are_being_redirected_back',
-                'An error occurred. Please try again.'
+      <div role="alert" className="w-full min-w-0">
+        <MessagePage
+          title={t('link_not_connected', 'Your account was not connected')}
+          text={
+            <div className="flex flex-col gap-[8px] [overflow-wrap:anywhere]">
+              <p>
+                {usedInTrial
+                  ? t(
+                      'link_used_in_trial',
+                      'It was connected to another SocialFLy workspace before, so it cannot be added during a free trial. Tell the person who sent you the link.'
+                    )
+                  : errorMessage ||
+                    t(
+                      'link_no_answer',
+                      'Something went wrong on the way. Start the connection again.'
+                    )}
+              </p>
+              {!!errorReturnURL && (
+                <p>
+                  {t(
+                    'link_taking_you_back',
+                    'We are taking you back in a few seconds.'
+                  )}
+                </p>
               )}
-          </div>
+            </div>
+          }
+        >
           {errorReturnURL ? (
-            <Redirect url={errorReturnURL} delay={3000} />
+            <Button
+              onClick={() => push(errorReturnURL)}
+              className="w-full !h-[48px]"
+            >
+              {t('link_go_back_now', 'Go back now')}
+            </Button>
           ) : (
-            logged && <Redirect url="/launches" delay={3000} />
+            logged && (
+              <a
+                href="/launches"
+                className="w-full h-[48px] px-[20px] rounded-[10px] bg-btnPrimary hover:brightness-110 text-white text-[14px] font-[600] flex items-center justify-center"
+              >
+                {t('link_go_to_calendar', 'Go to the calendar')}
+              </a>
+            )
           )}
-        </div>
+        </MessagePage>
+        {/* someone signed in stays, to have time to read why it failed */}
+        {!!errorReturnURL && <Redirect url={errorReturnURL} delay={3000} />}
       </div>
     );
   }
@@ -576,101 +612,91 @@ export const ContinueIntegration: FC<{
   // Show the two-step selection UI
   if (twoStepState && Provider) {
     return (
-      <div className="flex flex-1 items-center justify-center text-white relative overflow-hidden">
+      <LinkPage>
         <ToolTip />
-
-        {/* Content */}
-        <div className="relative z-10 w-full max-w-[550px] mx-auto px-[20px]">
-          <div className="bg-[#151c2b] rounded-[16px] p-[32px] flex flex-col gap-[24px]">
-            <div className="flex flex-col gap-[8px] text-center">
-              <h1 className="text-[24px] font-semibold">
-                {multiple
-                  ? t('configure_your_channels', 'Configure Your Channel(s)')
-                  : t('configure_your_channel', 'Configure Your Channel')}
-              </h1>
-              <p className="text-[14px] text-[#96a3bb]">
-                {multiple
-                  ? t(
-                      'select_the_pages_or_accounts',
-                      'Select the {{provider}} page(s) or account(s) you want to connect.',
-                      {
-                        provider: providerDisplayName,
-                        interpolation: { escapeValue: false },
-                      }
-                    )
-                  : t(
-                      'select_the_page_or_account',
-                      `Select the ${providerDisplayName} page or account you want to connect.`
-                    )}
-              </p>
-            </div>
-
-            <IntegrationContext.Provider
-              value={{
-                date: newDayjs(),
-                value: [],
-                allIntegrations: [],
-                integration: {
-                  editor: 'normal',
-                  additionalSettings: '',
-                  display: '',
-                  time: [{ time: 0 }],
-                  id: twoStepState.integrationId,
-                  type: '',
-                  name: '',
-                  picture: '',
-                  inBetweenSteps: true,
-                  changeNickName: false,
-                  changeProfilePicture: false,
-                  identifier: provider,
-                },
-              }}
-            >
-              <Provider
-                onSave={onSave}
-                existingId={[]}
-                initialData={twoStepState.pages}
-                isSaving={isSaving}
-                allowMultiple={!!multiple}
-                maxNew={multiple?.maxNew}
-                connectedIds={multiple?.connectedIds}
-                channelQuota={channelQuota}
-                onBack={
-                  logged || twoStepState.returnURL
-                    ? () =>
-                        navigateOrShow(
-                          twoStepState.returnURL
-                            ? `/launches?failed=${provider}&msg=Channel setup cancelled`
-                            : '/launches',
-                          twoStepState.returnURL,
-                          'Channel setup cancelled'
-                        )
-                    : undefined
-                }
-              />
-            </IntegrationContext.Provider>
-          </div>
+        <div className="flex flex-col gap-[8px]">
+          <h1 className="text-[24px] mobile:text-[22px] leading-[1.25] font-[700] tracking-[-0.01em] text-balance">
+            {provider === 'facebook'
+              ? multiple
+                ? t('link_choose_pages', 'Choose the Pages to connect')
+                : t('link_choose_page', 'Choose the Page to connect')
+              : multiple
+              ? t(
+                  'link_choose_accounts',
+                  'Choose the {{provider}} accounts to connect',
+                  providerValues
+                )
+              : t(
+                  'link_choose_account',
+                  'Choose the {{provider}} account to connect',
+                  providerValues
+                )}
+          </h1>
+          <p className="text-[15px] leading-[1.5] text-textItemBlur">
+            {t(
+              'link_choose_text',
+              'SocialFLy will be able to publish only where you choose.'
+            )}
+          </p>
         </div>
-      </div>
+
+        <IntegrationContext.Provider
+          value={{
+            date: newDayjs(),
+            value: [],
+            allIntegrations: [],
+            integration: {
+              editor: 'normal',
+              additionalSettings: '',
+              display: '',
+              time: [{ time: 0 }],
+              id: twoStepState.integrationId,
+              type: '',
+              name: '',
+              picture: '',
+              inBetweenSteps: true,
+              changeNickName: false,
+              changeProfilePicture: false,
+              identifier: provider,
+            },
+          }}
+        >
+          <Provider
+            onSave={onSave}
+            existingId={[]}
+            initialData={twoStepState.pages}
+            isSaving={isSaving}
+            allowMultiple={!!multiple}
+            maxNew={multiple?.maxNew}
+            connectedIds={multiple?.connectedIds}
+            channelQuota={channelQuota}
+            onBack={
+              logged || twoStepState.returnURL
+                ? () =>
+                    navigateOrShow(
+                      twoStepState.returnURL
+                        ? `/launches?failed=${provider}&msg=Channel setup cancelled`
+                        : '/launches',
+                      twoStepState.returnURL,
+                      // onBack is only given when there is somewhere to go
+                      () => undefined
+                    )
+                : undefined
+            }
+          />
+        </IntegrationContext.Provider>
+      </LinkPage>
     );
   }
 
   // Loading state
   return (
-    <div className="flex flex-1 items-center justify-center text-white relative overflow-hidden">
-
-      <div className="relative z-10 text-center">
-        <div className="text-[28px] font-semibold mb-[12px]">
-          {t('adding_channel', 'Adding Channel')}
-        </div>
-        <div className="text-[16px] text-[#96a3bb]">
-          {t('please_wait', 'Please wait while we connect your account...')}
-        </div>
-        {/* Loading spinner */}
-        <div className="mt-[32px] flex justify-center">
-          <div className="w-[48px] h-[48px] border-[3px] border-btnPrimary border-t-transparent rounded-full animate-spin" />
-        </div>
-      </div>
-    </div>
+    <LoadingPage
+      title={t('link_connecting', 'Connecting your account')}
+      text={t(
+        'link_connecting_text',
+        'Keep this page open. It takes a few seconds.'
+      )}
+    />
   );
 };

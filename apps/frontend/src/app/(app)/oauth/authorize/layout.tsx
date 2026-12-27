@@ -2,7 +2,7 @@ import { Metadata } from 'next';
 import { ReactNode } from 'react';
 
 export const metadata: Metadata = {
-  title: 'Authorize Application',
+  title: 'SocialFLy Allow access',
 };
 
 export default async function OAuthLayout({
@@ -11,8 +11,8 @@ export default async function OAuthLayout({
   children: ReactNode;
 }) {
   return (
-    <div className="bg-[#0d1320] flex flex-1 min-h-screen w-screen">
+    <main className="flex min-h-dvh w-full bg-newBgColor text-newTextColor">
       {children}
-    </div>
+    </main>
   );
 }

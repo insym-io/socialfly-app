@@ -1209,32 +1209,50 @@ export class PostsService {
       return;
     }
 
-    try {
-      await this._temporalService.client
-        .getRawClient()
-        ?.workflow.start('postWorkflowV113', {
-          workflowId: `post_${postId}`,
-          taskQueue: 'main',
-          workflowIdConflictPolicy: 'TERMINATE_EXISTING',
-          args: [
-            {
-              taskQueue: taskQueue,
-              postId: postId,
-              organizationId: orgId,
-            },
-          ],
-          typedSearchAttributes: new TypedSearchAttributes([
-            {
-              key: postIdSearchParam,
-              value: postId,
-            },
-            {
-              key: organizationId,
-              value: orgId,
-            },
-          ]),
-        });
-    } catch (err) {}
+    // A failed answer does not prove that the run did not start, so a second
+    // attempt keeps a run it finds: ending one that is publishing could post
+    // twice. A post that could not be started stays queued, for the hourly
+    // search of missed posts.
+    for (let attempt = 1; attempt <= 3; attempt++) {
+      try {
+        await this._temporalService.client
+          .getRawClient()
+          ?.workflow.start('postWorkflowV113', {
+            workflowId: `post_${postId}`,
+            taskQueue: 'main',
+            workflowIdConflictPolicy:
+              attempt === 1 ? 'TERMINATE_EXISTING' : 'USE_EXISTING',
+            args: [
+              {
+                taskQueue: taskQueue,
+                postId: postId,
+                organizationId: orgId,
+              },
+            ],
+            typedSearchAttributes: new TypedSearchAttributes([
+              {
+                key: postIdSearchParam,
+                value: postId,
+              },
+              {
+                key: organizationId,
+                value: orgId,
+              },
+            ]),
+          });
+        return;
+      } catch (err) {
+        console.error(
+          `Could not schedule post ${postId} (attempt ${attempt} of 3)`,
+          err
+        );
+        if (attempt === 3) {
+          Sentry.captureException(err, { extra: { postId, orgId } });
+          return;
+        }
+        await timer(attempt * 2000);
+      }
+    }
   }
 
   /**

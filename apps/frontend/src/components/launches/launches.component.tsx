@@ -6,7 +6,7 @@ import {
   useExtensionConnect,
 } from '@gitroom/frontend/components/launches/add.provider.component';
 import { FC, useCallback, useEffect, useMemo, useState } from 'react';
-import { capitalize, groupBy, orderBy } from 'lodash';
+import { groupBy, orderBy } from 'lodash';
 import { CalendarWeekProvider } from '@gitroom/frontend/components/launches/calendar.context';
 import { Filters } from '@gitroom/frontend/components/launches/filters';
 import { useFetch } from '@gitroom/helpers/utils/custom.fetch';
@@ -30,6 +30,7 @@ import { DNDProvider } from '@gitroom/frontend/components/launches/helpers/dnd.p
 import { GeneratorComponent } from './generator/generator';
 import { useVariables } from '@gitroom/react/helpers/variable.context';
 import { NewPost } from '@gitroom/frontend/components/launches/new.post';
+import { planName } from '@gitroom/nestjs-libraries/database/prisma/subscriptions/pricing';
 import { useT } from '@gitroom/react/translation/get.transation.service.client';
 import {
   ReconnectFeature,
@@ -278,36 +279,37 @@ export const MenuGroupComponent: FC<
       {collectedProps.isOver && (
         <div className="absolute start-0 top-0 w-full h-full pointer-events-none">
           <div className="w-full h-full start-0 top-0 relative">
-            <div className="bg-white/30 w-full h-full p-[8px] box-content rounded-md" />
+            <div className="bg-btnPrimary/20 w-full h-full p-[8px] box-content rounded-[10px]" />
           </div>
         </div>
       )}
       {!!group.name && (
-        <div
-          className="flex items-center gap-[6px] h-[28px] text-[13px] font-[600] text-textItemBlur hover:text-newTextColor cursor-pointer group"
-          onClick={changeOpenClose}
-        >
-          <div>
-            <OpenClose isOpen={isOpen} />
-          </div>
-          <div
-            className="line-clamp-1"
+        <div className="flex items-center h-[32px] text-[13px] font-[600] text-textItemBlur">
+          <button
+            type="button"
+            aria-expanded={isOpen}
+            onClick={changeOpenClose}
+            className="flex-1 min-w-0 h-full flex items-center gap-[6px] text-start rounded-[8px] hover:text-newTextColor"
             {...(collapsed
               ? {
+                  'aria-label': group.name,
                   'data-tooltip-id': 'tooltip',
                   'data-tooltip-content': group.name,
                 }
               : {})}
           >
-            {group.name}
-          </div>
+            <OpenClose isOpen={isOpen} />
+            <span className="line-clamp-1">{group.name}</span>
+          </button>
           {!collapsed && (
-            <div
-              className="hidden group-hover:block hover:opacity-70"
+            <button
+              type="button"
+              aria-label={t('edit_group_name', 'Edit group name')}
               onClick={editGroupName}
+              className="w-[32px] h-[32px] shrink-0 flex items-center justify-center rounded-[8px] hover:text-newTextColor hover:bg-boxHover"
             >
               <EditPencil />
-            </div>
+            </button>
           )}
         </div>
       )}
@@ -709,7 +711,9 @@ export const LaunchesComponent = () => {
                 <h2 className="group-[.sidebar]:hidden flex-1 text-[15px] mobile:text-[18px] font-[700]">
                   {t('channels')}
                 </h2>
-                <div
+                <button
+                  type="button"
+                  aria-label={t('close', 'Close')}
                   onClick={() => setChannelsOpen(false)}
                   className="hidden mobile:flex text-btnText bg-btnSimple rounded-[10px] w-[36px] h-[36px] items-center justify-center cursor-pointer select-none"
                 >
@@ -727,8 +731,10 @@ export const LaunchesComponent = () => {
                       strokeLinecap="round"
                     />
                   </svg>
-                </div>
-                <div
+                </button>
+                <button
+                  type="button"
+                  aria-label={t('channels')}
                   onClick={() =>
                     setCollapseMenu(collapseMenu === '1' ? '0' : '1')
                   }
@@ -749,7 +755,7 @@ export const LaunchesComponent = () => {
                       strokeLinejoin="round"
                     />
                   </svg>
-                </div>
+                </button>
               </div>
               <div className="flex flex-col gap-[8px] group-[.sidebar]:mx-auto group-[.sidebar]:w-[44px]">
                 <div className="flex gap-[8px] group-[.sidebar]:flex-col mobile:hidden">
@@ -777,14 +783,16 @@ export const LaunchesComponent = () => {
               </div>
               {billingEnabled && user?.isLifetime && (
                 <div className="text-center text-[13px] text-textItemBlur mobile:hidden">
-                  {capitalize(user?.tier?.current || '')} tier
+                  {t('plan_label', 'Plan')}: {planName(user?.tier?.current)}
                 </div>
               )}
             </div>
           </div>
           <div className="bg-newBgColorInner flex-1 min-w-0 flex-col flex p-[20px] mobile:px-[16px] mobile:py-[12px] gap-[16px] mobile:gap-[12px] mobile:min-h-[440px]">
             <div className="hidden mobile:flex gap-[8px]">
-              <div
+              <button
+                  type="button"
+                  aria-label={`${t('channels')}: ${sortedIntegrations.length}`}
                 onClick={() => setChannelsOpen(true)}
                 className="cursor-pointer h-[44px] px-[12px] bg-btnSimple text-btnText rounded-[10px] flex items-center gap-[8px] select-none"
               >
@@ -804,7 +812,7 @@ export const LaunchesComponent = () => {
                 <div className="text-[14px] font-[500]">
                   {sortedIntegrations.length || t('channels')}
                 </div>
-              </div>
+              </button>
               {sortedIntegrations?.length > 0 ? (
                 <>
                   <NewPost />

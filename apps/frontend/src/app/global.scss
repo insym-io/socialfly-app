@@ -27,7 +27,8 @@ body *:focus-visible {
 // text fields show the focus on their frame
 body input:focus-visible,
 body textarea:focus-visible,
-body [contenteditable]:focus-visible {
+body [contenteditable]:focus-visible,
+body [role='dialog']:focus-visible {
   outline: none !important;
 }
 

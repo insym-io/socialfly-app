@@ -1,31 +1,48 @@
 import React, { FC, useEffect } from 'react';
 import { useSearchParams } from 'next/navigation';
-import { ModalWrapperComponent } from '@gitroom/frontend/components/new-launch/modal.wrapper.component';
 import { useModals } from '@gitroom/frontend/components/layout/new-modal';
 import { Button } from '@gitroom/react/form/button';
+import { useT } from '@gitroom/react/translation/get.transation.service.client';
 
 export const PreConditionComponentModal: FC = () => {
   const modal = useModals();
+  const t = useT();
   return (
-    <div className="flex flex-col gap-[16px]">
-      <div className="whitespace-pre-line">
-        This social channel was previously connected to another SocialFLy account.
-        {'\n'}
-        To connect it during your trial, you can end the trial now: your plan's
-        first payment is charged today instead of at the end of the trial, and
-        nothing extra is added.{'\n'}
-        {'\n'}
-        ** Please note this payment is final and not refundable.{'\n'}
-        Only an admin or the super admin of the organization can end the trial
-        and pay.
+    <div className="flex flex-col gap-[24px]">
+      <div className="flex flex-col gap-[12px] text-[15px] leading-[1.5] text-textItemBlur">
+        <p>
+          {t(
+            'channel_used_before_text',
+            'It was connected to another SocialFLy account before, so it cannot be added during a trial. To connect it now, end the trial: the first payment of your plan is charged today instead of at the end of the trial. Nothing extra is added.'
+          )}
+        </p>
+        <p className="font-[600] text-newTextColor">
+          {t(
+            'channel_used_before_refund',
+            'This payment is final and cannot be refunded.'
+          )}
+        </p>
+        <p>
+          {t(
+            'channel_used_before_admin',
+            'Only an admin of the workspace can end the trial and pay.'
+          )}
+        </p>
       </div>
-      <div className="flex gap-[2px] justify-center">
+      <div className="flex justify-end gap-[10px] mobile:flex-col-reverse">
         <Button
+          className="!h-[44px]"
+          onClick={modal.closeCurrent}
+          secondary={true}
+        >
+          {t('not_now', 'Not now')}
+        </Button>
+        <Button
+          className="!h-[44px]"
           onClick={() => (window.location.href = '/billing?finishTrial=true')}
         >
-          End trial and pay now
+          {t('end_trial_and_pay', 'End trial and pay now')}
         </Button>
-        <Button onClick={modal.closeCurrent} secondary={true}>Cancel</Button>
       </div>
     </div>
   );
@@ -33,14 +50,16 @@ export const PreConditionComponentModal: FC = () => {
 export const PreConditionComponent: FC = () => {
   const modal = useModals();
   const query = useSearchParams();
+  const t = useT();
   useEffect(() => {
     if (query.get('precondition')) {
       modal.openModal({
-        title: 'Suspicious activity detected',
+        title: t(
+          'channel_used_before_title',
+          'This channel was used in another account'
+        ),
         withCloseButton: true,
-        classNames: {
-          modal: 'text-textColor',
-        },
+        size: '520px',
         children: <PreConditionComponentModal />,
       });
     }

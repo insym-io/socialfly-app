@@ -1,18 +1,27 @@
 'use client';
 
-import React, { FC, useCallback, useEffect, useMemo, useState } from 'react';
+import React, { FC, ReactNode, useCallback, useEffect, useMemo, useState } from 'react';
 import { Button } from '@gitroom/react/form/button';
 import { useFetch } from '@gitroom/helpers/utils/custom.fetch';
 import { Subscription } from '@prisma/client';
 import { useDebouncedCallback } from 'use-debounce';
-import ReactLoading from '@gitroom/frontend/components/layout/loading';
 import { deleteDialog } from '@gitroom/react/helpers/delete.dialog';
 import { useToaster } from '@gitroom/react/toaster/toaster';
 import clsx from 'clsx';
-import { capitalize } from 'lodash';
-import { pricing } from '@gitroom/nestjs-libraries/database/prisma/subscriptions/pricing';
+import {
+  planName,
+  pricing,
+  soldPlans,
+} from '@gitroom/nestjs-libraries/database/prisma/subscriptions/pricing';
 import { FAQComponent } from '@gitroom/frontend/components/billing/faq.component';
-import { useBillingFeatures } from '@gitroom/frontend/components/billing/first.billing.component';
+import {
+  BillingPeriod,
+  PeriodSwitch,
+  PlanFeatures,
+  PlanHeading,
+  planPrice,
+} from '@gitroom/frontend/components/billing/plan.list';
+import { useIntegrationList } from '@gitroom/frontend/components/launches/helpers/use.integration.list';
 import { BillingHistory } from '@gitroom/frontend/components/billing/billing.history.component';
 import useSWR, { useSWRConfig } from 'swr';
 import { useUser } from '@gitroom/frontend/components/layout/user.context';
@@ -76,36 +85,6 @@ export const Prorate: FC<{
   );
 };
 
-const creditTypes = ['ai_images', 'ai_videos', 'clipping_minutes'] as const;
-
-const useLoadCredits = () => {
-  const fetch = useFetch();
-  return useCallback(
-    async (
-      type: (typeof creditTypes)[number]
-    ): Promise<{ credits: number }> => {
-      const response = await fetch(`/copilot/credits?type=${type}`);
-      if (!response.ok) {
-        throw new Error('Failed to load credits');
-      }
-      return response.json();
-    },
-    []
-  );
-};
-
-const useCredits = (type: (typeof creditTypes)[number]) => {
-  const loadCredits = useLoadCredits();
-  return useSWR<{ credits: number }>(
-    `/copilot/credits?type=${type}`,
-    () => loadCredits(type),
-    {
-      revalidateOnFocus: false,
-      revalidateOnReconnect: false,
-    }
-  );
-};
-
 const useRenewal = () => {
   const fetch = useFetch();
   return useSWR<{
@@ -128,96 +107,66 @@ const useRenewal = () => {
   );
 };
 
-const BillingCycle: FC<{
-  tier: string;
-  canceled: boolean;
-}> = (props) => {
-  const { tier, canceled } = props;
+// how much of the plan's Pages is used
+const PagesUsed: FC<{ total: number }> = ({ total }) => {
   const t = useT();
-  const { data: renewal } = useRenewal();
-  const { data: images } = useCredits('ai_images');
-  const { data: videos } = useCredits('ai_videos');
-  const { data: clipping } = useCredits('clipping_minutes');
-
-  const usage = [
-    {
-      label: t('billing_ai_images', 'AI images'),
-      total: pricing[tier]?.image_generation_count,
-      left: images?.credits,
-    },
-    {
-      label: t('billing_ai_videos', 'AI videos'),
-      total: pricing[tier]?.generate_videos,
-      left: videos?.credits,
-    },
-    {
-      label: t('billing_clipping_minutes', 'Clipping minutes'),
-      total: pricing[tier]?.clipping_minutes,
-      left: clipping?.credits,
-    },
-  ].filter((p) => p.total);
-
+  const { data } = useIntegrationList();
+  const used = (data || []).filter((p: { disabled: boolean }) => !p.disabled)
+    .length;
   return (
-    <div className="flex items-center gap-[16px] rounded-[12px] border border-newTableBorder bg-newBgColorInner shadow-previewShadow px-[24px] py-[20px] mobile:flex-col mobile:items-stretch mobile:p-[16px]">
-      <div className="w-[48px] h-[48px] rounded-full bg-btnPrimary/10 text-[#1f5eff] flex items-center justify-center shrink-0 mobile:hidden">
-        <svg
-          xmlns="http://www.w3.org/2000/svg"
-          width="24"
-          height="24"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="2"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        >
-          <rect x="3" y="4" width="18" height="18" rx="2" />
-          <path d="M16 2v4M8 2v4M3 10h18" />
-        </svg>
+    <div className="flex flex-col gap-[8px]">
+      <div className="text-[14px]">
+        {t('plan_pages_used', '{{used}} of {{total}} Pages connected', {
+          used,
+          total,
+        })}
       </div>
-      <div className="flex-1 flex flex-col gap-[4px]">
-        <div className="text-[16px] font-[600]">
-          {t('billing_cycle', 'Billing cycle')}
-        </div>
-        <div className="text-[14px] text-textItemBlur">
-          {!canceled && !!renewal?.renewsAt && (
-            <>
-              {renewal.trialing
-                ? t(
-                    'billing_trial_ends_on',
-                    'Your free trial ends and your first payment is charged on'
-                  )
-                : t('billing_renews_on', 'Your plan renews on')}{' '}
-              <bdi className="font-[600] text-newTextColor">
-                {fromUtc(renewal.renewsAt * 1000).format('D MMM, YYYY')}
-              </bdi>
-              {'. '}
-            </>
-          )}
-          {t(
-            'billing_ai_credits_reset_monthly',
-            'AI credits reset every month.'
-          )}
-        </div>
-      </div>
-      <div className="flex gap-[8px] mobile:flex-col">
-        {usage.map((p) => (
-          <div
-            key={p.label}
-            className="flex flex-col gap-[2px] min-w-[120px] rounded-[8px] border border-newTableBorder px-[16px] py-[10px]"
-          >
-            <div className="text-[12px] text-textItemBlur">{p.label}</div>
-            <div className="text-[16px] font-[600]">
-              {typeof p.left === 'number' ? Math.max(p.left, 0) : '-'}
-              <span className="text-[14px] font-[400] text-textItemBlur">
-                {' / '}
-                {p.total}
-              </span>
-            </div>
-          </div>
-        ))}
+      <div
+        aria-hidden="true"
+        className="h-[8px] rounded-full bg-boxHover overflow-hidden"
+      >
+        <div
+          className="h-full rounded-full bg-btnPrimary"
+          style={{ width: `${Math.min(100, (used / (total || 1)) * 100)}%` }}
+        />
       </div>
     </div>
+  );
+};
+
+const Panel: FC<{ children: ReactNode; className?: string }> = ({
+  children,
+  className,
+}) => (
+  <section
+    className={clsx(
+      'rounded-[14px] border border-newTableBorder p-[24px] mobile:p-[16px]',
+      className
+    )}
+  >
+    {children}
+  </section>
+);
+
+// ULTIMATE is the account we give partners: everything, nothing to pay
+const PartnerPlan: FC<{ total: number }> = ({ total }) => {
+  const t = useT();
+  return (
+    <Panel className="flex flex-col gap-[24px] max-w-[640px]">
+      <div>
+        <h2 className="text-[24px] leading-[1.25] font-[700] tracking-[-0.01em]">
+          {t('partner_title', 'You have a partner account')}
+        </h2>
+        <p className="mt-[8px] text-[15px] leading-[1.5] text-textItemBlur">
+          {t(
+            'partner_text',
+            'Everything in SocialFLy is included and there is nothing to pay. We never ask partners for a card.'
+          )}
+        </p>
+      </div>
+      <PagesUsed total={total} />
+      <PlanFeatures tier="ULTIMATE" />
+    </Panel>
   );
 };
 
@@ -225,163 +174,61 @@ type PlanAction = {
   label: string;
   onClick?: () => void;
   disabled?: boolean;
-  variant: 'primary' | 'simple' | 'current' | 'danger';
+  variant: 'primary' | 'simple';
 };
 
-const planButton = {
-  primary: 'bg-btnPrimary text-white hover:bg-[#174ad1]',
-  simple: 'bg-btnSimple text-btnText hover:opacity-80',
-  current: 'bg-newBgLineColor text-textItemBlur',
-  danger: 'bg-red-500 text-white hover:bg-red-600',
-};
-
-const PlanCard: FC<{
-  name: string;
-  price: number;
-  yearly: boolean;
+const PlanColumn: FC<{
+  tier: string;
+  period: BillingPeriod;
   current: boolean;
   action: PlanAction;
   loading: boolean;
   disabled: boolean;
-  note?: React.ReactNode;
-}> = (props) => {
-  const { name, price, yearly, current, action, loading, disabled, note } =
-    props;
+  note?: ReactNode;
+}> = ({ tier, period, current, action, loading, disabled, note }) => {
   const t = useT();
-  const features = useBillingFeatures(name);
-
   return (
     <div
       className={clsx(
-        'relative flex flex-col gap-[20px] rounded-[12px] border p-[24px] mobile:p-[20px]',
-        current
-          ? 'border-transparent bg-gradient-to-b from-seventh to-btnPrimary text-white shadow-lg shadow-purple-500/25'
-          : 'border-newTableBorder bg-newBgColorInner shadow-previewShadow'
+        'flex flex-col p-[24px] mobile:p-[16px]',
+        current && 'bg-btnPrimary/10'
       )}
     >
-      {[
-        'top-[10px] start-[10px]',
-        'top-[10px] end-[10px]',
-        'bottom-[10px] start-[10px]',
-        'bottom-[10px] end-[10px]',
-      ].map((position) => (
-        <span
-          key={position}
-          className={clsx(
-            'absolute w-[8px] h-[8px] rounded-full border pointer-events-none',
-            position,
-            current
-              ? 'border-white/25 bg-white/10'
-              : 'border-newTableBorder bg-newBgColor'
-          )}
-        />
-      ))}
-      <div className="flex items-center justify-between gap-[8px] min-h-[26px]">
-        <div className="text-[18px] font-[600]">{capitalize(name)}</div>
-        {current && (
-          <div className="flex items-center gap-[6px] h-[26px] px-[10px] rounded-full bg-white/15 text-[12px] font-[600] uppercase whitespace-nowrap">
-            <span className="w-[6px] h-[6px] rounded-full bg-[#32D583]" />
-            {t('active', 'Active')}
+      <PlanHeading
+        tier={tier}
+        period={period}
+        badge={
+          current && (
+            <span className="px-[8px] h-[24px] rounded-[8px] flex items-center bg-boxFocused text-textItemFocused text-[13px] font-[600]">
+              {t('plan_yours', 'Your plan')}
+            </span>
+          )
+        }
+      />
+      <div className="mt-[20px] min-h-[72px] mobile:min-h-0">
+        {!action.disabled || !current ? (
+          <Button
+            className="w-full !h-[44px]"
+            secondary={action.variant === 'simple'}
+            onClick={action.onClick}
+            loading={loading}
+            disabled={disabled}
+          >
+            {action.label}
+          </Button>
+        ) : (
+          <div className="h-[44px] flex items-center text-[14px] text-textItemBlur">
+            {t('plan_in_use', 'You are using this plan')}
           </div>
         )}
-      </div>
-      <div className="flex items-baseline gap-[6px]">
-        <div className="text-[40px] leading-[48px] font-[600] tracking-tight">
-          ${price}
-        </div>
-        <div
-          className={clsx(
-            'text-[14px]',
-            current ? 'text-white/70' : 'text-textItemBlur'
-          )}
-        >
-          {yearly
-            ? t('billing_per_year', '/ year')
-            : t('billing_per_month', '/ month')}
-        </div>
-      </div>
-      <div className="relative flex flex-col mb-[8px]">
-        <button
-          type="button"
-          onClick={action.onClick}
-          disabled={disabled}
-          className={clsx(
-            'h-[44px] px-[16px] rounded-[8px] text-[15px] font-[600] flex items-center justify-center transition-all',
-            current
-              ? action.variant === 'current'
-                ? 'bg-white/15 text-white'
-                : 'bg-white text-btnPrimary hover:bg-white/90'
-              : planButton[action.variant],
-            disabled ? 'cursor-default' : 'cursor-pointer',
-            disabled && action.variant !== 'current' && 'opacity-50'
-          )}
-        >
-          {loading ? (
-            <ReactLoading
-              type="spin"
-              color="currentColor"
-              width={18}
-              height={18}
-            />
-          ) : (
-            action.label
-          )}
-        </button>
         {!!note && (
-          <div
-            className={clsx(
-              'absolute top-full inset-x-0 h-[28px] flex items-center justify-center text-[12px]',
-              current ? 'text-white/70' : 'text-textItemBlur'
-            )}
-          >
+          <div className="mt-[6px] min-h-[20px] text-center text-[13px] text-textItemBlur">
             {note}
           </div>
         )}
       </div>
-      <div
-        className={clsx(
-          'h-[1px]',
-          current ? 'bg-white/15' : 'bg-newTableBorder'
-        )}
-      />
-      <div className="flex flex-col gap-[12px] text-[14px] leading-[20px]">
-        {features.map((feature) => (
-          <div
-            key={feature.key}
-            className={clsx(
-              'flex gap-[10px]',
-              current ? 'text-white' : 'text-newTextColor/90'
-            )}
-          >
-            <svg
-              xmlns="http://www.w3.org/2000/svg"
-              width="20"
-              height="20"
-              viewBox="0 0 20 20"
-              fill="none"
-              className={clsx(
-                'shrink-0',
-                current ? 'text-white/75' : 'text-[#5c8aff]'
-              )}
-            >
-              <circle
-                cx="10"
-                cy="10"
-                r="7.75"
-                stroke="currentColor"
-                strokeWidth="1.5"
-              />
-              <path
-                d="M7 10.25L9 12.25L13 8.25"
-                stroke="currentColor"
-                strokeWidth="1.5"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              />
-            </svg>
-            <div>{feature.label}</div>
-          </div>
-        ))}
+      <div className="mt-[16px]">
+        <PlanFeatures tier={tier} />
       </div>
     </div>
   );
@@ -400,26 +247,27 @@ const Accept: FC<{ resolve: (res: boolean) => void }> = ({ resolve }) => {
     });
 
     resolve(true);
-    toaster.show('50% discount applied successfully');
+    toaster.show(t('plan_offer_applied', 'You pay half price for 3 months'));
   }, []);
 
   return (
-    <div>
-      <div className="mb-[20px]">
-        Would you accept 50% discount for 3 months instead? 🙏🏻
-      </div>
-      <div className="mb-[20px] text-[14px] text-textItemBlur">
+    <div className="flex flex-col gap-[20px] max-w-[440px]">
+      <div className="text-[15px] leading-[1.5]">
         {t(
-          'billing_discount_modal_still_active',
-          'Your subscription is still active. Choose one of the options below to continue.'
+          'plan_offer_text',
+          'Stay and pay half price for the next 3 months. Your plan is still active until you choose.'
         )}
       </div>
-      <div className="flex gap-[10px]">
-        <Button loading={loading} onClick={apply}>
-          Apply 50% discount for 3 months
+      <div className="flex gap-[10px] mobile:flex-col">
+        <Button loading={loading} onClick={apply} className="flex-1 !h-[44px]">
+          {t('plan_offer_accept', 'Pay half for 3 months')}
         </Button>
-        <Button onClick={() => resolve(false)} className="!bg-red-800">
-          Cancel my subscription
+        <Button
+          secondary={true}
+          onClick={() => resolve(false)}
+          className="flex-1 !h-[44px]"
+        >
+          {t('plan_offer_decline', 'Cancel my plan')}
         </Button>
       </div>
     </div>
@@ -493,10 +341,8 @@ export const MainBillingComponent: FC<{
     }
     setSubscription(sub);
   }, [sub]);
-  const loadCredits = useLoadCredits();
   const { data: renewal } = useRenewal();
-  // credits follow the plan stored by the Stripe webhook: wait for it, then
-  // show the new plan's totals and credits together
+  // the plan is stored by the Stripe webhook: wait for it, then show it
   const showConfirmedPlan = useCallback(
     async (billing: string, period: string, attempt = 0) => {
       try {
@@ -511,12 +357,6 @@ export const MainBillingComponent: FC<{
           }
           return;
         }
-        const credits = await Promise.all(creditTypes.map(loadCredits));
-        creditTypes.forEach((type, index) =>
-          mutate(`/copilot/credits?type=${type}`, credits[index], {
-            revalidate: false,
-          })
-        );
         mutate('/user/subscription', current, { revalidate: false });
       } catch (err) {}
     },
@@ -556,8 +396,11 @@ export const MainBillingComponent: FC<{
 
           toast.show(
             cancel_at
-              ? 'Your subscription was already active, so it is now set to cancel. Click Reactivate subscription again to keep it.'
-              : 'Subscription reactivated successfully'
+              ? t(
+                  'plan_now_ends',
+                  'Your plan was already active, so it is now set to end. Choose "Keep this plan" to keep it.'
+                )
+              : t('plan_kept', 'Your plan continues')
           );
           setLoading(false);
           return;
@@ -668,8 +511,11 @@ export const MainBillingComponent: FC<{
               }));
               toast.show(
                 cancel_at
-                  ? 'Subscription set to canceled successfully'
-                  : 'Your subscription was already set to cancel, so it has been reactivated. Click Cancel subscription again to cancel it.'
+                  ? t('plan_will_end', 'Your plan will end on the date shown')
+                  : t(
+                      'plan_continues_again',
+                      'Your plan was already set to end, so it now continues. Choose "Cancel plan" again to end it.'
+                    )
               );
             } catch (err) {
               toast.show(
@@ -804,15 +650,18 @@ export const MainBillingComponent: FC<{
       </div>
     );
   }
+  if (subscription?.subscriptionTier === 'ULTIMATE') {
+    return <PartnerPlan total={subscription.totalChannels} />;
+  }
   const yearly = monthlyOrYearly === 'on';
-  const tiers = Object.keys(pricing);
+  const shownPeriod: BillingPeriod = yearly ? 'YEARLY' : 'MONTHLY';
+  const tiers: string[] = [...soldPlans];
   const currentTier = subscription?.subscriptionTier || 'FREE';
-  const plans = tiers.filter((name) => !isGeneral || name !== 'FREE');
 
   const planAction = (name: string): PlanAction => {
     if (currentPackage === name && subscription?.cancelAt) {
       return {
-        label: t('reactivate_subscription', 'Reactivate subscription'),
+        label: t('plan_keep', 'Keep this plan'),
         onClick: moveToCheckout('FREE', true),
         variant: 'primary',
       };
@@ -821,31 +670,19 @@ export const MainBillingComponent: FC<{
       return {
         label: t('billing_current_plan', 'Current Plan'),
         disabled: true,
-        variant: 'current',
-      };
-    }
-    if (name === 'FREE') {
-      return {
-        label: subscription?.cancelAt
-          ? t('billing_downgrade_on', 'Downgrade on {{date}}', {
-              date: fromUtc(subscription.cancelAt).format('D MMM, YYYY'),
-            })
-          : t('cancel_subscription_1', 'Cancel subscription'),
-        onClick: moveToCheckout('FREE'),
-        disabled: !!subscription?.cancelAt,
-        variant: 'danger',
+        variant: 'simple',
       };
     }
     const direction = tiers.indexOf(name) - tiers.indexOf(currentTier);
     return {
       label: !subscription
         ? user?.tier?.current === 'FREE' && user.allowTrial
-          ? t('start_7_days_free_trial', 'Start 7 days free trial')
-          : t('billing_purchase', 'Purchase')
+          ? t('plan_start_trial', 'Start 7 days free')
+          : t('plan_choose_named', 'Choose {{plan}}', { plan: planName(name) })
         : direction > 0
-        ? t('billing_upgrade', 'Upgrade')
+        ? t('plan_move_to', 'Move to {{plan}}', { plan: planName(name) })
         : direction < 0
-        ? t('billing_downgrade', 'Downgrade')
+        ? t('plan_move_to', 'Move to {{plan}}', { plan: planName(name) })
         : yearly
         ? t('billing_switch_to_yearly', 'Switch to yearly')
         : t('billing_switch_to_monthly', 'Switch to monthly'),
@@ -855,7 +692,7 @@ export const MainBillingComponent: FC<{
   };
 
   return (
-    <div className="flex flex-col gap-[24px]">
+    <div className="flex flex-col gap-[24px] w-full max-w-[1120px]">
       {finishTrial && (
         <FinishTrial
           close={() => {
@@ -866,77 +703,109 @@ export const MainBillingComponent: FC<{
           }}
         />
       )}
-      <div className="flex items-center gap-[16px] mobile:flex-col mobile:items-stretch">
-        <div className="flex-1 flex flex-col gap-[4px]">
-          <div className="text-[20px] font-[600]">
-            {t('billing_and_subscription', 'Billing & Subscription')}
-          </div>
-          <div className="text-[14px] text-textItemBlur">
-            {t(
-              'billing_and_subscription_description',
-              'Keep track of your subscription, update your payment method and download your invoices'
+      {!!subscription?.id && (
+        <Panel className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)] gap-[32px] mobile:grid-cols-1 mobile:gap-[20px]">
+          <div className="flex flex-col gap-[4px]">
+            <h2 className="text-[24px] leading-[1.25] font-[700] tracking-[-0.01em]">
+              {t('plan_on', 'You are on {{plan}}', {
+                plan: planName(currentTier),
+              })}
+            </h2>
+            <div className="text-[15px] leading-[1.5] text-textItemBlur">
+              {subscription.cancelAt
+                ? t(
+                    'plan_ends_on',
+                    'Your plan ends on {{date}}. You will not be charged again.',
+                    { date: fromUtc(subscription.cancelAt).format('D MMMM YYYY') }
+                  )
+                : !renewal?.renewsAt
+                ? ''
+                : renewal.trialing
+                ? t(
+                    'plan_trial_ends_on',
+                    'Free until {{date}}, then ${{price}} {{period}}.',
+                    {
+                      date: fromUtc(renewal.renewsAt * 1000).format('D MMMM YYYY'),
+                      price: planPrice(currentTier, period),
+                      period:
+                        period === 'YEARLY'
+                          ? t('plan_a_year', 'a year')
+                          : t('plan_a_month', 'a month'),
+                    }
+                  )
+                : t(
+                    'plan_next_payment',
+                    'Your next payment is on {{date}}.',
+                    { date: fromUtc(renewal.renewsAt * 1000).format('D MMMM YYYY') }
+                  )}
+            </div>
+            {renewal?.unpaid && (
+              <div role="alert" className="mt-[8px] text-[14px] font-[600] text-[#c4281c] dark:text-[#ff8a80]">
+                {t(
+                  'plan_unpaid',
+                  'Your last payment did not go through. Update your card to keep your plan.'
+                )}
+              </div>
             )}
           </div>
-        </div>
-        <div className="flex p-[4px] border border-newTableBorder rounded-[8px] text-[14px] font-[500] select-none">
-          <div
-            onClick={() => setMonthlyOrYearly('off')}
-            className={clsx(
-              'h-[34px] px-[16px] rounded-[6px] flex items-center justify-center mobile:flex-1',
-              !yearly ? 'bg-boxFocused text-textItemFocused' : 'cursor-pointer'
-            )}
-          >
-            {t('billing_monthly', 'Monthly')}
-          </div>
-          <div
-            onClick={() => setMonthlyOrYearly('on')}
-            className={clsx(
-              'h-[34px] px-[16px] rounded-[6px] flex items-center justify-center gap-[8px] mobile:flex-1',
-              yearly ? 'bg-boxFocused text-textItemFocused' : 'cursor-pointer'
-            )}
-          >
-            {t('billing_yearly', 'Yearly')}
-            <div className="bg-btnPrimary text-white text-[12px] px-[6px] rounded-[4px]">
-              {t('billing_20_percent_off', '20% Off')}
+          <div className="flex flex-col gap-[20px]">
+            <PagesUsed total={subscription.totalChannels} />
+            <div className="flex flex-wrap gap-[10px] mobile:flex-col">
+              <Button secondary={true} className="!h-[44px]" onClick={updatePayment}>
+                {t('plan_update_card', 'Update card')}
+              </Button>
+              {!!subscription.cancelAt && (
+                <Button
+                  className="!h-[44px]"
+                  loading={loading}
+                  onClick={moveToCheckout('FREE', true)}
+                >
+                  {t('plan_keep', 'Keep this plan')}
+                </Button>
+              )}
+              {user?.isTrailing && !subscription.cancelAt && (
+                <Button secondary={true} className="!h-[44px]" onClick={finishTrialNow}>
+                  {t('finish_trial_charge_me_now', 'End trial and pay now')}
+                </Button>
+              )}
+              {isGeneral && !subscription.cancelAt && (
+                <button
+                  type="button"
+                  disabled={loading}
+                  onClick={() => {
+                    setClicked('CANCEL');
+                    moveToCheckout('FREE')();
+                  }}
+                  className="h-[44px] px-[14px] rounded-[10px] text-[14px] font-[600] text-[#c4281c] dark:text-[#ff8a80] hover:bg-boxHover transition-colors disabled:opacity-50"
+                >
+                  {t('plan_cancel', 'Cancel plan')}
+                </button>
+              )}
             </div>
           </div>
-        </div>
-      </div>
-      {subscription?.cancelAt && isGeneral && (
-        <div className="flex items-center gap-[12px] rounded-[12px] border border-[#FFAC30]/30 bg-[#FFAC30]/10 px-[16px] py-[12px] text-[14px]">
-          <div className="w-[8px] h-[8px] rounded-full bg-[#FFAC30] shrink-0" />
-          <div>
-            {t(
-              'your_subscription_will_be_canceled_at',
-              'Your subscription will be canceled at'
-            )}{' '}
-            <bdi className="font-[600]">
-              {fromUtc(subscription.cancelAt).format('D MMM, YYYY')}
-            </bdi>
-            {'. '}
-            {t(
-              'you_will_never_be_charged_again',
-              'You will never be charged again'
-            )}
-          </div>
-        </div>
+        </Panel>
       )}
-      <div
-        className={clsx(
-          'grid gap-[16px] tablet:grid-cols-2 mobile:!grid-cols-1',
-          plans.length > 4 ? 'grid-cols-5' : 'grid-cols-4'
-        )}
-      >
-        {plans.map((name) => {
+      <div className="flex items-center gap-[16px] mobile:flex-col mobile:items-stretch">
+        <h2 className="flex-1 text-[18px] font-[700]">
+          {subscription
+            ? t('plan_change', 'Change your plan')
+            : t('plan_choose', 'Choose your plan')}
+        </h2>
+        <PeriodSwitch
+          value={shownPeriod}
+          onChange={(value) =>
+            setMonthlyOrYearly(value === 'YEARLY' ? 'on' : 'off')
+          }
+        />
+      </div>
+      <div className="grid grid-cols-3 mobile:grid-cols-1 rounded-[14px] border border-newTableBorder overflow-hidden divide-x mobile:divide-x-0 mobile:divide-y rtl:divide-x-reverse divide-newTableBorder">
+        {tiers.map((name) => {
           const action = planAction(name);
           return (
-            <PlanCard
+            <PlanColumn
               key={name}
-              name={name}
-              price={
-                yearly ? pricing[name].year_price : pricing[name].month_price
-              }
-              yearly={yearly}
+              tier={name}
+              period={shownPeriod}
               current={currentPackage === name}
               action={{
                 ...action,
@@ -949,10 +818,9 @@ export const MainBillingComponent: FC<{
               disabled={!!action.disabled || loading}
               note={
                 !!subscription &&
-                currentPackage !== name &&
-                name !== 'FREE' && (
+                currentPackage !== name && (
                   <Prorate
-                    period={yearly ? 'YEARLY' : 'MONTHLY'}
+                    period={shownPeriod}
                     pack={name as 'STANDARD' | 'PRO'}
                   />
                 )
@@ -961,88 +829,8 @@ export const MainBillingComponent: FC<{
           );
         })}
       </div>
-      {!!subscription?.id && (
-        <BillingCycle
-          tier={sub?.subscriptionTier || subscription.subscriptionTier}
-          canceled={!!subscription.cancelAt}
-        />
-      )}
-      {!!subscription?.id && (
-        <div className="flex items-center gap-[16px] rounded-[12px] border border-newTableBorder bg-newBgColorInner shadow-previewShadow px-[24px] py-[20px] mobile:flex-col mobile:items-stretch mobile:p-[16px]">
-          <div className="w-[48px] h-[48px] rounded-full bg-btnPrimary/10 text-[#1f5eff] flex items-center justify-center shrink-0 mobile:hidden">
-            <svg
-              xmlns="http://www.w3.org/2000/svg"
-              width="24"
-              height="24"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            >
-              <rect x="2" y="5" width="20" height="14" rx="2" />
-              <path d="M2 10h20M6 15h4" />
-            </svg>
-          </div>
-          <div className="flex-1 flex flex-col gap-[4px]">
-            <div className="text-[16px] font-[600]">
-              {t('billing_payment_method', 'Payment method')}
-            </div>
-            <div className="text-[14px] text-textItemBlur">
-              {t(
-                'billing_payment_method_description',
-                'Update your card, billing address and tax details in the secure billing portal'
-              )}
-            </div>
-          </div>
-          <div className="flex items-center gap-[8px] mobile:flex-col-reverse mobile:items-stretch">
-            {isGeneral && !subscription?.cancelAt && (
-              <button
-                type="button"
-                disabled={loading}
-                onClick={() => {
-                  setClicked('CANCEL');
-                  moveToCheckout('FREE')();
-                }}
-                className="h-[44px] px-[16px] rounded-[8px] border border-red-500/40 text-red-500 text-[14px] font-[500] flex items-center justify-center hover:bg-red-500/10 transition-colors disabled:opacity-50"
-              >
-                {loading && clicked === 'CANCEL' ? (
-                  <ReactLoading
-                    type="spin"
-                    color="currentColor"
-                    width={18}
-                    height={18}
-                  />
-                ) : (
-                  t('cancel_subscription_1', 'Cancel subscription')
-                )}
-              </button>
-            )}
-            <button
-              type="button"
-              onClick={updatePayment}
-              className="h-[44px] px-[16px] rounded-[8px] bg-btnSimple text-btnText text-[14px] font-[500] hover:opacity-80 transition-opacity"
-            >
-              {t('billing_update_payment_method', 'Update payment method')}
-            </button>
-            {user?.isTrailing && !subscription?.cancelAt && (
-              <button
-                type="button"
-                onClick={finishTrialNow}
-                className="h-[44px] px-[16px] rounded-[8px] bg-btnSimple text-btnText text-[14px] font-[500] hover:opacity-80 transition-opacity"
-              >
-                {t('finish_trial_charge_me_now', 'End trial and pay now')}
-              </button>
-            )}
-          </div>
-        </div>
-      )}
       {!!subscription?.id && <BillingHistory />}
       <FAQComponent />
-      <div className="flex justify-center mt-[20px]">
-        <LogoutComponent />
-      </div>
     </div>
   );
 };

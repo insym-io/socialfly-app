@@ -48,7 +48,7 @@ export const MediaSettingsSection: FC = () => {
   const openSettings = useCallback(
     (index: number, media: any) => {
       modals.openModal({
-        title: t('media_settings', 'Media Settings'),
+        title: t('media_settings_title', 'Media settings'),
         children: (close) => (
           <MediaComponentInner
             media={media}
@@ -75,37 +75,42 @@ export const MediaSettingsSection: FC = () => {
   }
 
   return (
-    <div className="flex flex-col gap-[12px] m-[12px] mobile:mx-[16px] p-[12px] bg-newBgColorInner rounded-[8px]">
+    <div className="flex flex-col gap-[12px] m-[12px] mobile:mx-[16px] p-[16px] bg-newBgColorInner rounded-[14px]">
       <div className="flex flex-col gap-[4px]">
-        <div className="flex items-center gap-[6px] text-[14px] font-[600]">
-          {t('thumbnails_and_alt_text', 'Thumbnails & alt text')}
-          <svg
+        <div className="flex items-center text-[14px] font-[600]">
+          {t('thumbnails_and_alt_text_title', 'Thumbnails and alt text')}
+          <button
+            type="button"
+            aria-label={t('more_about_thumbnails', 'More about thumbnails')}
             data-tooltip-id="tooltip"
-            data-tooltip-class-name="!max-w-[400px] break-words"
+            data-tooltip-class-name="!max-w-[min(400px,90vw)] break-words"
             data-tooltip-content={t(
               'media_settings_section_tooltip',
               'Thumbnails apply to videos in the main post and are sent to every channel that supports them. YouTube may ignore them on videos it treats as Shorts (vertical, up to 3 minutes) without failing the publish, and requires a phone-verified channel for custom thumbnails. If YouTube rejects the thumbnail the video is still published, and SocialFLy cannot check eligibility in advance.'
             )}
-            className="cursor-help text-textItemBlur"
-            xmlns="http://www.w3.org/2000/svg"
-            width="14"
-            height="14"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2"
-            strokeLinecap="round"
-            strokeLinejoin="round"
+            className="w-[44px] h-[44px] -my-[12px] rounded-[10px] flex items-center justify-center text-textItemBlur hover:text-newTextColor"
           >
-            <circle cx="12" cy="12" r="10" />
-            <path d="M12 16v-4" />
-            <path d="M12 8h.01" />
-          </svg>
+            <svg
+              aria-hidden="true"
+              width="16"
+              height="16"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            >
+              <circle cx="12" cy="12" r="10" />
+              <path d="M12 16v-4" />
+              <path d="M12 8h.01" />
+            </svg>
+          </button>
         </div>
-        <div className="text-[12px] text-textItemBlur">
+        <div className="text-[13px] leading-[1.5] text-textItemBlur">
           {t(
-            'media_settings_section_description',
-            'Click a media item to set its alt text, or its thumbnail if it is a video.'
+            'media_settings_section_help',
+            'Choose a photo or video to add its alt text. A video can also have its own thumbnail.'
           )}
         </div>
       </div>
@@ -113,7 +118,7 @@ export const MediaSettingsSection: FC = () => {
         !value.media?.length ? null : (
           <div key={value.id} className="flex flex-col gap-[6px]">
             {values.length > 1 && (
-              <div className="text-[12px]">
+              <div className="text-[13px] text-textItemBlur">
                 {index === 0
                   ? t('post', 'Post')
                   : `${t('comment', 'Comment')} ${index}`}
@@ -121,23 +126,33 @@ export const MediaSettingsSection: FC = () => {
             )}
             <div className="flex flex-wrap gap-[10px]">
               {value.media.map((media) => (
-                <div
+                <button
+                  type="button"
                   key={media.id}
+                  aria-label={
+                    hasExtension(media.path, 'mp4')
+                      ? t(
+                          'edit_alt_and_thumbnail',
+                          'Edit alt text and thumbnail'
+                        )
+                      : t('edit_alt_text', 'Edit alt text')
+                  }
                   onClick={() => openSettings(index, media)}
-                  className="cursor-pointer rounded-[5px] w-[40px] h-[40px] mobile:w-[60px] mobile:h-[60px] mobile:rounded-[8px] border-2 mobile:border-0 border-tableBorder relative flex group"
+                  className="relative w-[60px] h-[60px] rounded-[10px] overflow-hidden border border-newTableBorder hover:border-btnPrimary transition-colors"
                 >
-                  <div className="absolute top-[50%] left-[50%] -translate-x-[50%] -translate-y-[50%] bg-black/80 rounded-[10px] opacity-0 group-hover:opacity-100 transition-opacity z-[9]">
-                    <MediaSettingsIcon className="cursor-pointer relative z-[200]" />
-                  </div>
                   {hasExtension(media.path, 'mp4') ? (
                     <VideoFrame url={mediaDirectory.set(media.path)} />
                   ) : (
                     <img
-                      className="w-full h-full object-cover rounded-[4px] mobile:rounded-[8px]"
+                      alt=""
+                      className="w-full h-full object-cover"
                       src={mediaDirectory.set(media.path)}
                     />
                   )}
-                </div>
+                  <span className="absolute bottom-[2px] end-[2px] w-[24px] h-[24px] rounded-[6px] bg-black/70 text-white flex items-center justify-center overflow-hidden">
+                    <MediaSettingsIcon size={34} className="shrink-0" />
+                  </span>
+                </button>
               ))}
             </div>
           </div>

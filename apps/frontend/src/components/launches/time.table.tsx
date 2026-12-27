@@ -18,12 +18,7 @@ import {
   fromUtc,
   newDayjs,
 } from '@gitroom/frontend/components/layout/set.timezone';
-import clsx from 'clsx';
-import {
-  TrashIcon,
-  PlusIcon,
-  DelayIcon,
-} from '@gitroom/frontend/components/ui/icons';
+import { TrashIcon } from '@gitroom/frontend/components/ui/icons';
 
 dayjs.extend(utc);
 
@@ -68,19 +63,10 @@ export const TimeTable: FC<{
 
   useKeypress('Escape', askClose);
 
+  // by its time, not its place: the list on screen is sorted, the saved one is not
   const removeSlot = useCallback(
-    (index: number) => async () => {
-      if (
-        !(await deleteDialog(
-          t(
-            'are_you_sure_you_want_to_delete_this_slot',
-            'Are you sure you want to delete this slot?'
-          )
-        ))
-      ) {
-        return;
-      }
-      setCurrentTimes((prev) => prev.filter((_, i) => i !== index));
+    (value: number) => () => {
+      setCurrentTimes((prev) => prev.filter((p) => p.time !== value));
     },
     []
   );
@@ -94,12 +80,11 @@ export const TimeTable: FC<{
         .add(minute, 'minutes')
         .diff(newDayjs().utc().startOf('day'), 'minutes') -
       newDayjs().utcOffset();
-    setCurrentTimes((prev) => [
-      ...prev,
-      {
-        time: calculateMinutes,
-      },
-    ]);
+    setCurrentTimes((prev) =>
+      prev.some((p) => p.time === calculateMinutes)
+        ? prev
+        : [...prev, { time: calculateMinutes }]
+    );
   }, [hour, minute]);
 
   const times = useMemo(() => {
@@ -126,105 +111,83 @@ export const TimeTable: FC<{
   }, [currentTimes]);
 
   return (
-    <div className="relative w-full max-w-[400px] mx-auto">
-      {/* Add Time Slot Section */}
-      <div className="bg-newBgColorInner rounded-[12px] p-[20px] border border-newTableBorder">
-        <div className="text-[15px] font-semibold mb-[16px] flex items-center gap-[8px]">
-          <DelayIcon size={18} className="text-[#1f5eff]" />
-          {t('add_time_slot', 'Add Time Slot')}
-        </div>
-
-        <div className="flex gap-[12px] items-end">
-          <div className="flex-1">
-            <Select
-              label={t('hour', 'Hour')}
-              name="hour"
-              disableForm={true}
-              hideErrors={true}
-              value={hour}
-              onChange={(e) => setHour(Number(e.target.value))}
-            >
-              {hours.map((h) => (
-                <option key={h.value} value={h.value}>
-                  {h.value.toString().padStart(2, '0')}
-                </option>
-              ))}
-            </Select>
-          </div>
-          <div className="flex-1">
-            <Select
-              label={t('minutes', 'Minutes')}
-              name="minutes"
-              disableForm={true}
-              hideErrors={true}
-              value={minute}
-              onChange={(e) => setMinute(Number(e.target.value))}
-            >
-              {minutes.map((m) => (
-                <option key={m.value} value={m.value}>
-                  {m.value.toString().padStart(2, '0')}
-                </option>
-              ))}
-            </Select>
-          </div>
-          <button
-            type="button"
-            onClick={addHour}
-            className="h-[42px] px-[16px] bg-btnPrimary hover:bg-btnPrimary transition-colors rounded-[8px] flex items-center gap-[6px] text-white text-[14px] font-medium"
-          >
-            <PlusIcon size={14} />
-            {t('add', 'Add')}
-          </button>
-        </div>
-      </div>
-
-      {/* Time Slots List */}
-      <div className="mt-[20px]">
-        <div className="text-[14px] text-newTextColor/60 mb-[12px]">
-          {t('scheduled_times', 'Scheduled Times')} ({times.length})
-        </div>
-
-        {times.length === 0 ? (
-          <div className="text-center py-[32px] text-newTextColor/40 text-[14px] border border-dashed border-newTableBorder rounded-[12px]">
-            {t('no_time_slots', 'No time slots added yet')}
-          </div>
-        ) : (
-          <div className="flex flex-col gap-[8px]">
-            {times.map((timeSlot, index) => (
-              <div
-                key={`${timeSlot.value}-${index}`}
-                className={clsx(
-                  'group flex items-center justify-between',
-                  'h-[48px] px-[16px] rounded-[8px]',
-                  'bg-newBgColorInner border border-newTableBorder',
-                  'hover:border-btnPrimary/40 transition-colors'
-                )}
-              >
-                <div className="flex items-center gap-[12px]">
-                  <div className="w-[8px] h-[8px] rounded-full bg-btnPrimary" />
-                  <span className="text-[15px] font-medium tabular-nums">
-                    {timeSlot.formatted}
-                  </span>
-                </div>
-                <button
-                  type="button"
-                  onClick={removeSlot(index)}
-                  className="opacity-0 group-hover:opacity-100 transition-opacity p-[8px] hover:bg-red-500/10 rounded-[6px] text-red-400 hover:text-red-500"
-                >
-                  <TrashIcon size={16} />
-                </button>
-              </div>
-            ))}
-          </div>
+    <div className="w-full flex flex-col gap-[20px]">
+      <p className="text-[15px] leading-[1.5] text-textItemBlur">
+        {t(
+          'time_slots_text',
+          'New posts are offered the next free time from this list, every day.'
         )}
-      </div>
-
-      {/* Save Button */}
-      <div className="mt-[24px]">
-        <Button type="button" className="w-full rounded-[8px]" onClick={save}>
-          {t('save_changes', 'Save Changes')}
+      </p>
+      <div className="flex gap-[10px] items-end">
+        <div className="flex-1">
+          <Select
+            label={t('hour', 'Hour')}
+            name="hour"
+            disableForm={true}
+            hideErrors={true}
+            value={hour}
+            onChange={(e) => setHour(Number(e.target.value))}
+          >
+            {hours.map((h) => (
+              <option key={h.value} value={h.value}>
+                {h.value.toString().padStart(2, '0')}
+              </option>
+            ))}
+          </Select>
+        </div>
+        <div className="flex-1">
+          <Select
+            label={t('minutes', 'Minutes')}
+            name="minutes"
+            disableForm={true}
+            hideErrors={true}
+            value={minute}
+            onChange={(e) => setMinute(Number(e.target.value))}
+          >
+            {minutes.map((m) => (
+              <option key={m.value} value={m.value}>
+                {m.value.toString().padStart(2, '0')}
+              </option>
+            ))}
+          </Select>
+        </div>
+        <Button secondary={true} className="!h-[42px]" onClick={addHour}>
+          {t('add', 'Add')}
         </Button>
       </div>
+
+      {times.length === 0 ? (
+        <div className="py-[28px] text-center text-[15px] text-textItemBlur">
+          {t('time_slots_empty', 'No times yet. Add the first one above.')}
+        </div>
+      ) : (
+        <ul className="grid grid-cols-2 gap-[8px] max-h-[40dvh] overflow-y-auto scrollbar scrollbar-thumb-newColColor scrollbar-track-transparent">
+          {times.map((timeSlot, index) => (
+            <li
+              key={`${timeSlot.value}-${index}`}
+              className="flex items-center h-[46px] ps-[14px] pe-[4px] rounded-[10px] border border-newTableBorder"
+            >
+              <span className="flex-1 text-[15px] font-[600] tabular-nums">
+                {timeSlot.formatted}
+              </span>
+              <button
+                type="button"
+                aria-label={t('remove_time', 'Remove {{time}}', {
+                  time: timeSlot.formatted,
+                })}
+                onClick={removeSlot(timeSlot.value)}
+                className="w-[38px] h-[38px] flex items-center justify-center rounded-[8px] text-textItemBlur hover:text-[#c4281c] dark:hover:text-[#ff8a80] hover:bg-boxHover transition-colors"
+              >
+                <TrashIcon size={16} />
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+
+      <Button className="w-full !h-[46px]" onClick={save}>
+        {t('save_times', 'Save times')}
+      </Button>
     </div>
   );
 };

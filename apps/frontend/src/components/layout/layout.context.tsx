@@ -5,6 +5,7 @@ import { FetchWrapperComponent } from '@gitroom/helpers/utils/custom.fetch';
 import { deleteDialog } from '@gitroom/react/helpers/delete.dialog';
 import { useDecisionModal } from '@gitroom/frontend/components/layout/new-modal';
 import { useReturnUrl } from '@gitroom/frontend/app/(app)/auth/return.url.component';
+import i18next from '@gitroom/react/translation/i18next';
 import { useVariables } from '@gitroom/react/helpers/variable.context';
 export default function LayoutContext(params: { children: ReactNode }) {
   if (params?.children) {
@@ -99,10 +100,13 @@ function LayoutContextInner(params: { children: ReactNode }) {
       if (response.status === 406) {
         if (
           await deleteDialog(
-            "This feature is not available during the trial. You can end the trial now: your plan's first payment is charged today instead of at the end of the trial. Only an admin or the super admin of the organization can end the trial and pay.",
-            'End trial and pay now',
-            'Trial',
-
+            i18next.t(
+              'trial_limit_text',
+              "This is not part of the trial. If you end the trial now, your plan's first payment is charged today instead of at the end of the trial. Only an admin of the workspace can do this."
+            ),
+            i18next.t('end_trial_and_pay', 'End trial and pay now'),
+            i18next.t('trial_limit_title', 'Not available during the trial'),
+            i18next.t('not_now', 'Not now')
           )
         ) {
           window.open('/billing?finishTrial=true', '_blank');
@@ -118,14 +122,31 @@ function LayoutContextInner(params: { children: ReactNode }) {
           .catch(() => ({}));
         if (canManageBillingUi === false) {
           await decision.open({
-            title: 'Payment Required',
+            title: i18next.t(
+              'plan_limit_title',
+              'Your plan needs to change first'
+            ),
             onlyApprove: true,
-            approveLabel: 'OK',
-            description: `${message} Please ask an admin of your organization.`,
+            approveLabel: i18next.t('ok', 'OK'),
+            description: `${message} ${i18next.t(
+              'plan_limit_ask_admin',
+              'Please ask an admin of your workspace.'
+            )}`,
           });
           return true;
         }
-        if (await deleteDialog(message, 'Move to billing', 'Payment Required')) {
+        if (
+          await deleteDialog(
+            message ||
+              i18next.t(
+                'plan_limit_text',
+                'Your current plan does not include this.'
+              ),
+            i18next.t('go_to_billing', 'Go to billing'),
+            i18next.t('plan_limit_title', 'Your plan needs to change first'),
+            i18next.t('not_now', 'Not now')
+          )
+        ) {
           window.open('/billing', '_blank');
           return false;
         }

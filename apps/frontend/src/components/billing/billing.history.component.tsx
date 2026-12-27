@@ -3,7 +3,7 @@
 import React, { FC, useCallback, useMemo, useState } from 'react';
 import useSWR from 'swr';
 import clsx from 'clsx';
-import { capitalize } from 'lodash';
+import { planName } from '@gitroom/nestjs-libraries/database/prisma/subscriptions/pricing';
 import { useFetch } from '@gitroom/helpers/utils/custom.fetch';
 import { useT } from '@gitroom/react/translation/get.transation.service.client';
 import { Select } from '@gitroom/react/form/select';
@@ -25,8 +25,9 @@ interface Invoice {
 }
 
 const PAGE_SIZE = 10;
-// invoices under $10 (trial starts, proration leftovers) are left out of the history
-export const MIN_AMOUNT = 1000;
+// $0 invoices (trial starts) are left out of the history. The amount is in cents:
+// the smallest plan is $9, so a higher limit would hide real payments
+export const MIN_AMOUNT = 1;
 
 export const useInvoices = () => {
   const fetch = useFetch();
@@ -89,15 +90,15 @@ export const BillingHistory: FC<{ modal?: boolean }> = ({ modal }) => {
       ({
         paid: {
           label: t('billing_status_paid', 'Paid'),
-          color: 'text-[#32D583]',
+          color: 'text-[#12805c] dark:text-[#32D583]',
         },
         pending: {
           label: t('billing_status_open', 'Pending'),
-          color: 'text-[#FFAC30]',
+          color: 'text-[#9a5b00] dark:text-[#FFAC30]',
         },
         failed: {
           label: t('billing_status_failed', 'Failed'),
-          color: 'text-[#F97066]',
+          color: 'text-[#c4281c] dark:text-[#F97066]',
         },
         void: {
           label: t('billing_status_void', 'Void'),
@@ -114,7 +115,7 @@ export const BillingHistory: FC<{ modal?: boolean }> = ({ modal }) => {
         .map((invoice) => ({
           ...invoice,
           plan: invoice.tier
-            ? capitalize(invoice.tier)
+            ? planName(invoice.tier)
             : invoice.description || t('billing_subscription', 'Subscription'),
           periodLabel:
             invoice.period === 'YEARLY'
@@ -204,11 +205,11 @@ export const BillingHistory: FC<{ modal?: boolean }> = ({ modal }) => {
       className={clsx(
         'flex flex-col gap-[20px]',
         !modal &&
-          'rounded-[12px] border border-newTableBorder bg-newBgColorInner shadow-previewShadow p-[24px] mobile:p-[16px]'
+          'rounded-[14px] border border-newTableBorder p-[24px] mobile:p-[16px]'
       )}
     >
       <div className="flex items-center gap-[12px] mobile:flex-col mobile:items-stretch">
-        <div className="flex-1 text-[20px] font-[600]">
+        <div className="flex-1 text-[18px] font-[700]">
           {!modal && t('billing_history', 'Billing History')}
         </div>
         <div className="flex items-center gap-[8px] mobile:flex-wrap">

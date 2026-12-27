@@ -6,7 +6,9 @@ import { HttpStatusCode } from 'axios';
 import { useFetch } from '@gitroom/helpers/utils/custom.fetch';
 import { useT } from '@gitroom/react/translation/get.transation.service.client';
 import { PlatformIcon } from '@gitroom/frontend/components/ui/platform.icon.component';
-import { LogoTextComponent } from '@gitroom/frontend/components/ui/logo-text.component';
+import { MessagePage } from '@gitroom/frontend/components/ui/empty.state';
+import { Button } from '@gitroom/react/form/button';
+import Spinner from '@gitroom/frontend/components/layout/loading';
 
 interface ConnectLinkDetails {
   identifier: string;
@@ -31,9 +33,41 @@ const useConnectLink = (token: string) => {
   });
 };
 
-const Wrapper: FC<{ children: ReactNode }> = ({ children }) => (
-  <div className="flex flex-1 items-center justify-center text-white relative overflow-hidden">
-    {children}
+// The pages people reach from a link or on the way back from a platform: the
+// logo where MessagePage has it, and one panel
+export const LinkPage: FC<{ children: ReactNode }> = ({ children }) => (
+  <div className="min-h-dvh w-full min-w-0 flex flex-col bg-newBgColor text-newTextColor">
+    <a
+      href="/"
+      className="self-start m-[20px] flex items-center gap-[10px] text-[18px] font-[700]"
+    >
+      <img
+        src="/brand.svg"
+        width="36"
+        height="36"
+        alt=""
+        className="rounded-[10px]"
+      />
+      SocialFLy
+    </a>
+    <div className="m-auto w-full max-w-[540px] px-[20px] pb-[56px] mobile:px-[16px]">
+      <div className="rounded-[20px] border border-newTableBorder bg-newBgColorInner p-[32px] mobile:p-[20px] flex flex-col gap-[24px]">
+        {children}
+      </div>
+    </div>
+  </div>
+);
+
+export const LoadingPage: FC<{ title: string; text?: ReactNode }> = ({
+  title,
+  text,
+}) => (
+  <div role="status" className="w-full min-w-0">
+    <MessagePage title={title} text={text}>
+      <div aria-hidden="true" className="flex justify-center text-textItemBlur">
+        <Spinner width={32} height={32} color="currentColor" />
+      </div>
+    </MessagePage>
   </div>
 );
 
@@ -41,9 +75,10 @@ export const Row: FC<{ icon: ReactNode; children: ReactNode }> = ({
   icon,
   children,
 }) => (
-  <div className="flex gap-[12px] items-start">
+  <li className="flex gap-[12px] items-start text-[15px] leading-[1.5]">
     <svg
-      className="w-[20px] h-[20px] shrink-0 mt-[1px] text-[#7fa6ff]"
+      aria-hidden="true"
+      className="w-[20px] h-[20px] shrink-0 mt-[1px] text-textItemBlur"
       viewBox="0 0 24 24"
       fill="none"
       stroke="currentColor"
@@ -53,8 +88,8 @@ export const Row: FC<{ icon: ReactNode; children: ReactNode }> = ({
     >
       {icon}
     </svg>
-    <div className="flex-1">{children}</div>
-  </div>
+    <div className="flex-1 min-w-0 [overflow-wrap:anywhere]">{children}</div>
+  </li>
 );
 
 export const ConnectLink: FC<{ token: string }> = ({ token }) => {
@@ -91,197 +126,154 @@ export const ConnectLink: FC<{ token: string }> = ({ token }) => {
   }, [token]);
 
   if (isLoading) {
-    return (
-      <Wrapper>
-        <div className="relative z-10 flex justify-center">
-          <div className="w-[48px] h-[48px] border-[3px] border-btnPrimary border-t-transparent rounded-full animate-spin" />
-        </div>
-      </Wrapper>
-    );
+    return <LoadingPage title={t('link_opening', 'Opening your link')} />;
   }
 
   if (error || !data) {
     return (
-      <Wrapper>
-        <div className="relative z-10 text-center px-[20px]">
-          <div className="w-[80px] h-[80px] mx-auto mb-[24px] rounded-full bg-red-500/20 flex items-center justify-center">
-            <svg
-              className="w-[40px] h-[40px] text-red-500"
-              fill="currentColor"
-              viewBox="0 0 20 20"
-            >
-              <path
-                fillRule="evenodd"
-                d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z"
-                clipRule="evenodd"
-              />
-            </svg>
-          </div>
-          <div className="text-[28px] font-semibold mb-[12px]">
-            {t('connect_link_expired', 'This link is no longer valid')}
-          </div>
-          <div className="text-[16px] text-[#96a3bb] max-w-[400px]">
-            {t(
-              'connect_link_expired_description',
-              'Connection links work for one hour. Ask whoever sent it to you for a new one.'
-            )}
-          </div>
-        </div>
-      </Wrapper>
+      <div role="alert" className="w-full min-w-0">
+        <MessagePage
+          title={t('connect_link_expired', 'This link is no longer valid')}
+          text={t(
+            'link_expired_ask_again',
+            'A connection link works for one hour. Ask the person who sent it for a new one.'
+          )}
+        />
+      </div>
     );
   }
 
   // i18next escapes interpolated values for HTML, React already does
   const values = {
     platform: data.name,
+    // where the person signs in: Facebook, not the Facebook Page
+    website: data.identifier === 'facebook' ? 'Facebook' : data.name,
     site: data.redirectTo,
     interpolation: { escapeValue: false },
   };
 
   return (
-    <Wrapper>
-      <div className="relative z-10 w-full max-w-[500px] mx-auto px-[20px] py-[40px]">
-        <div className="bg-[#151c2b] rounded-[16px] overflow-hidden flex flex-col">
-          <div className="relative h-[128px] bg-[#0d1320] overflow-hidden flex items-center justify-center gap-[14px]">
-            <div className="relative w-[72px] h-[72px] rounded-[18px] bg-[#0d1320] border border-[#263046] flex items-center justify-center">
-              <img
-                src="/brand.svg"
-                alt="SocialFLy"
-                className="w-[40px] h-[44px]"
-              />
-            </div>
-            <div className="relative w-[36px] h-[36px] rounded-[10px] bg-[#151c2b] border border-[#263046] flex items-center justify-center">
-              <svg
-                className="w-[18px] h-[18px]"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              >
-                <path d="M9 17H7a5 5 0 010-10h2" />
-                <path d="M15 7h2a5 5 0 010 10h-2" />
-                <path d="M8 12h8" />
-              </svg>
-            </div>
-            <div className="relative w-[72px] h-[72px] rounded-[18px] bg-[#0d1320] border border-[#263046] flex items-center justify-center">
-              <PlatformIcon
-                identifier={data.identifier}
-                size={44}
-                iconClassName="w-[44px] h-[44px] rounded-[10px]"
-                channel=""
-              />
-            </div>
-          </div>
-
-          <div className="p-[32px] flex flex-col gap-[24px]">
-            <h1 className="text-[24px] leading-[32px] font-semibold text-center">
-              {t(
-                'connect_link_title',
-                'SocialFLy wants to connect to your {{platform}}',
-                values
-              )}
-            </h1>
-
-            <div className="border border-[#263046] rounded-[12px] p-[16px] flex flex-col gap-[14px] text-[14px]">
-              <Row
-                icon={
-                  <path d="M12 3l7 3v5c0 4.5-3 8.5-7 10-4-1.5-7-5.5-7-10V6l7-3z" />
-                }
-              >
-                {t(
-                  'connect_link_trust',
-                  'Only continue if you trust whoever sent you this link'
-                )}
-              </Row>
-              <Row icon={<path d="M13 3L5 13.5h6L10 21l8-10.5h-6L13 3z" />}>
-                {t(
-                  'connect_link_automate',
-                  'SocialFLy will automate your {{platform}} account: it can schedule and publish posts on your behalf',
-                  values
-                )}
-              </Row>
-              <Row
-                icon={
-                  <>
-                    <rect x="4" y="4" width="16" height="6" rx="1.5" />
-                    <rect x="4" y="14" width="16" height="6" rx="1.5" />
-                    <path d="M8 7h.01M8 17h.01" />
-                  </>
-                }
-              >
-                {t(
-                  'connect_link_system',
-                  'Everything goes through the SocialFLy system: your account is added to a SocialFLy workspace and managed from there'
-                )}
-              </Row>
-              {!!data.redirectTo && (
-                <Row
-                  icon={
-                    <>
-                      <path d="M14 5h5v5" />
-                      <path d="M19 5l-8 8" />
-                      <path d="M11 6H6a1 1 0 00-1 1v11a1 1 0 001 1h11a1 1 0 001-1v-5" />
-                    </>
-                  }
-                >
-                  {t(
-                    'connect_link_redirect',
-                    'When you are done you will be sent to {{site}}, a website outside of SocialFLy',
-                    values
-                  )}
-                </Row>
-              )}
-            </div>
-
-            <div className="text-[13px] leading-[1.5] text-[#96a3bb] text-center text-balance">
-              {t(
-                'connect_link_next',
-                'You will be taken to {{platform}} to sign in and approve the access',
-                values
-              )}
-            </div>
-
-            <div className="flex flex-col gap-[12px]">
-              <button
-                onClick={connect}
-                disabled={submitting}
-                className="bg-btnPrimary hover:bg-btnPrimary disabled:opacity-50 text-white rounded-[10px] h-[48px] px-[16px] text-[14px] font-semibold transition-[filter] hover:brightness-110"
-              >
-                {submitting
-                  ? t('connect_link_connecting', 'Connecting...')
-                  : t(
-                      'connect_link_continue',
-                      'Continue to {{platform}}',
-                      values
-                    )}
-              </button>
-              {failed && (
-                <div className="text-[14px] text-red-500 text-center">
-                  {failedMessage ||
-                    t(
-                      'could_not_connect_to_platform',
-                      'Could not connect to the platform'
-                    )}
-                </div>
-              )}
-              <div className="text-[12px] text-[#96a3bb] text-center">
-                {t(
-                  'connect_link_close',
-                  'Not what you expected? Close this page and nothing will be connected.'
-                )}
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <div className="mt-[20px] flex items-center justify-center gap-[8px] text-[14px] text-[#96a3bb]">
-          <span className="text-white flex">
-            <LogoTextComponent />
-          </span>
+    <LinkPage>
+      <div className="flex items-center justify-center gap-[14px]">
+        <img
+          src="/brand.svg"
+          width="64"
+          height="64"
+          alt=""
+          className="rounded-[14px]"
+        />
+        <svg
+          aria-hidden="true"
+          className="w-[20px] h-[20px] text-textItemBlur"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        >
+          <path d="M9 17H7a5 5 0 010-10h2" />
+          <path d="M15 7h2a5 5 0 010 10h-2" />
+          <path d="M8 12h8" />
+        </svg>
+        <div className="w-[64px] h-[64px] rounded-[14px] border border-newTableBorder flex items-center justify-center">
+          <PlatformIcon
+            identifier={data.identifier}
+            size={40}
+            iconClassName="w-[40px] h-[40px] rounded-[10px]"
+            channel=""
+          />
         </div>
       </div>
-    </Wrapper>
+
+      <h1 className="text-[24px] mobile:text-[22px] leading-[1.25] font-[700] tracking-[-0.01em] text-center text-balance">
+        {t(
+          'link_connect_title',
+          'Connect your {{platform}} to SocialFLy',
+          values
+        )}
+      </h1>
+
+      <ul className="flex flex-col gap-[14px]">
+        <Row
+          icon={<path d="M12 3l7 3v5c0 4.5-3 8.5-7 10-4-1.5-7-5.5-7-10V6l7-3z" />}
+        >
+          {t(
+            'link_connect_trust',
+            'Continue only if you know and trust the person who sent you this link.'
+          )}
+        </Row>
+        <Row icon={<path d="M13 3L5 13.5h6L10 21l8-10.5h-6L13 3z" />}>
+          {t(
+            'link_connect_publish',
+            'They will be able to schedule and publish posts on your {{platform}} through SocialFLy.',
+            values
+          )}
+        </Row>
+        <Row
+          icon={
+            <>
+              <rect x="4" y="4" width="16" height="6" rx="1.5" />
+              <rect x="4" y="14" width="16" height="6" rx="1.5" />
+              <path d="M8 7h.01M8 17h.01" />
+            </>
+          }
+        >
+          {t(
+            'link_connect_workspace',
+            'Your account is added to their SocialFLy workspace and managed from there.'
+          )}
+        </Row>
+        {!!data.redirectTo && (
+          <Row
+            icon={
+              <>
+                <path d="M14 5h5v5" />
+                <path d="M19 5l-8 8" />
+                <path d="M11 6H6a1 1 0 00-1 1v11a1 1 0 001 1h11a1 1 0 001-1v-5" />
+              </>
+            }
+          >
+            {t(
+              'link_connect_redirect',
+              'When you are done, you go to {{site}}, a website outside SocialFLy.',
+              values
+            )}
+          </Row>
+        )}
+      </ul>
+
+      <div className="flex flex-col gap-[12px]">
+        {failed && (
+          <div
+            role="alert"
+            className="text-[14px] leading-[1.5] text-center text-[#c4281c] dark:text-[#ff8a80]"
+          >
+            {failedMessage ||
+              t(
+                'link_connect_failed',
+                'We could not open {{website}}. Try again in a moment.',
+                values
+              )}
+          </div>
+        )}
+        <Button
+          onClick={connect}
+          disabled={submitting}
+          className="w-full !h-[48px]"
+        >
+          {submitting
+            ? t('link_connect_opening', 'Opening {{website}}...', values)
+            : t('link_connect_continue', 'Continue to {{website}}', values)}
+        </Button>
+        <p className="text-[14px] leading-[1.5] text-textItemBlur text-center text-balance">
+          {t(
+            'link_connect_next',
+            'Next, you sign in to {{website}} and approve the access. Not what you expected? Close this page and nothing is connected.',
+            values
+          )}
+        </p>
+      </div>
+    </LinkPage>
   );
 };

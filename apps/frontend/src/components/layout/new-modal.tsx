@@ -10,10 +10,12 @@ import React, {
   useContext,
   useEffect,
   useMemo,
+  useRef,
 } from 'react';
 import { Button } from '@gitroom/react/form/button';
 import { useHotkeys } from 'react-hotkeys-hook';
 import clsx from 'clsx';
+import i18next from '@gitroom/react/translation/i18next';
 import { EventEmitter } from 'events';
 
 interface OpenModalInterface {
@@ -105,7 +107,15 @@ export const Component: FC<{
   const decision = useDecisionModal();
   const closeModalFunction = useCallback(async () => {
     if (modal.askClose) {
-      const open = await decision.open();
+      const open = await decision.open({
+        title: i18next.t('close_unsaved', 'Close without saving?'),
+        description: i18next.t(
+          'close_unsaved_text',
+          'Changes you have not saved will be lost.'
+        ),
+        approveLabel: i18next.t('close_unsaved_yes', 'Close'),
+        cancelLabel: i18next.t('close_unsaved_no', 'Keep editing'),
+      });
       if (!open) {
         return;
       }
@@ -119,6 +129,36 @@ export const Component: FC<{
       ? modal.children(closeModalFunction)
       : modal.children;
   }, [modal, closeModalFunction]);
+
+  // the keyboard goes into the window when it opens, stays in it, and returns
+  // to what opened it
+  const panel = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const before = document.activeElement as HTMLElement | null;
+    if (panel.current && !panel.current.contains(before)) {
+      panel.current.focus({ preventScroll: true });
+    }
+    return () => before?.focus?.({ preventScroll: true });
+  }, []);
+  const keepFocus = useCallback((e: React.KeyboardEvent) => {
+    if (e.key !== 'Tab' || !panel.current) {
+      return;
+    }
+    const items = Array.from(
+      panel.current.querySelectorAll<HTMLElement>(
+        'a[href],button:not([disabled]),input:not([disabled]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"]),[contenteditable="true"]'
+      )
+    ).filter((p) => p.offsetParent !== null);
+    const edge = e.shiftKey ? items[0] : items[items.length - 1];
+    if (
+      items.length &&
+      (document.activeElement === edge ||
+        (e.shiftKey && document.activeElement === panel.current))
+    ) {
+      e.preventDefault();
+      (e.shiftKey ? items[items.length - 1] : items[0]).focus();
+    }
+  }, []);
 
   useHotkeys(
     'Escape',
@@ -206,8 +246,7 @@ export const Component: FC<{
               className={clsx(
                 !modal.removeLayout &&
                   'gap-[24px] p-[28px] mobile:gap-[20px] mobile:p-[16px]',
-                'bg-newBgColorInner mx-auto flex flex-col w-fit rounded-[20px] mobile:rounded-[16px] relative border border-newTableBorder shadow-lg mobile:!max-w-full',
-                modal.destructive && 'border-2 border-red-700',
+                'bg-newBgColorInner mx-auto flex flex-col w-fit !outline-none rounded-[20px] mobile:rounded-[16px] relative border border-newTableBorder shadow-lg mobile:!max-w-full',
                 modal.size ? '' : 'min-w-[600px] mobile:min-w-0 mobile:w-full',
                 modal.fullScreen && 'h-full'
               )}
@@ -219,9 +258,17 @@ export const Component: FC<{
                 },
               })}
               onClick={(e) => e.stopPropagation()}
+              ref={panel}
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby={modal.title ? `modal-${modal.id}` : undefined}
+              tabIndex={-1}
+              onKeyDown={keepFocus}
             >
               <div className="flex items-center">
-                <div className="text-[20px] mobile:text-[18px] pe-[36px] font-[700] tracking-[-0.01em] flex-1">
+                <div
+                  id={`modal-${modal.id}`}
+                  className="text-[20px] mobile:text-[18px] pe-[36px] font-[700] tracking-[-0.01em] flex-1">
                   {modal.title}
                 </div>
                 {typeof modal.withCloseButton === 'undefined' ||
@@ -358,29 +405,27 @@ export const DecisionModal: FC<{
   destructive,
 }) => {
   const { closeCurrent } = useModals();
+  const answer = (value: boolean) => () => {
+    resolution(value);
+    closeCurrent();
+  };
   return (
-    <div className="flex flex-col">
-      <div className="max-w-[600px]">{description}</div>
-      <div className="flex gap-[12px] mt-[16px]">
-        <Button
-          className={destructive ? '!bg-red-800' : undefined}
-          onClick={() => {
-            resolution(true);
-            closeCurrent();
-          }}
-        >
-          {approveLabel}
-        </Button>
+    <div className="flex flex-col gap-[24px]">
+      <div className="text-[15px] leading-[1.5] text-textItemBlur">
+        {description}
+      </div>
+      <div className="flex justify-end gap-[10px] mobile:flex-col-reverse">
         {!onlyApprove && (
-          <Button
-            onClick={() => {
-              resolution(false);
-              closeCurrent();
-            }}
-          >
+          <Button secondary={true} className="!h-[44px]" onClick={answer(false)}>
             {cancelLabel}
           </Button>
         )}
+        <Button
+          className={clsx('!h-[44px]', destructive && '!bg-[#d02c20] !text-white')}
+          onClick={answer(true)}
+        >
+          {approveLabel}
+        </Button>
       </div>
     </div>
   );
@@ -432,7 +477,9 @@ export const useDecisionModal = () => {
           title,
           askClose: false,
           destructive,
-          onClose: () => res(false),
+          size: '440px',
+          // closing with the X or Escape is a no, also for areYouSure
+          onClose: () => (newRes ? newRes(false) : res(false)),
           children: (
             <DecisionModal
               onlyApprove={onlyApprove}

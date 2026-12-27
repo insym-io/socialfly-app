@@ -1006,7 +1006,8 @@ const useAddPost = (getDate: dayjs.Dayjs, randomHour?: boolean) => {
       ? undefined
       : await new Promise((resolve) => {
           modal.openModal({
-            title: t('select_set', 'Select a Set'),
+            title: t('set_choose', 'Start from a set'),
+            size: '440px',
             closeOnClickOutside: true,
             askClose: false,
             closeOnEscape: true,
@@ -1881,36 +1882,33 @@ export const SetSelectionModal: FC<{
   const t = useT();
 
   return (
-    <div className="flex flex-col gap-4">
-      <div className="text-lg font-medium">
-        {t('choose_set_or_continue', 'Choose a set or continue without one')}
-      </div>
-
-      <div className="flex flex-col gap-2 max-h-60 overflow-y-auto">
+    <div className="flex flex-col gap-[20px]">
+      <p className="text-[15px] leading-[1.5] text-textItemBlur">
+        {t(
+          'set_choose_text',
+          'A set fills in the Pages and text you saved before.'
+        )}
+      </p>
+      <div className="flex flex-col gap-[8px] max-h-[50dvh] overflow-y-auto scrollbar scrollbar-thumb-newColColor scrollbar-track-transparent">
         {sets.map((set) => (
-          <div
+          <button
+            type="button"
             key={set.id}
             onClick={() => onSelect(set)}
-            className="p-3 border border-tableBorder rounded-lg cursor-pointer hover:transition-colors"
+            className="min-h-[48px] px-[14px] py-[10px] text-start rounded-[10px] border border-newTableBorder hover:bg-boxHover transition-colors"
           >
-            <div className="font-medium">{set.name}</div>
+            <span className="block text-[15px] font-[600]">{set.name}</span>
             {set.description && (
-              <div className="text-sm text-gray-400 mt-1">
+              <span className="block mt-[2px] text-[14px] text-textItemBlur">
                 {set.description}
-              </div>
+              </span>
             )}
-          </div>
+          </button>
         ))}
       </div>
-
-      <div className="flex gap-2 pt-2 border-t border-tableBorder">
-        <button
-          onClick={onContinueWithoutSet}
-          className="flex-1 px-4 py-2 text-textColor rounded-lg hover:transition-colors"
-        >
-          {t('continue_without_set', 'Continue without set')}
-        </button>
-      </div>
+      <Button secondary={true} className="!h-[44px]" onClick={onContinueWithoutSet}>
+        {t('set_start_empty', 'Start with an empty post')}
+      </Button>
     </div>
   );
 };

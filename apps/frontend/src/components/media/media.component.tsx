@@ -40,7 +40,6 @@ import {
   ChevronLeftIcon,
   ChevronRightIcon,
   PlusIcon,
-  DeleteCircleIcon,
   CloseCircleIcon,
   DragHandleIcon,
   MediaSettingsIcon,
@@ -124,59 +123,68 @@ export const Pagination: FC<{
     return rangeWithDots;
   }, [current, totalPages]);
 
+  const step =
+    'h-[44px] min-w-[44px] px-[12px] rounded-[10px] flex items-center justify-center gap-[6px] text-[14px] font-[600] transition-colors hover:bg-boxHover disabled:opacity-40 disabled:pointer-events-none';
+
   return (
-    <ul className="flex flex-row flex-wrap items-center gap-1 justify-center mt-[15px]">
-      <li className={clsx(current === 0 && 'opacity-20 pointer-events-none')}>
-        <div
-          className="cursor-pointer inline-flex items-center justify-center whitespace-nowrap rounded-md text-sm font-medium ring-offset-background transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0 h-10 px-4 py-2 gap-1 ps-2.5 text-gray-400 hover:text-white border-[#1F1F1F] hover:bg-forth"
-          aria-label="Go to previous page"
-          onClick={() => setPage(current - 1)}
-        >
-          <ChevronLeftIcon className="lucide lucide-chevron-left h-4 w-4" />
-          <span className="mobile:hidden">{t('previous', 'Previous')}</span>
-        </div>
-      </li>
-      {paginationItems.map((item, index) => (
-        // phones show "2 / 6" instead of the page numbers
-        <li key={index} className="mobile:hidden">
-          {item === '...' ? (
-            <span className="inline-flex items-center justify-center h-10 w-10 text-textColor select-none">
-              ...
-            </span>
-          ) : (
-            <div
-              aria-current="page"
-              onClick={() => setPage(item - 1)}
-              className={clsx(
-                'cursor-pointer inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md text-sm font-medium ring-offset-background transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0 border hover:bg-forth h-10 w-10 hover:text-white border-newBorder',
-                current === item - 1
-                  ? 'bg-forth !text-white'
-                  : 'text-textColor hover:text-white'
-              )}
-            >
-              {item}
-            </div>
-          )}
+    <nav aria-label={t('pagination_pages', 'Pages')} className="mt-[15px]">
+      <ul className="flex flex-wrap items-center justify-center gap-[4px] tabular-nums">
+        <li>
+          <button
+            type="button"
+            className={step}
+            aria-label={t('go_to_previous_page', 'Previous page')}
+            disabled={current === 0}
+            onClick={() => setPage(current - 1)}
+          >
+            <ChevronLeftIcon size={18} className="rtl:rotate-180" />
+            <span className="mobile:hidden">{t('previous', 'Previous')}</span>
+          </button>
         </li>
-      ))}
-      <li className="hidden mobile:flex h-10 items-center px-[8px] text-[14px] text-textColor">
-        {current + 1} / {totalPages}
-      </li>
-      <li
-        className={clsx(
-          current + 1 === totalPages && 'opacity-20 pointer-events-none'
-        )}
-      >
-        <a
-          className="text-textColor hover:text-white group cursor-pointer inline-flex items-center justify-center whitespace-nowrap rounded-md text-sm font-medium ring-offset-background transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0 h-10 px-4 py-2 gap-1 pe-2.5 text-gray-400 border-[#1F1F1F] hover:bg-forth"
-          aria-label="Go to next page"
-          onClick={() => setPage(current + 1)}
-        >
-          <span className="mobile:hidden">{t('next', 'Next')}</span>
-          <ChevronRightIcon className="lucide lucide-chevron-right h-4 w-4" />
-        </a>
-      </li>
-    </ul>
+        {paginationItems.map((item, index) => (
+          // phones show "2 / 6" instead of the page numbers
+          <li key={index} className="mobile:hidden">
+            {item === '...' ? (
+              <span className="flex items-center justify-center h-[44px] w-[32px] text-textItemBlur select-none">
+                ...
+              </span>
+            ) : (
+              <button
+                type="button"
+                aria-current={current === item - 1 ? 'page' : undefined}
+                aria-label={t('go_to_page_number', 'Page {{number}}', {
+                  number: item,
+                })}
+                onClick={() => setPage(item - 1)}
+                className={clsx(
+                  'h-[44px] min-w-[44px] px-[8px] rounded-[10px] text-[14px] font-[600] transition-colors',
+                  current === item - 1
+                    ? 'bg-btnPrimary text-white'
+                    : 'hover:bg-boxHover'
+                )}
+              >
+                {item}
+              </button>
+            )}
+          </li>
+        ))}
+        <li className="hidden mobile:flex h-[44px] items-center px-[8px] text-[14px]">
+          {current + 1} / {totalPages}
+        </li>
+        <li>
+          <button
+            type="button"
+            className={step}
+            aria-label={t('go_to_next_page', 'Next page')}
+            disabled={current + 1 === totalPages}
+            onClick={() => setPage(current + 1)}
+          >
+            <span className="mobile:hidden">{t('next', 'Next')}</span>
+            <ChevronRightIcon size={18} className="rtl:rotate-180" />
+          </button>
+        </li>
+      </ul>
+    </nav>
   );
 };
 export const ShowMediaBoxModal: FC = () => {
@@ -212,6 +220,10 @@ export const showMediaBox = (
 };
 const CHUNK_SIZE = 1024 * 1024;
 const MAX_UPLOAD_SIZE = 1024 * 1024 * 1024; // 1 GB
+// on a picture: seen when pointed at, always there on phones
+const tileButton =
+  'absolute z-[100] w-[36px] h-[36px] mobile:w-[40px] mobile:h-[40px] rounded-[10px] flex items-center justify-center bg-black/60 hover:bg-black/80 text-white opacity-0 group-hover:opacity-100 focus-visible:opacity-100 mobile:opacity-100 transition-opacity';
+
 export const MediaBox: FC<{
   setMedia: (params: { id: string; path: string }[]) => void;
   standalone?: boolean;
@@ -476,7 +488,7 @@ export const MediaBox: FC<{
       <div className="flex flex-col flex-1">
         <div
           className={clsx(
-            'flex items-center gap-[12px] pb-[9px] mobile:pb-0 mobile:flex-wrap',
+            'flex items-center gap-[12px] pb-[9px] mobile:pb-[16px] mobile:flex-wrap',
             !isLoading &&
               !data?.results?.length &&
               !debouncedSearch &&
@@ -639,14 +651,19 @@ export const MediaBox: FC<{
                         {selected.findIndex((z: any) => z.id === media.id) + 1}
                       </div>
                     ) : (
-                      <DeleteCircleIcon
+                      <button
+                        type="button"
+                        aria-label={t('delete', 'Delete')}
                         className={clsx(
-                          'cursor-pointer hidden z-[100] group-hover:block absolute -top-[5px] -end-[5px]',
+                          tileButton,
+                          'top-[4px] end-[4px]',
                           // the picker deletes the selected media on phones
                           !standalone && 'mobile:!hidden'
                         )}
                         onClick={deleteImage(media)}
-                      />
+                      >
+                        <TrashIcon size={18} />
+                      </button>
                     )}
                     <div
                       className={clsx(
@@ -657,28 +674,30 @@ export const MediaBox: FC<{
                       {media.originalName}
                     </div>
                     <div className="w-full h-full rounded-[10px] overflow-hidden relative">
-                      <div className="absolute z-[20] left-[50%] top-[50%] -translate-x-[50%] -translate-y-[50%]">
-                        <div
-                          onClick={maximize(media)}
-                          className={clsx(
-                            'cursor-pointer p-[4px] bg-black/40 hidden group-hover:block hover:scale-150 transition-all',
-                            !standalone && 'mobile:!hidden'
-                          )}
+                      <button
+                        type="button"
+                        aria-label={t('media_open', 'Open')}
+                        onClick={maximize(media)}
+                        className={clsx(
+                          tileButton,
+                          'top-[4px] start-[4px]',
+                          !standalone && 'mobile:!hidden'
+                        )}
+                      >
+                        <svg
+                          width="16"
+                          height="16"
+                          viewBox="0 0 16 16"
+                          fill="none"
+                          stroke="currentColor"
+                          strokeWidth="1.5"
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                          aria-hidden="true"
                         >
-                          <svg
-                            width="30"
-                            height="30"
-                            viewBox="0 0 14 14"
-                            fill="none"
-                            xmlns="http://www.w3.org/2000/svg"
-                          >
-                            <path
-                              d="M2 9H0V14H5V12H2V9ZM0 5H2V2H5V0H0V5ZM12 12H9V14H14V9H12V12ZM9 0V2H12V5H14V0H9Z"
-                              fill="#F1F5F9"
-                            />
-                          </svg>
-                        </div>
-                      </div>
+                          <path d="M9.5 2.5h4v4M13.5 2.5 9 7M6.5 13.5h-4v-4M2.5 13.5 7 9" />
+                        </svg>
+                      </button>
                       {hasExtension(media.path, 'mp4') ? (
                         <VideoFrame url={mediaDirectory.set(media.path)} />
                       ) : (
@@ -895,10 +914,16 @@ export const MultiMediaComponent: FC<{
                     <DragHandleIcon className="z-[20] dragging absolute pe-[1px] pb-[3px] -start-[4px] -top-[4px] cursor-move" />
 
                     <div className="w-full h-full relative group">
-                      <div
+                      <button
+                        type="button"
+                        aria-label={
+                          hasExtension(media?.path, 'mp4')
+                            ? t('edit_alt_and_thumbnail', 'Edit alt text and thumbnail')
+                            : t('edit_alt_text', 'Edit alt text')
+                        }
                         onClick={async () => {
                           modals.openModal({
-                            title: t('media_settings', 'Media Settings'),
+                            title: t('media_settings_title', 'Media settings'),
                             size: '720px',
                             children: (close) => (
                               <MediaComponentInner
@@ -924,10 +949,12 @@ export const MultiMediaComponent: FC<{
                             ),
                           });
                         }}
-                        className="absolute top-[50%] left-[50%] -translate-x-[50%] -translate-y-[50%] bg-black/80 rounded-[10px] opacity-0 group-hover:opacity-100 transition-opacity z-[9]"
+                        className="absolute inset-0 z-[9] rounded-[4px] mobile:rounded-[8px]"
                       >
-                        <MediaSettingsIcon className="cursor-pointer relative z-[200]" />
-                      </div>
+                        <span className="absolute bottom-[1px] end-[1px] w-[20px] h-[20px] mobile:w-[24px] mobile:h-[24px] rounded-[6px] bg-black/70 text-white flex items-center justify-center overflow-hidden">
+                          <MediaSettingsIcon size={34} className="shrink-0" />
+                        </span>
+                      </button>
                       {hasExtension(media?.path, 'mp4') ? (
                         <VideoFrame url={mediaDirectory.set(media?.path)} />
                       ) : (
