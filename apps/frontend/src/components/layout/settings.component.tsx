@@ -1,5 +1,6 @@
 'use client';
 
+import { extrasEnabled } from '@gitroom/nestjs-libraries/database/prisma/subscriptions/pricing';
 import { useModals } from '@gitroom/frontend/components/layout/new-modal';
 import React, {
   FC,
@@ -88,6 +89,7 @@ export const SettingsPopup: FC<{
     arr.push({ tab: 'global_settings', label: t('global_settings', 'Global Settings') });
     // Populate tabs based on user permissions
     if (
+      extrasEnabled &&
       user?.tier?.public_api &&
       isGeneral &&
       showLogout &&
@@ -98,7 +100,7 @@ export const SettingsPopup: FC<{
     if (user?.tier?.team_members && isGeneral && user?.role !== 'USER') {
       arr.push({ tab: 'teams', label: t('teams', 'Teams') });
     }
-    if (user?.tier?.webhooks) {
+    if (extrasEnabled && user?.tier?.webhooks) {
       arr.push({ tab: 'webhooks', label: t('webhooks_1', 'Webhooks') });
     }
     if (user?.tier?.autoPost) {
@@ -110,9 +112,11 @@ export const SettingsPopup: FC<{
     if (user?.tier.current !== 'FREE') {
       arr.push({ tab: 'signatures', label: t('signatures', 'Signatures') });
     }
-    arr.push({ tab: 'integrations', label: t('integrations', 'Integrations') });
-    arr.push({ tab: 'plugs', label: t('plugs', 'Plugs') });
-    arr.push({ tab: 'apps', label: t('apps', 'Apps') });
+    if (extrasEnabled) {
+      arr.push({ tab: 'integrations', label: t('integrations', 'Integrations') });
+      arr.push({ tab: 'plugs', label: t('plugs', 'Plugs') });
+      arr.push({ tab: 'apps', label: t('apps', 'Apps') });
+    }
 
     return arr;
   }, [user, isGeneral, showLogout, t]);

@@ -1,3 +1,13 @@
+// The one switch for everything that needs an AI model: the agent, writing,
+// pictures, videos and clips, on the screens and on the server. Before turning
+// it on: a key with a spending limit, and a limit for each workspace.
+export const aiEnabled: boolean = false;
+
+// What SocialFLy does not offer for now: Auto Post, Plugs, Integrations,
+// Webhooks, Apps and the developer page. The basics are connecting Pages,
+// publishing, analytics, groups, sets and teams.
+export const extrasEnabled: boolean = false;
+
 export interface PricingInnerInterface {
   current: string;
   name: string; // what people see, the key stays the one in the database
@@ -81,7 +91,7 @@ export const pricing: PricingInterface = {
     image_generator: false,
     public_api: true,
     webhooks: 10,
-    autoPost: true,
+    autoPost: extrasEnabled,
     generate_videos: 0,
     clipping_minutes: 0,
     automation_runs: 3000,
@@ -102,7 +112,7 @@ export const pricing: PricingInterface = {
     image_generator: false,
     public_api: true,
     webhooks: 30,
-    autoPost: true,
+    autoPost: extrasEnabled,
     generate_videos: 0,
     clipping_minutes: 0,
     automation_runs: 10000,
@@ -114,25 +124,24 @@ export const pricing: PricingInterface = {
     year_price: 0,
     channel: 100,
     posts_per_month: 1000000,
-    image_generation_count: 500,
+    image_generation_count: aiEnabled ? 500 : 0,
     community_features: true,
     team_members: true,
     featured_by_gitroom: true,
-    ai: true,
+    ai: aiEnabled,
     import_from_channels: true,
-    image_generator: true,
+    image_generator: aiEnabled,
     public_api: true,
     webhooks: 10000,
-    autoPost: true,
-    generate_videos: 60,
-    clipping_minutes: 600,
+    autoPost: extrasEnabled,
+    generate_videos: aiEnabled ? 60 : 0,
+    clipping_minutes: aiEnabled ? 600 : 0,
     automation_runs: 30000,
   },
 };
 
 // the plans people can buy, in order. ULTIMATE is the free partner account: only
 // an admin can give it, so it must never be accepted from a checkout request.
-// No AI in these plans: no AI service is set up on the server.
 export const soldPlans = ['STANDARD', 'TEAM', 'PRO'] as const;
 
 export const planName = (tier?: string | null) =>

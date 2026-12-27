@@ -1,5 +1,6 @@
 'use client';
 
+import { aiEnabled } from '@gitroom/nestjs-libraries/database/prisma/subscriptions/pricing';
 import { FC, ReactNode } from 'react';
 import clsx from 'clsx';
 import { useUser } from '@gitroom/frontend/components/layout/user.context';
@@ -45,7 +46,7 @@ export const useMenuItem = () => {
     },
     {
       name: 'Agent',
-      hide: true,
+      hide: !aiEnabled,
       icon: (
         <svg
           xmlns="http://www.w3.org/2000/svg"

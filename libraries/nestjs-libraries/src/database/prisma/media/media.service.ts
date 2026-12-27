@@ -1,3 +1,4 @@
+import { aiEnabled } from '@gitroom/nestjs-libraries/database/prisma/subscriptions/pricing';
 import { BadRequestException, HttpException, Injectable } from '@nestjs/common';
 import { MediaRepository } from '@gitroom/nestjs-libraries/database/prisma/media/media.repository';
 import { OpenaiService } from '@gitroom/nestjs-libraries/openai/openai.service';
@@ -111,6 +112,10 @@ export class MediaService {
     org: Organization,
     generatePromptFirst?: boolean
   ) {
+    if (!aiEnabled) {
+      throw new HttpException('AI features are turned off', 403);
+    }
+
     try {
       const generating = await this._subscriptionService.useCredit(
         org,
@@ -557,6 +562,10 @@ export class MediaService {
   }
 
   async generateVideo(org: Organization, body: VideoDto) {
+    if (!aiEnabled) {
+      throw new HttpException('AI features are turned off', 403);
+    }
+
     try {
       const video = await this.validateVideoRequest(org, body);
 

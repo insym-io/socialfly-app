@@ -1,6 +1,6 @@
 import { Ability, AbilityBuilder, AbilityClass } from '@casl/ability';
 import { Injectable } from '@nestjs/common';
-import { pricing } from '@gitroom/nestjs-libraries/database/prisma/subscriptions/pricing';
+import { aiEnabled, extrasEnabled, pricing } from '@gitroom/nestjs-libraries/database/prisma/subscriptions/pricing';
 import { SubscriptionService } from '@gitroom/nestjs-libraries/database/prisma/subscriptions/subscription.service';
 import { PostsService } from '@gitroom/nestjs-libraries/database/prisma/posts/posts.service';
 import { IntegrationService } from '@gitroom/nestjs-libraries/database/prisma/integrations/integration.service';
@@ -70,6 +70,12 @@ export class PermissionsService {
     ) {
       for (const [action, section] of requestedPermission) {
         if (section === Sections.ADMIN && !isAdmin) {
+          continue;
+        }
+        if (section === Sections.AI && !aiEnabled) {
+          continue;
+        }
+        if (section === Sections.AUTO_POST && !extrasEnabled) {
           continue;
         }
         can(action, section);

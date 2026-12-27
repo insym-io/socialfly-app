@@ -1,3 +1,4 @@
+import { aiEnabled } from '@gitroom/nestjs-libraries/database/prisma/subscriptions/pricing';
 import { Injectable } from '@nestjs/common';
 import { AutopostRepository } from '@gitroom/nestjs-libraries/database/prisma/autopost/autopost.repository';
 import { AutopostDto } from '@gitroom/nestjs-libraries/dtos/autopost/autopost.dto';
@@ -236,10 +237,10 @@ export class AutopostService {
   }
 
   async generateDescription(state: WorkflowChannelsState) {
-    if (!state.body.generateContent) {
+    if (!aiEnabled || !state.body.generateContent) {
       return {
         ...state,
-        description: state.body.content,
+        description: state.body.content || '',
       };
     }
 
@@ -279,6 +280,10 @@ export class AutopostService {
   }
 
   async generatePicture(state: WorkflowChannelsState) {
+    if (!aiEnabled) {
+      return state;
+    }
+
     const structuredOutput = model.withStructuredOutput(dallePrompt);
     const { generatedTextToBeSentToDallE } =
       await ChatPromptTemplate.fromTemplate(

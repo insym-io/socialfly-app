@@ -1,5 +1,6 @@
 'use client';
 
+import { aiEnabled } from '@gitroom/nestjs-libraries/database/prisma/subscriptions/pricing';
 import {
   SettingsList,
   SettingsRow,
@@ -171,11 +172,13 @@ export const AddOrEditWebhook: FC<{
       url: data?.url || '',
       // eslint-disable-next-line no-prototype-builtins
       active: data?.hasOwnProperty?.('active') ? data?.active : true,
-      addPicture: data?.addPicture || false,
+      addPicture: (aiEnabled && data?.addPicture) || false,
       // eslint-disable-next-line no-prototype-builtins
-      generateContent: data?.hasOwnProperty?.('generateContent')
-        ? data?.generateContent
-        : true,
+      generateContent:
+        aiEnabled &&
+        (data?.hasOwnProperty?.('generateContent')
+          ? data?.generateContent
+          : true),
       integrations: JSON.parse(data?.integrations || '[]') || [],
     },
   });
@@ -301,6 +304,7 @@ export const AddOrEditWebhook: FC<{
                 </option>
               ))}
             </Select>
+            {aiEnabled && (
             <Select
               label="Autogenerate content"
               translationKey="label_autogenerate_content"
@@ -314,6 +318,7 @@ export const AddOrEditWebhook: FC<{
                 </option>
               ))}
             </Select>
+            )}
             {!generateContent && (
               <>
                 <div className={`text-[14px] mb-[6px]`}>
@@ -339,6 +344,7 @@ export const AddOrEditWebhook: FC<{
                 />
               </>
             )}
+            {aiEnabled && (
             <Select
               label="Generate Picture?"
               translationKey="label_generate_picture"
@@ -352,6 +358,7 @@ export const AddOrEditWebhook: FC<{
                 </option>
               ))}
             </Select>
+            )}
             <Select
               value={allIntegrations.value}
               name="integrations"
