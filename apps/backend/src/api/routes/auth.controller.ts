@@ -52,7 +52,7 @@ export class AuthController {
   @Get('/attribution')
   attribution() {
     return {
-      params: this._attributionService.queryParams(),
+      params: [] as string[],
     };
   }
 
@@ -231,7 +231,7 @@ export class AuthController {
     @Query('state') state: string,
     @Res({ passthrough: false }) response: Response
   ) {
-    const scheme = process.env.MOBILE_APP_SCHEME || 'postiz://auth/callback';
+    const scheme = process.env.MOBILE_APP_SCHEME || 'socialfly://auth/callback';
     const params = new URLSearchParams();
     if (code) params.set('code', code);
     if (state) params.set('state', state);

@@ -1,7 +1,15 @@
-# SocialFLy's changes to Postiz
+# SocialFLy
 
-This branch is a Postiz release plus the output of `brand.py`: name, logos, legal links and login page.
-Upstream's workflows are removed here; `socialfly-image.yml` builds `ghcr.io/insym-io/postiz-app:<version.txt>`.
+This branch is the source SocialFLy runs: a release of the open-source scheduler it is built on (AGPL-3.0, see LICENSE)
+plus the output of `brand.py`, which
 
-To update: start from the new upstream tag, copy in `socialfly/` and `.github/workflows/socialfly-image.yml`,
-run `python3 socialfly/brand.py`, raise `version.txt`, push, then change the image tag in `insym-io/socialfly`.
+- replaces the name, logos, colours, page titles, texts in every language, emails and addresses,
+- removes all visitor tracking (pixels, analytics, ad-click cookies, attribution, newsletter sign-up),
+- removes links to and dependencies on the upstream company's own services (docs, CLI, connectors, browser extension,
+  affiliate programme, reviews, tutorial video, testimonials and user counts).
+
+It stops with an error if any of it is still visible.
+
+To update: start from the new upstream tag, copy in `socialfly/`, remove upstream's workflows, run
+`python3 socialfly/brand.py`, raise `version.txt`, push, then change `FORK_COMMIT` in `insym-io/socialfly`.
+Images are built on our own server. Nothing is published.

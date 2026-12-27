@@ -7,7 +7,6 @@ import { ReactNode } from 'react';
 import { jakartaSans } from '@gitroom/frontend/fonts/plus-jakarta-sans/plus.jakarta.sans.font';
 import clsx from 'clsx';
 import { VariableContextComponent } from '@gitroom/react/helpers/variable.context';
-import UtmSaver from '@gitroom/helpers/utils/utm.saver';
 
 export default async function AppLayout({ children }: { children: ReactNode }) {
   return (
@@ -39,13 +38,11 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
           mainUrl={process.env.MAIN_URL || ''}
           mcpUrl={process.env.MCP_URL}
           dub={false}
-          facebookPixel={process.env.NEXT_PUBLIC_FACEBOOK_PIXEL!}
-          xPixel={process.env.NEXT_PUBLIC_X_PIXEL || ''}
-          xPixelEvents={process.env.NEXT_PUBLIC_X_PIXEL_EVENTS || ''}
-          linkedinPixel={process.env.NEXT_PUBLIC_LINKEDIN_PIXEL || ''}
-          linkedinPixelEvents={
-            process.env.NEXT_PUBLIC_LINKEDIN_PIXEL_EVENTS || ''
-          }
+          facebookPixel=""
+          xPixel=""
+          xPixelEvents=""
+          linkedinPixel=""
+          linkedinPixelEvents=""
           telegramBotName={process.env.TELEGRAM_BOT_NAME!}
           neynarClientId={process.env.NEYNAR_CLIENT_ID!}
           appleClientId={process.env.APPLE_CLIENT_ID!}
@@ -62,7 +59,6 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
           }
         >
           <LayoutContext>
-            <UtmSaver />
             {children}
           </LayoutContext>
         </VariableContextComponent>

@@ -3,7 +3,7 @@
 export const Logo = () => {
   return (
     <img
-      src="/postiz.svg"
+      src="/brand.svg"
       width="44"
       height="44"
       alt="SocialFLy"

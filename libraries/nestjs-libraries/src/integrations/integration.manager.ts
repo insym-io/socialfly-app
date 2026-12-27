@@ -35,7 +35,6 @@ import { TwitchProvider } from '@gitroom/nestjs-libraries/integrations/social/tw
 import { SocialAbstract } from '@gitroom/nestjs-libraries/integrations/social.abstract';
 import { AutomationActionParams } from '@gitroom/nestjs-libraries/integrations/automation.decorator';
 import { MoltbookProvider } from '@gitroom/nestjs-libraries/integrations/social/moltbook.provider';
-import { SkoolProvider } from '@gitroom/nestjs-libraries/integrations/social/skool.provider';
 import { WhopProvider } from '@gitroom/nestjs-libraries/integrations/social/whop.provider';
 import { MeweProvider } from '@gitroom/nestjs-libraries/integrations/social/mewe.provider';
 import { TumblrProvider } from '@gitroom/nestjs-libraries/integrations/social/tumblr.provider';
@@ -73,7 +72,6 @@ export const socialIntegrationList: Array<SocialAbstract & SocialProvider> = [
   new ListmonkProvider(),
   new MoltbookProvider(),
   new WhopProvider(),
-  new SkoolProvider(),
   new MeweProvider(),
   new TumblrProvider(),
   // new MastodonCustomProvider(),

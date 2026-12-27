@@ -41,7 +41,7 @@ const nextConfig = {
         headers: [
           {
             key: 'Content-Security-Policy',
-            value: "frame-ancestors 'self' https://docs.postiz.com",
+            value: "frame-ancestors 'self'",
           },
         ],
       },
@@ -49,7 +49,7 @@ const nextConfig = {
   },
   reactStrictMode: false,
   // Enable production sourcemaps for Sentry
-  productionBrowserSourceMaps: true,
+  productionBrowserSourceMaps: false,
 
   // Custom webpack config to ensure sourcemaps are generated properly
   webpack: (config, { buildId, dev, isServer, defaultLoaders }) => {
@@ -90,7 +90,7 @@ export default withSentryConfig(nextConfig, {
 
   // Sourcemap configuration optimized for monorepo
   sourcemaps: {
-    disable: false,
+    disable: true,
     // More comprehensive asset patterns for monorepo
     assets: [
       '.next/static/**/*.js',

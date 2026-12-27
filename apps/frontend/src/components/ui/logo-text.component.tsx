@@ -4,7 +4,7 @@ export const LogoTextComponent = () => {
   return (
     <div className="flex items-center gap-[10px] text-[24px] font-[700]">
       <img
-        src="/postiz.svg"
+        src="/brand.svg"
         width="33"
         height="33"
         alt=""

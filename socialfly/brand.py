@@ -1,5 +1,7 @@
 """Turns a clean Postiz checkout into SocialFLy. Run from the repo root: python3 socialfly/brand.py
-Stops with an error when upstream changed something it relies on, so an update never ships half branded."""
+Stops with an error when upstream changed something it relies on, so an update never ships half branded.
+Internal names nobody sees (POSTIZ_* variables, x-postiz-* headers, package names, translation keys) stay,
+so upstream fixes keep merging. LICENSE and copyright notices are never touched."""
 import json
 import re
 import shutil
@@ -7,73 +9,225 @@ from pathlib import Path
 
 NAME = "SocialFLy"
 SITE = "https://socialfly.site"
-SOURCE = "https://github.com/insym-io/postiz-app/tree/socialfly"
+SOURCE = "https://github.com/insym-io/socialfly-app/tree/socialfly"
 WEB = Path("apps/frontend")
+UI = WEB / "src/components"
+NEST = Path("libraries/nestjs-libraries/src")
+REACT = Path("libraries/react-shared-libraries/src")
 HERE = Path("socialfly")
+ROOTS = [WEB / "src", Path("apps/backend/src"), Path("apps/orchestrator/src"), *sorted(Path("libraries").glob("*/src"))]
 
 
-def edit(path, pairs):
-    path = WEB / "src" / path
+def edit(path, *pairs):
+    """Exact replacements, each must be found."""
     text = path.read_text()
     for old, new in pairs:
         if old not in text:
-            raise SystemExit(f"{path}: not found, check upstream: {old[:80]!r}")
+            raise SystemExit(f"{path}: not found, check upstream: {old[:90]!r}")
         text = text.replace(old, new)
     path.write_text(text)
 
 
-# Page titles
-titles = 0
-for page in (WEB / "src/app").rglob("*.tsx"):
-    text = page.read_text()
-    new = re.sub(r"(isGeneralServerSide\(\)\s*\?\s*')Postiz", rf"\g<1>{NAME}", text)
-    new = new.replace("title: 'Postiz - Agent'", f"title: '{NAME} - Agent'")
-    if new != text:
-        page.write_text(new)
-        titles += 1
-if titles < 10:
-    raise SystemExit(f"only {titles} page titles found, check upstream")
+def cut(path, pattern, new="", count=1):
+    """Regex replacement that must match exactly `count` times."""
+    text, n = re.subn(pattern, lambda _: new, path.read_text(), flags=re.S)
+    if n != count:
+        raise SystemExit(f"{path}: {n} matches instead of {count}, check upstream: {pattern[:90]!r}")
+    path.write_text(text)
 
-# Our legal pages
-edit("components/auth/register.tsx", [
-    ("https://postiz.com/terms", f"{SITE}/terms"),
-    ("https://postiz.com/privacy", f"{SITE}/privacy"),
-])
-edit("components/layout/logout.component.tsx", [("' Postiz'", f"' {NAME}'")])
-edit("components/layout/pre-condition.component.tsx", [("another Postiz account", f"another {NAME} account")])
 
-edit("components/launches/connect.link.tsx", [('alt="Postiz"', f'alt="{NAME}"')])
+# ---------------------------------------------------------------- tracking
+# Pixels, analytics, ad-click cookies, attribution, newsletter: gone, whatever the environment says.
+(UI / "layout/dubAnalytics.tsx").write_text(
+    "export const useDubClickId = (): string | undefined => undefined;\n")
+(UI / "layout/x.pixel.component.tsx").write_text(
+    "export const useXClickId = (): string | undefined => undefined;\n")
+(UI / "layout/linkedin.pixel.component.tsx").write_text(
+    "export const useLinkedInClickId = (): string | undefined => undefined;\n")
+(UI / "layout/facebook.component.tsx").unlink()
+(UI / "layout/gtm.component.tsx").unlink()
+(UI / "auth/attribution.component.tsx").write_text("""import { useCallback } from 'react';
 
-# Login page: Postiz's user count and testimonials are not ours to claim.
-# The AGPL asks us to offer our modified source to the people who use it.
-layout = WEB / "src/app/(app)/auth/layout.tsx"
-text = layout.read_text()
-text, n = re.subn(
-    r'<div className="text-center">\s*Over .*?</div>\s*<TestimonialComponent />',
-    f'''<div className="text-center">
+export const useAttribution = () => {
+  return useCallback((): Record<string, string> => ({}), []);
+};
+""")
+Path("libraries/helpers/src/utils/use.fire.events.ts").write_text("""import { useCallback } from 'react';
+
+export const useFireEvents = () => {
+  return useCallback((name: string, props?: any) => {}, []);
+};
+""")
+Path("libraries/helpers/src/utils/utm.saver.tsx").write_text("export const useUtmUrl = () => '';\n")
+(REACT / "helpers/use.track.tsx").write_text("""import { TrackEnum } from '@gitroom/nestjs-libraries/user/track.enum';
+import { useCallback } from 'react';
+
+export const usePixelsEnabled = () => false;
+
+export const usePixelEvent = () => {
+  return useCallback(
+    (
+      track: TrackEnum,
+      additional: Record<string, any> | undefined,
+      eventId: string
+    ) => {},
+    []
+  );
+};
+
+export const useTrack = () => {
+  return useCallback(
+    async (track: TrackEnum, additional?: Record<string, any>) => {},
+    []
+  );
+};
+""")
+(NEST / "track/track.service.ts").write_text("""import { Injectable } from '@nestjs/common';
+import { Request, Response } from 'express';
+import { makeId } from '@gitroom/nestjs-libraries/services/make.is';
+import { PixelEvent } from '@gitroom/nestjs-libraries/track/pixel.provider.interface';
+
+// SocialFLy tracks nobody: no visitor cookie, nothing sent to an ad platform
+@Injectable()
+export class TrackService {
+  identify(req: Request, res: Response, body: Record<string, any>) {
+    return {
+      uniqueId: makeId(10),
+      identifiers: {} as Record<string, string | undefined>,
+    };
+  }
+
+  async track(event: PixelEvent) {}
+}
+""")
+(NEST / "newsletter/newsletter.service.ts").write_text("""export class NewsletterService {
+  static async register(email: string) {}
+}
+""")
+cut(Path("apps/backend/src/api/routes/auth.controller.ts"),
+    r"params: this\._attributionService\.queryParams\(\)", "params: [] as string[]")
+
+app = WEB / "src/app/(app)/layout.tsx"
+cut(app, r"import (?:PlausibleProvider|UtmSaver|Script|\{ Fragment \}|\{ (?:DubAnalytics|FacebookComponent|XPixelComponent"
+         r"|LinkedInPixelComponent|GoogleTagManagerComponent) \}) from [^\n]*\n", count=9)
+cut(app, r"  const Plausible = .*?: Fragment;\n")
+cut(app, r"        \{!!process\.env\.DATAFAST_WEBSITE_ID && \(.*?\n        \)\}\n")
+cut(app, r"            <DubAnalytics />.*?<LayoutContext>\n\s*<UtmSaver />\n\s*\{children\}\n\s*</LayoutContext>\n\s*</Plausible>",
+    "            <LayoutContext>{children}</LayoutContext>")
+for name in ("(extension)", "(provider)"):
+    layout = WEB / f"src/app/{name}/layout.tsx"
+    cut(layout, r"import UtmSaver [^\n]*\n")
+    cut(layout, r"\n\s*<UtmSaver />")
+for path in (app, WEB / "src/app/(extension)/layout.tsx", WEB / "src/app/(provider)/layout.tsx"):
+    cut(path, r"dub=\{[^\n]*\}\n", "dub={false}\n")
+    cut(path, r"facebookPixel=\{[^\n]*\}\n", 'facebookPixel=""\n')
+    cut(path, r"xPixel=\{[^\n]*\}\n", 'xPixel=""\n')
+    cut(path, r"xPixelEvents=\{[^\n]*\}\n", 'xPixelEvents=""\n')
+    cut(path, r"linkedinPixel=\{[^\n]*\}\n", 'linkedinPixel=""\n')
+    cut(path, r"linkedinPixelEvents=\{.*?\n\s*\}\n", 'linkedinPixelEvents=""\n')
+cut(app, r"\s*googleAdsId=\{[^\n]*\}\n\s*googleAdsTrialTracking=\{[^\n]*\}")
+shell = UI / "new-layout/layout.component.tsx"
+cut(shell, r"import \{ TrialTracker \}[^\n]*\n")
+cut(shell, r"\n\s*<TrialTracker />")
+auth = WEB / "src/app/(app)/auth/layout.tsx"
+cut(auth, r"import \{ AttributionComponent \}[^\n]*\n")
+cut(auth, r"\n\s*<AttributionComponent />")
+
+# ---------------------------------------------------------------- Postiz's own services
+# The directory connectors, the CLI, the skill, the n8n node, the docs site, the browser extension, the
+# affiliate programme and Trustpilot all belong to Postiz and lead there, so they go.
+api = UI / "public-api/public.component.tsx"
+DOCS = r"\n[ ]*<a\n(?:(?!</a>).)*?href=\"(?:https://docs\.postiz\.com|https://www\.npmjs\.com/package/n8n-nodes-postiz)(?:(?!</a>).)*?</a>"
+cut(api, r"export const localCliSteps = .*?(?=const PublicApiContent = )")
+cut(api, r"\n\s*<CliSection [^\n]*/>\n")
+cut(api, DOCS, count=3)
+cut(api, r"https://(?:claude\.ai/directory|chatgpt\.com/plugins|cursor\.com/marketplace|x\.ai/bot/plugin)/[^']*", count=4)
+cut(api, r"const officialConnectors = billingEnabled \|\| isSelfHosted;", "const officialConnectors: boolean = false;")
+cut(api, r"\n\s*\.\.\.Object\.keys\(chatOnlyMcpClients\),")
+cut(api, r"'Install the Postiz CLI with[^\n]*',", "'Connect to the MCP server with your API key.',")
+api.write_text(re.sub(r"\bpostiz\b(?!\.com|/|_)", "socialfly", api.read_text()))
+cut(UI / "developer/developer.component.tsx", DOCS, count=2)
+
+onboarding = UI / "onboarding/onboarding.modal.tsx"
+cut(onboarding, r"\n\s*localCliSteps,")
+cut(onboarding, r"const cliCommands = [^\n]*\n")
+cut(onboarding, r"  const cliSection = \(.*?\n  \);\n")
+cut(onboarding, r"<div className=\"grid grid-cols-2 gap-\[16px\]\">\s*\{mcpSection\}\s*\{cliSection\}\s*</div>", "{mcpSection}")
+cut(onboarding, r"const officialConnectors = billingEnabled \|\| isSelfHosted;", "const officialConnectors: boolean = false;")
+cut(onboarding, r"\{\[\.\.\.onboardingAgents, otherTab, apiTab\]",
+    "{[\n              ...onboardingAgents.filter((item) => item !== 'Grok Bot'),\n              otherTab,\n              apiTab,\n            ]")
+# the documentation card above the API key
+cut(onboarding, r"(?<=  const apiSection = \(\n    <>\n).*?(?=      <div className=\"bg-newBgColorInnerInner rounded-\[12px\] border border-newBorder overflow-hidden\">)")
+# step 3 is Postiz's own YouTube tutorial
+cut(onboarding, r"\n\s*t\('watch_tutorial', 'Watch Tutorial'\),")
+cut(onboarding, r"onNext=\{\(\) => setStep\(3\)\}", "onNext={onClose}")
+cut(onboarding, r"\n\s*\{step === 3 && \(.*?\n            \)\}")
+cut(onboarding, r"const OnboardingStep3: FC<.*?\n\};\n")
+
+cut(UI / "layout/top.menu.tsx", r"    \{\n      name: t\('affiliate', 'Affiliate'\),.*?requireBilling: true,\n    \},\n")
+(UI / "layout/chrome.extension.component.tsx").write_text("export const ChromeExtensionComponent = (): null => null;\n")
+# Skool only works through Postiz's browser extension
+manager = NEST / "integrations/integration.manager.ts"
+cut(manager, r"\n\s*new SkoolProvider\(\),")
+cut(manager, r"import \{ SkoolProvider \}[^\n]*\n")
+cut(UI / "launches/add.provider.component.tsx", r"https://chromewebstore\.google\.com/detail/postiz/[^']*", SITE)
+edit(UI / "launches/add.provider.component.tsx", ("postiz://integrations", "socialfly://integrations"))
+edit(Path("apps/backend/src/api/routes/auth.controller.ts"), ("postiz://auth/callback", "socialfly://auth/callback"))
+cut(NEST / "database/prisma/users/users.service.ts",
+    r"url: process\.env\.STRIPE_PUBLISHABLE_KEY\s*\? 'https://www\.trustpilot\.com/evaluate/postiz\.com'\s*: '',", "url: '',")
+edit(WEB / "next.config.js", (" https://docs.postiz.com", ""),
+     ("productionBrowserSourceMaps: true", "productionBrowserSourceMaps: false"),
+     ("    disable: false,", "    disable: true,"))
+for tool in ("upload.widget.tool.ts", "upload.from.url.tool.ts"):
+    cut(NEST / "chat/tools" / tool,
+        r"the Postiz CLI \(postiz upload, https://docs\.postiz\.com/cli/introduction\) or the public API "
+        r"\(POST /public/v1/upload with an API key, https://docs\.postiz\.com/public-api/introduction\)",
+        "the public API (POST /public/v1/upload with an API key)", count=1 if "widget" in tool else 2)
+edit(NEST / "chat/tools/upload.from.url.tool.ts", ("the Postiz CLI (postiz upload) or ", ""))
+edit(NEST / "chat/tools/media.status.tool.ts", (" or the Postiz CLI (postiz upload)", ""))
+
+# ---------------------------------------------------------------- claims that are Postiz's, not ours
+cut(auth, r'<div className="text-center">\s*Over .*?</div>\s*<TestimonialComponent />', f'''<div className="text-center">
             Plan and publish your social posts
             <br />
             from one calendar
           </div>
           <div className="mt-auto pb-[24px] text-[13px] text-[#A3A3A3]">
-            {NAME} runs on Postiz, open source under AGPL-3.0.{{' '}}
+            Open source under AGPL-3.0.{{' '}}
             <a className="underline" href="{SOURCE}">
               Source code
             </a>
-          </div>''',
-    text, flags=re.S)
-if n != 1:
-    raise SystemExit("login layout changed, check upstream")
-text = re.sub(r"import \{ TestimonialComponent \}.*?;\n", "", text)
-layout.write_text(text)
+          </div>''')
+cut(auth, r"import \{ TestimonialComponent \}.*?;\n")
+for path in (UI / "auth/testimonial.component.tsx", UI / "auth/testimonial.tsx", REACT / "helpers/testomonials.tsx"):
+    path.unlink()
+billing = UI / "billing/first.billing.component.tsx"
+cut(billing, r"  const showYouTube = .*?\n  \};\n")
+cut(billing, r"\{t\('billing_join_over', 'Join Over'\)\}.*?'Postiz To Grow Their Social Presence'\s*\)\}",
+    "{t(\n            'billing_headline',\n            'Plan and publish your social posts from one calendar'\n          )}")
+cut(billing, r"\n        <div className=\"flex\" onClick=\{showYouTube\}>.*?</div>\n          </div>\n        </div>")
+cut(UI / "new-layout/billing.after.tsx",
+    r"\{t\(\s*'join_10000_entrepreneurs_who_use_postiz',.*?\)\}\s*<br />\s*")
+faq = UI / "billing/faq.component.tsx"
+cut(faq, r"    \{\n      title: t\(\n        'faq_can_i_trust_postiz_gitroom'.*?\n    \},\n")
 
-# Logos
-(WEB / "src/components/new-layout/logo.tsx").write_text("""'use client';
+# ---------------------------------------------------------------- links and addresses
+edit(UI / "auth/register.tsx", ("https://postiz.com/terms", f"{SITE}/terms"), ("https://postiz.com/privacy", f"{SITE}/privacy"))
+edit(NEST / "database/prisma/agencies/agencies.service.ts",
+     ("nevo@postiz.com", "contact@socialfly.site"), ("https://postiz.com", SITE))
+edit(NEST / "database/prisma/organizations/organization.repository.ts", ("@postiz.com", "@socialfly.site"))
+edit(NEST / "services/stripe.service.ts", ("@postiz.com", "@socialfly.site"))
+for name in ("wordpress", "tumblr"):
+    edit(NEST / f"integrations/social/{name}.provider.ts", ("https://postiz.com", SITE))
+edit(UI / "webhooks/webhooks.tsx", ("https://uploads.gitroom.com/F6LSCD8wrrQ.jpeg", "https://app.socialfly.site/favicon.png"))
+
+# ---------------------------------------------------------------- logos
+(UI / "new-layout/logo.tsx").write_text("""'use client';
 
 export const Logo = () => {
   return (
     <img
-      src="/postiz.svg"
+      src="/brand.svg"
       width="44"
       height="44"
       alt="SocialFLy"
@@ -82,13 +236,13 @@ export const Logo = () => {
   );
 };
 """)
-(WEB / "src/components/ui/logo-text.component.tsx").write_text("""import React from 'react';
+(UI / "ui/logo-text.component.tsx").write_text("""import React from 'react';
 
 export const LogoTextComponent = () => {
   return (
     <div className="flex items-center gap-[10px] text-[24px] font-[700]">
       <img
-        src="/postiz.svg"
+        src="/brand.svg"
         width="33"
         height="33"
         alt=""
@@ -99,26 +253,83 @@ export const LogoTextComponent = () => {
   );
 };
 """)
-shutil.copy(HERE / "icon.svg", WEB / "public/postiz.svg")
-shutil.copy(HERE / "icon-256.png", WEB / "public/postiz-fav.png")
-shutil.copy(HERE / "icon-256.png", WEB / "public/favicon.png")
-shutil.copy(HERE / "favicon.ico", WEB / "public/favicon.ico")
+edit(UI / "launches/connect.link.tsx", ("/postiz.svg", "/brand.svg"))
+edit(WEB / "src/app/(app)/(preview)/p/[id]/page.tsx", ("/postiz.svg", "/brand.svg"))
+public = WEB / "public"
+for name in ("postiz.svg", "postiz-text.svg", "postiz-fav.png", "logo.svg", "logo-text.svg"):
+    (public / name).unlink()
+shutil.copy(HERE / "icon.svg", public / "brand.svg")
+shutil.copy(HERE / "icon-256.png", public / "favicon.png")
+shutil.copy(HERE / "favicon.ico", public / "favicon.ico")
 
-# Texts customers see. Texts about Postiz's own API, CLI and connectors stay as they are.
-KEYS = re.compile(
-    r"^(connect_link_|connect_confirm_|back_to_postiz|not_selectable_page|you_did_not_grant|delete_.*published_post_note"
-    r"|empty_step_|scope_channels_|webhooks_are_a_way|agent_welcome_message|watch_tutorial_|review_ask_)")
-changed = 0
-for file in Path("libraries/react-shared-libraries/src/translation/locales").glob("*/translation.json"):
-    # line by line, so the rest of the file stays byte for byte as upstream has it
-    lines = file.read_text().split("\n")
+# ---------------------------------------------------------------- colours: Postiz purple and pink to our blue
+COLOURS = {}
+for new, olds in {
+    "1f5eff": "612bd3 612ad5 7640e0 aa0fa4 ff3ea2 3900b2",
+    "174ad1": "5520cb 5826c2 5720cb 662fda 5023b8",
+    "3b74ff": "7b3ff2 7236f1 7950f2 7c3aff 832ad5 622aff 622ff6 d82d7e",
+    "5c8aff": "8155dd 8b5cf6 8c66ff 9d6eff",
+    "7fa6ff": "fc69ff ae8afc a78bfa",
+    "b9ccff": "b69dec c4b5fd cebdf2",
+    "dfe8ff": "e7ddfe dacbfb",
+    "10265e": "291259 2d1b57",
+}.items():
+    COLOURS.update(dict.fromkeys(olds.split(), new))
+colour = re.compile("#(" + "|".join(COLOURS) + r")\b", re.I)
+colours = 0
+files = [p for root in (WEB / "src", REACT) for p in root.rglob("*") if p.suffix in (".tsx", ".ts", ".scss", ".css")]
+for path in files + sorted(public.glob("*.svg")):
+    text = path.read_text()
+    new, n = colour.subn(lambda m: "#" + COLOURS[m[1].lower()], text)
+    new = new.replace("rgba(97, 43, 211", "rgba(31, 94, 255")
+    if new != text:
+        path.write_text(new)
+        colours += n
+if colours < 200:
+    raise SystemExit(f"only {colours} colours found, check upstream")
+
+# ---------------------------------------------------------------- every text that says Postiz
+WORD = re.compile(r"\b(?:Postiz|Gitroom)(?![A-Za-z])")
+texts = 0
+for path in (p for root in ROOTS for p in root.rglob("*") if p.suffix in (".ts", ".tsx")):
+    lines = path.read_text().split("\n")
     for i, line in enumerate(lines):
-        key = re.match(r'\s*"([^"]+)":', line)
-        if key and KEYS.match(key[1]) and "Postiz" in line:
-            lines[i] = line.replace("Postiz", NAME)
-            changed += 1
-    file.write_text("\n".join(lines))
-    json.loads(file.read_text())
-if changed < 100:
-    raise SystemExit(f"only {changed} translated texts found, check upstream")
-print(f"{titles} page titles, {changed} translated texts, logos, legal links and login page set to {NAME}")
+        if re.match(r"\s*(//|\*|/\*|import )", line):
+            continue
+        lines[i], n = WORD.subn(NAME, line)
+        texts += n
+    path.write_text("\n".join(lines))
+edit(UI / "launches/web3/providers/moltbook.provider.tsx", ("MyPostizAgent", f"My{NAME}Agent"))
+edit(UI / "oauth/self.hosted.component.tsx", ("postiz.example.com", "socialfly.example.com"))
+edit(NEST / "chat/mcp.relay.service.ts", ("postiz.example.com", "socialfly.example.com"))
+
+translated = 0
+for path in (REACT / "translation/locales").glob("*/translation.json"):
+    # line by line, so the rest of the file stays byte for byte as upstream has it
+    text = path.read_text()
+    keys = list(json.loads(text))
+    lines = text.split("\n")
+    for i, line in enumerate(lines):
+        pair = re.match(r'(\s*"[^"]+":)(.*)$', line)
+        if pair:
+            value, n = re.subn(r"Postiz|Gitroom|পোস্টিজ|פוסטיז", NAME, pair[2])
+            value = value.replace("https://github.com/gitroomhq/postiz-app", SOURCE)
+            lines[i] = pair[1] + value
+            translated += n
+    path.write_text("\n".join(lines))
+    if list(json.loads(path.read_text())) != keys:
+        raise SystemExit(f"{path}: translation keys changed")
+if texts < 90 or translated < 300:
+    raise SystemExit(f"only {texts} texts and {translated} translations found, check upstream")
+
+# ---------------------------------------------------------------- nothing left behind
+left = []
+for path in (p for root in ROOTS for p in root.rglob("*") if p.suffix in (".ts", ".tsx", ".scss", ".json")):
+    for i, line in enumerate(path.read_text().split("\n"), 1):
+        if re.match(r"\s*(//|\*|/\*|import |\{?/\*)", line):
+            continue
+        if re.search(r"\bPostiz\b|postiz\.(com|pro)|gitroom\.com|gitroomhq", line.replace(SOURCE, "")):
+            left.append(f"{path}:{i}: {line.strip()[:140]}")
+if left:
+    raise SystemExit("Postiz is still visible in:\n" + "\n".join(left))
+print(f"{texts} texts, {translated} translations, {colours} colours; tracking and Postiz services removed")
