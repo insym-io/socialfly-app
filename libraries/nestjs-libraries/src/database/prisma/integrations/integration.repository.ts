@@ -23,6 +23,8 @@ export class IntegrationRepository {
     private _exisingPlugData: PrismaRepository<'exisingPlugData'>,
     private _customers: PrismaRepository<'customer'>,
     private _mentions: PrismaRepository<'mentions'>,
+    private _pageDay: PrismaRepository<'pageDay'>,
+    private _postNumbers: PrismaRepository<'postNumbers'>,
     private _encryptionService: EncryptionService
   ) {}
 
@@ -1055,7 +1057,17 @@ export class IntegrationRepository {
     });
   }
 
-  deleteChannel(org: string, id: string) {
+  // The collected numbers go with the Page: they can be asked for again when
+  // it is connected again
+  private async deleteNumbers(integration: { organizationId: string; id?: string }) {
+    await this._pageDay.model.pageDay.deleteMany({ where: { integration } });
+    await this._postNumbers.model.postNumbers.deleteMany({
+      where: { post: { integration } },
+    });
+  }
+
+  async deleteChannel(org: string, id: string) {
+    await this.deleteNumbers({ organizationId: org, id });
     return this._integration.model.integration.update({
       select: {
         id: true,
@@ -1071,6 +1083,7 @@ export class IntegrationRepository {
   }
 
   async deleteIntegrationsForAccount(org: string) {
+    await this.deleteNumbers({ organizationId: org });
     const hash = (value: string) =>
       createHash('md5').update(value).digest('hex');
 

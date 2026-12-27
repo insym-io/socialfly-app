@@ -1,30 +1,28 @@
 'use client';
 
 import useSWR from 'swr';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useContext, useMemo, useState } from 'react';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { useGroup } from '@gitroom/frontend/components/groups/use.group';
 import { useIntegrationList } from '@gitroom/frontend/components/launches/helpers/use.integration.list';
-import { orderBy, uniqBy } from 'lodash';
+import { uniqBy } from 'lodash';
 import clsx from 'clsx';
-import ImageWithFallback from '@gitroom/react/helpers/image.with.fallback';
-import {
-  isBrandMark,
-  PlatformIcon,
-} from '@gitroom/frontend/components/ui/platform.icon.component';
-import { useFetch } from '@gitroom/helpers/utils/custom.fetch';
-import { RenderAnalytics } from '@gitroom/frontend/components/platform-analytics/render.analytics';
 import dayjs from 'dayjs';
+import ImageWithFallback from '@gitroom/react/helpers/image.with.fallback';
+import { useFetch } from '@gitroom/helpers/utils/custom.fetch';
+import { useT } from '@gitroom/react/translation/get.transation.service.client';
 import { Button } from '@gitroom/react/form/button';
 import { EmptyState } from '@gitroom/frontend/components/ui/empty.state';
 import { useAddProvider } from '@gitroom/frontend/components/launches/add.provider.component';
-import { useToaster } from '@gitroom/react/toaster/toaster';
-import { useT } from '@gitroom/react/translation/get.transation.service.client';
-import useCookie from 'react-use-cookie';
 import { LoadingComponent } from '@gitroom/frontend/components/layout/loading';
+import { CalendarContext } from '@gitroom/frontend/components/launches/calendar.context';
 import {
   suggestedFeatures,
   useReconnectSuggested,
 } from '@gitroom/frontend/components/launches/reconnect.suggested';
+import { RenderAnalytics } from '@gitroom/frontend/components/platform-analytics/render.analytics';
+import { useOverview } from '@gitroom/frontend/components/platform-analytics/use.overview';
+import { AnalyticsOverview } from '@gitroom/frontend/components/platform-analytics/analytics.overview';
 
 // Every provider with channel analytics, for the empty state
 const useAnalyticsProviders = (enabled: boolean) => {
@@ -42,77 +40,55 @@ const useAnalyticsProviders = (enabled: boolean) => {
   });
 };
 
+// All Pages of the group first, then one Page (?page=), so the browser's back
+// button returns to the overview
 export const PlatformAnalytics = () => {
   const t = useT();
+  const router = useRouter();
+  const pageId = useSearchParams().get('page');
   const addChannel = useAddProvider();
-
-  const [current, setCurrent] = useState(0);
-  const [key, setKey] = useState(7);
-  const [refresh, setRefresh] = useState(false);
-  const [collapseMenu, setCollapseMenu] = useCookie('collapseMenu', '0');
-  const toaster = useToaster();
+  const calendar = useContext(CalendarContext);
+  const [days, setDays] = useState(30);
   const reconnectSuggested = useReconnectSuggested('analytics');
-  const { group } = useGroup();
+  const { group, current } = useGroup();
   const { data: channels, isLoading } = useIntegrationList();
   const data = useMemo(
     () =>
       (channels || []).filter(
-        (f: any) => f.analyticsDays?.length && (!group || f.customer?.id === group)
+        (f: any) =>
+          f.analyticsDays?.length && (!group || f.customer?.id === group)
       ),
     [channels, group]
   );
-  useEffect(() => {
-    setCurrent(0);
-  }, [group]);
-  const sortedIntegrations = useMemo(() => {
-    return orderBy(
-      data,
-      ['type', 'disabled', 'identifier'],
-      ['desc', 'asc', 'asc']
-    );
-  }, [data]);
   const { data: analyticsProviders } = useAnalyticsProviders(
-    !isLoading && !sortedIntegrations.length
+    !isLoading && !data.length
   );
-  const currentIntegration = useMemo(() => {
-    return sortedIntegrations[current] || sortedIntegrations[0];
-  }, [current, sortedIntegrations]);
-  const options = useMemo(() => {
-    if (!currentIntegration) {
-      return [];
-    }
-    // The ranges come from the provider (analyticsDays)
-    const days: Record<number, string> = {
-      7: t('7_days', '7 Days'),
-      30: t('30_days', '30 Days'),
-      90: t('90_days', '90 Days'),
-    };
-    return (currentIntegration.analyticsDays as number[])
-      .filter((p) => days[p])
-      .map((p) => ({
-        key: p,
-        value: days[p],
-      }));
-  }, [currentIntegration]);
-  const keys = useMemo(() => {
-    if (!currentIntegration) {
-      return 7;
-    }
-    if (options.find((p) => p.key === key)) {
-      return key;
-    }
-    return options[0]?.key;
-  }, [key, currentIntegration]);
+  const page = data.find((p: any) => p.id === pageId);
+  const options = [
+    { key: 7, value: t('7_days', '7 Days') },
+    { key: 30, value: t('30_days', '30 Days') },
+    { key: 90, value: t('90_days', '90 Days') },
+  ].filter((p) => !page || page.analyticsDays.includes(p.key));
+  // a platform can offer fewer periods than the one chosen
+  const shown = options.some((p) => p.key === days)
+    ? days
+    : options[0]?.key || 7;
+
+  // the overview says which days its numbers are from
+  const { data: overview } = useOverview({ date: shown });
+  const stored = !page && overview?.numbers;
+  const from = stored ? stored.from : dayjs().subtract(shown, 'day');
+  const to = stored ? stored.to : dayjs();
 
   if (isLoading) {
     return (
-      <div className="bg-newBgColorInner p-[20px] flex flex-1 flex-col gap-[15px] transition-all items-center justify-center">
+      <div className="bg-newBgColorInner flex-1 flex items-center justify-center">
         <LoadingComponent />
       </div>
     );
   }
 
-  if (!sortedIntegrations.length && !isLoading) {
+  if (!data.length) {
     return (
       <div className="bg-newBgColorInner flex-1 flex">
         <EmptyState
@@ -146,181 +122,116 @@ export const PlatformAnalytics = () => {
     );
   }
   return (
-    <>
-      <div
-        className={clsx(
-          'bg-newBgColorInner p-[16px] mobile:px-[16px] mobile:py-[10px] flex flex-col gap-[15px] shrink-0 mobile:w-full',
-          collapseMenu === '1' ? 'group sidebar w-[84px]' : 'w-[248px]'
-        )}
-      >
-        <div className="flex gap-[12px] flex-col">
-          <div className="flex items-center mobile:hidden">
-            <h2 className="group-[.sidebar]:hidden flex-1 text-[15px] font-[700]">
-              {t('channels')}
-            </h2>
-            <div
-              onClick={() => setCollapseMenu(collapseMenu === '1' ? '0' : '1')}
-              className="group-[.sidebar]:rotate-[180deg] group-[.sidebar]:mx-auto text-textItemBlur hover:text-newTextColor hover:bg-btnSimple rounded-[8px] w-[28px] h-[28px] flex items-center justify-center cursor-pointer select-none"
+    <CalendarContext.Provider
+      value={{
+        ...calendar,
+        integrations: channels || [],
+        allIntegrations: channels || [],
+      }}
+    >
+      <div className="bg-newBgColorInner flex-1 min-w-0 flex flex-col gap-[16px] p-[20px] mobile:px-[16px] mobile:py-[12px]">
+        {page && (
+          <button
+            type="button"
+            onClick={() => router.push('/analytics')}
+            className="self-start h-[36px] mobile:h-[44px] -ms-[10px] px-[10px] rounded-[8px] flex items-center gap-[8px] text-[14px] font-[600] text-textItemBlur hover:text-newTextColor hover:bg-btnSimple transition-colors"
+          >
+            <svg
+              width="7"
+              height="13"
+              viewBox="0 0 7 13"
+              fill="none"
+              aria-hidden="true"
+              className="rtl:rotate-180"
             >
-              <svg
-                xmlns="http://www.w3.org/2000/svg"
-                width="7"
-                height="13"
-                viewBox="0 0 7 13"
-                fill="none"
-              >
-                <path
-                  d="M6 11.5L1 6.5L6 1.5"
-                  stroke="currentColor"
-                  strokeWidth="1.5"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                />
-              </svg>
+              <path
+                d="M6 11.5L1 6.5L6 1.5"
+                stroke="currentColor"
+                strokeWidth="1.5"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+            </svg>
+            {current?.name || t('all_pages', 'All Pages')}
+          </button>
+        )}
+        <div className="flex flex-wrap items-center gap-[12px]">
+          <div className="flex-1 flex items-center gap-[12px] min-w-0 mobile:basis-full">
+            {page && (
+              <ImageWithFallback
+                fallbackSrc="/no-picture.jpg"
+                src={page.picture || '/no-picture.jpg'}
+                alt=""
+                width={44}
+                height={44}
+                className="w-[44px] h-[44px] shrink-0 rounded-[12px]"
+              />
+            )}
+            <div className="min-w-0">
+              <h2 className="text-[20px] mobile:text-[17px] font-[700] tracking-[-0.01em] truncate">
+                {page?.name || current?.name || t('all_pages', 'All Pages')}
+              </h2>
+              <div className="text-[13px] text-textItemBlur">
+                {dayjs(from).format('MMM D')} -{' '}
+                {dayjs(to).format('MMM D, YYYY')}
+              </div>
             </div>
           </div>
-          <div className="flex gap-[2px] mobile:gap-[6px] flex-col mobile:flex-row mobile:overflow-x-auto mobile:scrollbar-none -mx-[6px] mobile:-mx-[16px] mobile:px-[16px] group-[.sidebar]:mx-0 scrollbar scrollbar-thumb-fifth scrollbar-track-newBgColor">
-            {sortedIntegrations.map((integration, index) => (
-              <div
-                key={integration.id}
-                onClick={() => {
-                  if (integration.refreshNeeded) {
-                    toaster.show(
-                      t(
-                        'reconnect_on_pages',
-                        'Connect this Page again on the Pages screen first'
-                      ),
-                      'warning'
-                    );
-                    return;
-                  }
-                  setRefresh(true);
-                  setTimeout(() => {
-                    setRefresh(false);
-                  }, 10);
-                  setCurrent(index);
-                }}
+          {!page && (
+            <button
+              type="button"
+              onClick={() => router.push('/analytics/report')}
+              className="h-[42px] mobile:h-[44px] px-[16px] rounded-[10px] bg-btnSimple text-btnText text-[14px] font-[600] whitespace-nowrap hover:brightness-95"
+            >
+              {t('report_open', 'Monthly report')}
+            </button>
+          )}
+          <div className="flex p-[3px] gap-[2px] rounded-[11px] bg-btnSimple text-[14px] font-[600] mobile:flex-1">
+            {options.map((option) => (
+              <button
+                type="button"
+                aria-pressed={shown === option.key}
+                key={option.key}
+                onClick={() => setDays(option.key)}
                 className={clsx(
-                  'flex gap-[12px] items-center p-[6px] rounded-[10px] text-[14px] font-[500] group/profile mobile:shrink-0 cursor-pointer transition-colors',
-                  currentIntegration.id === integration.id
-                    ? 'bg-boxFocused text-textItemFocused'
-                    : 'hover:bg-boxHover'
+                  'h-[36px] mobile:h-[38px] px-[14px] whitespace-nowrap rounded-[8px] transition-colors mobile:flex-1 mobile:px-[4px]',
+                  shown === option.key
+                    ? 'text-textItemFocused bg-newBgColorInner shadow-sm'
+                    : 'text-textItemBlur hover:text-newTextColor'
                 )}
               >
-                <div
-                  className={clsx(
-                    'relative rounded-full flex justify-center items-center gap-[6px]',
-                    isBrandMark(integration.identifier)
-                      ? 'isolate'
-                      : integration.disabled && 'opacity-50'
-                  )}
-                >
-                  {(integration.inBetweenSteps ||
-                    integration.refreshNeeded) && (
-                    <div className="absolute start-0 top-0 w-[39px] h-[46px] cursor-pointer">
-                      <div className="bg-red-500 w-[15px] h-[15px] rounded-full -start-[7px] top-[5px] absolute z-[200] text-[10px] flex justify-center items-center">
-                        !
-                      </div>
-                      <div className="bg-primary/60 w-[39px] h-[46px] start-0 top-0 absolute rounded-full z-[199]" />
-                    </div>
-                  )}
-                  {!!suggestedFeatures('analytics', integration).length && (
-                    <div
-                      className="bg-amber-600 text-white font-bold w-[15px] h-[15px] rounded-full -start-[7px] top-[5px] absolute z-[200] text-[10px] flex justify-center items-center cursor-pointer"
-                      data-tooltip-id="tooltip"
-                      data-tooltip-content={t(
-                        'reconnect_suggested',
-                        'Reconnect suggested, click to see why.'
-                      )}
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        reconnectSuggested(integration)();
-                      }}
-                    >
-                      ↻
-                    </div>
-                  )}
-                  <ImageWithFallback
-                    fallbackSrc={`/icons/platforms/${integration.identifier}.png`}
-                    src={integration.picture}
-                    className={clsx(
-                      'rounded-[8px]',
-                      isBrandMark(integration.identifier) &&
-                        integration.disabled &&
-                        'opacity-50'
-                    )}
-                    alt={integration.identifier}
-                    width={36}
-                    height={36}
-                  />
-                  {/* a brand mark stays above the reconnect overlay (z-[199]),
-                      the wrapper is isolated so it stays under the tooltips
-                      and it hangs a little off the corner to hide less of the
-                      picture */}
-                  <PlatformIcon
-                    identifier={integration.identifier}
-                    size={18.41}
-                    inactive={integration.disabled}
-                    className="absolute bottom-[5px] -end-[5px]"
-                    iconClassName="z-10 rounded-[8px] border border-fifth"
-                    markClassName="z-[201] -mb-[5px] -me-[3px] bg-newBgColorInner"
-                  />
-                </div>
-                <div
-                  className={clsx(
-                    'flex-1 truncate group-[.sidebar]:hidden mobile:pe-[8px]',
-                    integration.disabled && 'opacity-50'
-                  )}
-                >
-                  {integration.name}
-                </div>
-              </div>
+                {option.value}
+              </button>
             ))}
           </div>
         </div>
-      </div>
-      <div className="bg-newBgColorInner flex-1 min-w-0 flex-col flex p-[20px] mobile:p-[12px] gap-[12px]">
-        {!!options.length && (
-          <div className="flex-1 flex flex-col gap-[14px]">
-            <div className="flex items-center justify-between gap-[12px] mobile:flex-col mobile:items-stretch">
-              <div className="flex flex-col min-w-0">
-                <div className="text-[20px] font-[700] tracking-[-0.01em] truncate">
-                  {currentIntegration?.name}
-                </div>
-                <div className="text-[13px] text-textItemBlur">
-                  {dayjs().subtract(keys, 'day').format('MMM D')} -{' '}
-                  {dayjs().format('MMM D, YYYY')}
-                </div>
-              </div>
-              <div className="flex p-[3px] gap-[2px] rounded-[11px] bg-btnSimple text-[14px] font-[600]">
-                {options.map((option) => (
-                  <button
-                    type="button"
-                    aria-pressed={keys === option.key}
-                    key={option.key}
-                    onClick={() => setKey(option.key)}
-                    className={clsx(
-                      'h-[36px] px-[14px] whitespace-nowrap rounded-[8px] transition-colors mobile:flex-1 mobile:px-0',
-                      keys === option.key
-                        ? 'text-textItemFocused bg-newBgColorInner shadow-sm'
-                        : 'text-textItemBlur hover:text-newTextColor'
-                    )}
-                  >
-                    {option.value}
-                  </button>
-                ))}
-              </div>
-            </div>
-            <div className="flex-1">
-              {!!keys && !!currentIntegration && !refresh && (
-                <RenderAnalytics
-                  key={currentIntegration.id}
-                  integration={currentIntegration} date={keys} />
+        {page && !!suggestedFeatures('analytics', page).length && (
+          <div className="flex flex-wrap items-center gap-x-[16px] px-[16px] py-[6px] rounded-[10px] bg-btnSimple text-[14px]">
+            <span className="flex-1 min-w-[180px] py-[6px]">
+              {t(
+                'page_numbers_missing',
+                'Some numbers of this Page need a permission it does not have yet.'
               )}
-            </div>
+            </span>
+            <button
+              type="button"
+              onClick={reconnectSuggested(page)}
+              className="h-[36px] mobile:h-[44px] font-[600] text-textItemFocused hover:underline"
+            >
+              {t('page_renew', 'Renew connection')}
+            </button>
           </div>
         )}
+        {page ? (
+          <RenderAnalytics key={page.id} integration={page} date={shown} />
+        ) : (
+          <AnalyticsOverview
+            days={shown}
+            pages={data}
+            onOpen={(id) => router.push(`/analytics?page=${id}`)}
+          />
+        )}
       </div>
-    </>
+    </CalendarContext.Provider>
   );
 };

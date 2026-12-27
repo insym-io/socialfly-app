@@ -6,6 +6,16 @@ export class InfiniteWorkflowRegister implements OnModuleInit {
   constructor(private _temporalService: TemporalService) {}
 
   async onModuleInit(): Promise<void> {
+    // starting it again while it runs is refused, which is fine
+    try {
+      await this._temporalService.client
+        ?.getRawClient()
+        ?.workflow?.start('collectNumbersWorkflow', {
+          workflowId: 'collect-numbers-workflow',
+          taskQueue: 'main',
+        });
+    } catch (err) {}
+
     if (!!process.env.RUN_CRON) {
       try {
         await this._temporalService.client

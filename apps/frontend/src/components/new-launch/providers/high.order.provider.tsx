@@ -25,6 +25,7 @@ import { createPortal } from 'react-dom';
 import clsx from 'clsx';
 import SafeImage from '@gitroom/react/helpers/safe.image';
 import { PlatformIcon } from '@gitroom/frontend/components/ui/platform.icon.component';
+import { useSharedSettings } from '@gitroom/frontend/components/new-launch/providers/shared.settings';
 import { useMediaSettingsValues } from '@gitroom/frontend/components/new-launch/media.settings.section';
 
 class Empty {
@@ -45,6 +46,8 @@ export const withProvider = function <T extends object>(params: {
   comments?: boolean | 'no-media';
   postComment: PostComment;
   minimumCharacters: CharacterCondition[];
+  // several channels of the platform take the same settings at once
+  sharedSettings?: boolean;
   SettingsComponent: FC<{
     values?: any;
   }> | null;
@@ -199,6 +202,12 @@ export const withProvider = function <T extends object>(params: {
       reValidateMode: 'onChange',
     });
 
+    const sharedOptions = useSharedSettings(
+      props.id,
+      form,
+      !!params.sharedSettings
+    );
+
     // the post settings can turn inline images on, like an X article, and keep
     // the links a channel strips from its other posts
     const values = useWatch({
@@ -343,11 +352,11 @@ export const withProvider = function <T extends object>(params: {
               !!data?.internalPlugs?.length ||
               hasAutomations) &&
               createPortal(
-                <div data-id={props.id} className={isGlobal ? 'bg-newSettings pb-[12px] px-[12px] mobile:bg-transparent mobile:px-[16px]' : 'hidden bg-newSettings px-[12px] pb-[12px] mobile:bg-transparent mobile:px-[16px]'}>
+                <div data-id={props.id} className={isGlobal && (!sharedOptions.shared || sharedOptions.leads) ? 'bg-newSettings pb-[12px] px-[12px] mobile:bg-transparent mobile:px-[16px]' : 'hidden bg-newSettings px-[12px] pb-[12px] mobile:bg-transparent mobile:px-[16px]'}>
                   {isGlobal && (
                     <style>{`#wrapper-settings {display: flex !important} #social-empty {display: block !important;}`}</style>
                   )}
-                  {isGlobal && (
+                  {isGlobal && !sharedOptions.shared && (
                     <div className="flex py-[20px] items-center gap-[15px]">
                       <div className="relative">
                         <SafeImage
@@ -367,6 +376,30 @@ export const withProvider = function <T extends object>(params: {
                         />
                       </div>
                       <div className="text-[20px]">{selectedIntegration?.integration.name}</div>
+                    </div>
+                  )}
+                  {sharedOptions.leads && (
+                    <div className="pt-[20px]">
+                      <div className="text-[16px] font-[700]">
+                        {t('options_for_all', 'Options for all {{total}} Pages', {
+                          total: sharedOptions.total,
+                        })}
+                      </div>
+                      <div className="pt-[2px] text-[13px] font-[400] text-textItemBlur">
+                        {sharedOptions.different.length
+                          ? t(
+                              'options_different',
+                              'Different now: {{pages}}. A change here is made on every Page.',
+                              {
+                                pages: sharedOptions.different.join(', '),
+                                interpolation: { escapeValue: false },
+                              }
+                            )
+                          : t(
+                              'options_own',
+                              'To give one Page its own, open that Page above the text.'
+                            )}
+                      </div>
                     </div>
                   )}
                   {SettingsComponent && <SettingsComponent />}

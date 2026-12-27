@@ -2,14 +2,7 @@
 
 import { extrasEnabled } from '@gitroom/nestjs-libraries/database/prisma/subscriptions/pricing';
 import { useModals } from '@gitroom/frontend/components/layout/new-modal';
-import React, {
-  FC,
-  Ref,
-  useCallback,
-  useEffect,
-  useMemo,
-  useState,
-} from 'react';
+import React, { FC, Ref, useCallback, useEffect, useMemo } from 'react';
 import { FormProvider, useForm } from 'react-hook-form';
 import { showMediaBox } from '@gitroom/frontend/components/media/media.component';
 import { useFetch } from '@gitroom/helpers/utils/custom.fetch';
@@ -21,7 +14,7 @@ import clsx from 'clsx';
 import { TeamsComponent } from '@gitroom/frontend/components/settings/teams.component';
 import { useUser } from '@gitroom/frontend/components/layout/user.context';
 import { LogoutComponent } from '@gitroom/frontend/components/layout/logout.component';
-import { useSearchParams } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { useVariables } from '@gitroom/react/helpers/variable.context';
 import { PublicComponent } from '@gitroom/frontend/components/public-api/public.component';
 import Link from 'next/link';
@@ -30,14 +23,15 @@ import { Sets } from '@gitroom/frontend/components/sets/sets';
 import { SignaturesComponent } from '@gitroom/frontend/components/settings/signatures.component';
 import { Autopost } from '@gitroom/frontend/components/autopost/autopost';
 import { useT } from '@gitroom/react/translation/get.transation.service.client';
-import { GlobalSettings } from '@gitroom/frontend/components/settings/global.settings';
+import { GlobalSettings, LinkSettings } from '@gitroom/frontend/components/settings/global.settings';
 import { AppsComponent } from '@gitroom/frontend/components/settings/apps.component';
 import { ThirdPartyComponent } from '@gitroom/frontend/components/third-parties/third-party.component';
 import { Plugs } from '@gitroom/frontend/components/plugs/plugs';
 export const SettingsPopup: FC<{
   getRef?: Ref<any>;
 }> = (props) => {
-  const { isGeneral } = useVariables();
+  const { isGeneral, billingEnabled } = useVariables();
+  const router = useRouter();
   const { getRef } = props;
   const fetch = useFetch();
   const toast = useToaster();
@@ -84,49 +78,95 @@ export const SettingsPopup: FC<{
   }, []);
 
   const t = useT();
-  const list = useMemo(() => {
-    const arr = [];
-    arr.push({ tab: 'global_settings', label: t('global_settings', 'Global Settings') });
-    // Populate tabs based on user permissions
-    if (
-      extrasEnabled &&
-      user?.tier?.public_api &&
-      isGeneral &&
-      showLogout &&
-      user?.role !== 'USER'
-    ) {
-      arr.push({ tab: 'agents', label: t('agents_dev', 'Agents / Dev') });
-    }
-    if (user?.tier?.team_members && isGeneral && user?.role !== 'USER') {
-      arr.push({ tab: 'teams', label: t('teams', 'Teams') });
-    }
-    if (extrasEnabled && user?.tier?.webhooks) {
-      arr.push({ tab: 'webhooks', label: t('webhooks_1', 'Webhooks') });
-    }
-    if (user?.tier?.autoPost) {
-      arr.push({ tab: 'autopost', label: t('auto_post', 'Auto Post') });
-    }
-    if (user?.tier.current !== 'FREE') {
-      arr.push({ tab: 'sets', label: t('sets', 'Sets') });
-    }
-    if (user?.tier.current !== 'FREE') {
-      arr.push({ tab: 'signatures', label: t('signatures', 'Signatures') });
-    }
-    if (extrasEnabled) {
-      arr.push({ tab: 'integrations', label: t('integrations', 'Integrations') });
-      arr.push({ tab: 'plugs', label: t('plugs', 'Plugs') });
-      arr.push({ tab: 'apps', label: t('apps', 'Apps') });
-    }
+  const paid = user?.tier?.current !== 'FREE';
+  const manages = user?.role !== 'USER';
+  const showBilling =
+    billingEnabled && !user?.isLifetime && manages && isGeneral;
 
-    return arr;
-  }, [user, isGeneral, showLogout, t]);
+  // three parts: the person, how posts are made, the company
+  const sections = useMemo(() => {
+    const all: Array<{
+      title: string;
+      items: Array<{ tab: string; label: string; show: boolean }>;
+    }> = [
+      {
+        title: t('settings_you', 'You'),
+        items: [
+          {
+            tab: 'global_settings',
+            label: t('settings_account', 'Account'),
+            show: true,
+          },
+        ],
+      },
+      {
+        title: t('settings_posting', 'Posting'),
+        items: [
+          { tab: 'sets', label: t('sets', 'Sets'), show: paid },
+          {
+            tab: 'signatures',
+            label: t('signatures', 'Signatures'),
+            show: paid,
+          },
+          { tab: 'links', label: t('settings_links', 'Links'), show: true },
+          {
+            tab: 'autopost',
+            label: t('auto_post', 'Auto Post'),
+            show: !!user?.tier?.autoPost,
+          },
+          { tab: 'plugs', label: t('plugs', 'Plugs'), show: extrasEnabled },
+        ],
+      },
+      {
+        title: t('settings_workspace', 'Workspace'),
+        items: [
+          {
+            tab: 'teams',
+            label: t('teams', 'Teams'),
+            show: !!user?.tier?.team_members && isGeneral && manages,
+          },
+          {
+            tab: 'plan',
+            label: t('settings_plan', 'Plan'),
+            show: showBilling,
+          },
+          {
+            tab: 'webhooks',
+            label: t('webhooks_1', 'Webhooks'),
+            show: extrasEnabled && !!user?.tier?.webhooks,
+          },
+          {
+            tab: 'integrations',
+            label: t('integrations', 'Integrations'),
+            show: extrasEnabled,
+          },
+          { tab: 'apps', label: t('apps', 'Apps'), show: extrasEnabled },
+          {
+            tab: 'agents',
+            label: t('agents_dev', 'Agents / Dev'),
+            show:
+              extrasEnabled &&
+              !!user?.tier?.public_api &&
+              isGeneral &&
+              showLogout &&
+              manages,
+          },
+        ],
+      },
+    ];
+    return all
+      .map((p) => ({ ...p, items: p.items.filter((item) => item.show) }))
+      .filter((p) => p.items.length);
+  }, [user, isGeneral, showLogout, showBilling, paid, manages, t]);
 
-  const [tab, setTab] = useState(() => {
-    const requested = url.get('tab');
-    return list.some((p) => p.tab === requested)
-      ? requested!
-      : 'global_settings';
-  });
+  // the open part is in the address, so the back button works
+  const requested = url.get('tab');
+  const opened = sections
+    .flatMap((p) => p.items)
+    .find((p) => p.tab === requested);
+  const tab = opened?.tab || 'global_settings';
+  const open = (id: string) => () =>
+    router.push(id === 'plan' ? '/billing' : `/settings?tab=${id}`);
 
   useEffect(() => {
     loadProfile();
@@ -134,40 +174,91 @@ export const SettingsPopup: FC<{
 
   return (
     <>
-      <div className="bg-newBgColorInner p-[16px] mobile:px-[16px] mobile:py-[10px] flex flex-col w-[248px] mobile:w-full">
-        <div className="flex flex-1 flex-col gap-[2px] mobile:flex-row mobile:gap-[6px] mobile:overflow-x-auto scrollbar scrollbar-thumb-newColColor scrollbar-track-newBgColorInner mobile:scrollbar-none mobile:-mx-[16px] mobile:px-[16px]">
-          {list.map(({ tab: tabKey, label }) => (
-            <button
-              type="button"
-              // phones: the tabs scroll sideways, keep the open one in sight
-              ref={(el) => {
-                if (el && tabKey === tab) {
-                  el.scrollIntoView({ block: 'nearest', inline: 'nearest' });
-                }
-              }}
-              aria-pressed={tabKey === tab}
-              key={tabKey}
-              className={clsx(
-                'shrink-0 text-start whitespace-nowrap flex items-center h-[42px] px-[12px] rounded-[10px] text-[14px] transition-colors',
-                tabKey === tab
-                  ? 'bg-boxFocused text-textItemFocused font-[600]'
-                  : 'font-[500] text-textItemBlur hover:text-newTextColor hover:bg-boxHover'
-              )}
-              onClick={() => setTab(tabKey)}
-            >
-              {label}
-            </button>
-          ))}
-        </div>
-        <div>
-          {showLogout && (
-            <div className="mt-4 px-[12px] text-[14px] mobile:hidden">
-              <LogoutComponent />
+      {/* phones: first the list, then the part that was tapped */}
+      <nav
+        aria-label={t('settings', 'Settings')}
+        className={clsx(
+          'bg-newBgColorInner p-[16px] flex flex-col gap-[20px] w-[248px] mobile:w-full mobile:flex-1',
+          opened && 'mobile:hidden'
+        )}
+      >
+        {sections.map((section) => (
+          <div key={section.title}>
+            <h2 className="px-[12px] mobile:px-0 pb-[6px] text-[13px] font-[600] text-textItemBlur">
+              {section.title}
+            </h2>
+            <div className="flex flex-col gap-[2px] mobile:gap-0 mobile:rounded-[14px] mobile:border mobile:border-newTableBorder mobile:divide-y mobile:divide-newTableBorder mobile:overflow-hidden">
+              {section.items.map(({ tab: id, label }) => (
+                <button
+                  type="button"
+                  key={id}
+                  aria-current={id === tab ? 'page' : undefined}
+                  onClick={open(id)}
+                  className={clsx(
+                    'flex items-center justify-between text-start h-[42px] mobile:h-[52px] px-[12px] mobile:px-[16px] rounded-[10px] mobile:rounded-none text-[14px] mobile:text-[15px] transition-colors hover:bg-boxHover',
+                    'mobile:!bg-transparent mobile:!text-newTextColor mobile:!font-[600]',
+                    id === tab
+                      ? 'bg-boxFocused text-textItemFocused font-[600]'
+                      : 'font-[500] text-textItemBlur hover:text-newTextColor'
+                  )}
+                >
+                  {label}
+                  <svg
+                    width="8"
+                    height="14"
+                    viewBox="0 0 7 13"
+                    fill="none"
+                    aria-hidden="true"
+                    className="hidden mobile:block rtl:rotate-180 text-textItemBlur"
+                  >
+                    <path
+                      d="M1 1.5L6 6.5L1 11.5"
+                      stroke="currentColor"
+                      strokeWidth="1.5"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    />
+                  </svg>
+                </button>
+              ))}
             </div>
-          )}
-        </div>
-      </div>
-      <div className="bg-newBgColorInner flex-1 min-w-0 flex-col flex p-[20px] mobile:p-[12px] gap-[12px]">
+          </div>
+        ))}
+        {showLogout && (
+          <div className="mt-auto mobile:mt-0 px-[12px] mobile:py-[8px] text-[14px] mobile:text-center mobile:font-[600]">
+            <LogoutComponent />
+          </div>
+        )}
+      </nav>
+      <div
+        className={clsx(
+          'bg-newBgColorInner flex-1 min-w-0 flex-col flex p-[20px] mobile:px-[16px] mobile:py-[12px] gap-[12px]',
+          !opened && 'mobile:hidden'
+        )}
+      >
+        <button
+          type="button"
+          onClick={() => router.push('/settings')}
+          className="hidden mobile:flex self-start items-center gap-[8px] h-[44px] -ms-[10px] px-[10px] rounded-[8px] text-[14px] font-[600] text-textItemBlur"
+        >
+          <svg
+            width="7"
+            height="13"
+            viewBox="0 0 7 13"
+            fill="none"
+            aria-hidden="true"
+            className="rtl:rotate-180"
+          >
+            <path
+              d="M6 11.5L1 6.5L6 1.5"
+              stroke="currentColor"
+              strokeWidth="1.5"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+          </svg>
+          {t('settings', 'Settings')}
+        </button>
         <FormProvider {...form}>
           <form onSubmit={form.handleSubmit(submit)}>
             {!!getRef && (
@@ -192,6 +283,8 @@ export const SettingsPopup: FC<{
                     <TeamsComponent />
                   </div>
                 )}
+
+              {tab === 'links' && <LinkSettings />}
 
               {tab === 'webhooks' && !!user?.tier?.webhooks && (
                 <div>
@@ -253,12 +346,6 @@ export const SettingsPopup: FC<{
               )}
             </div>
           </form>
-          {/* phones: signing out sits after the settings, not between them */}
-          {showLogout && (
-            <div className="hidden mobile:block py-[16px] text-center text-[14px] font-[600]">
-              <LogoutComponent />
-            </div>
-          )}
         </FormProvider>
       </div>
     </>

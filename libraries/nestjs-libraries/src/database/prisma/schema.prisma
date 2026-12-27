@@ -414,6 +414,7 @@ model Integration {
   orderItems            OrderItems[]
   plugs                 Plugs[]
   posts                 Post[]
+  days                  PageDay[]
 
   @@unique([organizationId, internalId])
   @@index([internalId])
@@ -474,6 +475,29 @@ model Comments {
   @@index([deletedAt])
 }
 
+// What the platform counted on a Page in one day, collected daily
+model PageDay {
+  integrationId String
+  date          String
+  views         Int?
+  engagement    Int?
+  follows       Int?
+  integration   Integration @relation(fields: [integrationId], references: [id], onDelete: Cascade)
+
+  @@id([integrationId, date])
+}
+
+// The latest numbers of a published post
+model PostNumbers {
+  postId    String   @id
+  views     Int?
+  reactions Int?
+  comments  Int?
+  clicks    Int?
+  updatedAt DateTime @updatedAt
+  post      Post     @relation(fields: [postId], references: [id], onDelete: Cascade)
+}
+
 model Post {
   id                         String                    @id @default(cuid())
   state                      State                     @default(QUEUE)
@@ -517,6 +541,7 @@ model Post {
   submittedForOrder          Orders?                   @relation(fields: [submittedForOrderId], references: [id])
   submittedForOrganization   Organization?             @relation("submittedForOrg", fields: [submittedForOrganizationId], references: [id])
   tags                       TagsPosts[]
+  numbers                    PostNumbers?
 
   @@index([group])
   @@index([batchId])

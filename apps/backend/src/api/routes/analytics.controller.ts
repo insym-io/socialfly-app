@@ -3,6 +3,7 @@ import { Organization } from '@prisma/client';
 import { GetOrgFromRequest } from '@gitroom/nestjs-libraries/user/org.from.request';
 import { ApiTags } from '@nestjs/swagger';
 import { IntegrationService } from '@gitroom/nestjs-libraries/database/prisma/integrations/integration.service';
+import { NumbersService } from '@gitroom/nestjs-libraries/database/prisma/numbers/numbers.service';
 import { PostsService } from '@gitroom/nestjs-libraries/database/prisma/posts/posts.service';
 
 @ApiTags('Analytics')
@@ -10,8 +11,45 @@ import { PostsService } from '@gitroom/nestjs-libraries/database/prisma/posts/po
 export class AnalyticsController {
   constructor(
     private _integrationService: IntegrationService,
-    private _postsService: PostsService
+    private _postsService: PostsService,
+    private _numbersService: NumbersService
   ) {}
+
+  // The stored numbers of many Pages, above /:integration on purpose
+  @Get('/overview')
+  overview(
+    @GetOrgFromRequest() org: Organization,
+    @Query('date') date: string,
+    @Query('customer') customer?: string,
+    @Query('month') month?: string
+  ) {
+    return this._numbersService.overview(org.id, +date, customer, month);
+  }
+
+  @Get('/overview/posts')
+  bestPosts(
+    @GetOrgFromRequest() org: Organization,
+    @Query('date') date: string,
+    @Query('sort') sort: string,
+    @Query('customer') customer?: string,
+    @Query('month') month?: string
+  ) {
+    return this._numbersService.bestPosts(
+      org.id,
+      +date,
+      sort,
+      customer,
+      month
+    );
+  }
+
+  @Get('/overview/times')
+  postTimes(
+    @GetOrgFromRequest() org: Organization,
+    @Query('customer') customer?: string
+  ) {
+    return this._numbersService.postTimes(org.id, customer);
+  }
 
   @Get('/:integration')
   async getIntegration(

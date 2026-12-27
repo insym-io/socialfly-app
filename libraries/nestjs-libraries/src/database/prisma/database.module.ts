@@ -45,6 +45,8 @@ import { SignatureRepository } from '@gitroom/nestjs-libraries/database/prisma/s
 import { SignatureService } from '@gitroom/nestjs-libraries/database/prisma/signatures/signature.service';
 import { AutopostRepository } from '@gitroom/nestjs-libraries/database/prisma/autopost/autopost.repository';
 import { AutopostService } from '@gitroom/nestjs-libraries/database/prisma/autopost/autopost.service';
+import { NumbersRepository } from '@gitroom/nestjs-libraries/database/prisma/numbers/numbers.repository';
+import { NumbersService } from '@gitroom/nestjs-libraries/database/prisma/numbers/numbers.service';
 import { SetsService } from '@gitroom/nestjs-libraries/database/prisma/sets/sets.service';
 import { SetsRepository } from '@gitroom/nestjs-libraries/database/prisma/sets/sets.repository';
 import { ThirdPartyRepository } from '@gitroom/nestjs-libraries/database/prisma/third-party/third-party.repository';
@@ -116,6 +118,8 @@ import { AdminStatsService } from '@gitroom/nestjs-libraries/database/prisma/adm
     XPixelProvider,
     LinkedInPixelProvider,
     ShortLinkService,
+    NumbersRepository,
+    NumbersService,
     SetsService,
     SetsRepository,
     ThirdPartyRepository,

@@ -1,3 +1,63 @@
+diff --git a/apps/backend/src/api/routes/analytics.controller.ts b/apps/backend/src/api/routes/analytics.controller.ts
+index 8b10f25e..983d58ed 100644
+--- a/apps/backend/src/api/routes/analytics.controller.ts
++++ b/apps/backend/src/api/routes/analytics.controller.ts
+@@ -3,6 +3,7 @@ import { Organization } from '@prisma/client';
+ import { GetOrgFromRequest } from '@gitroom/nestjs-libraries/user/org.from.request';
+ import { ApiTags } from '@nestjs/swagger';
+ import { IntegrationService } from '@gitroom/nestjs-libraries/database/prisma/integrations/integration.service';
++import { NumbersService } from '@gitroom/nestjs-libraries/database/prisma/numbers/numbers.service';
+ import { PostsService } from '@gitroom/nestjs-libraries/database/prisma/posts/posts.service';
+ 
+ @ApiTags('Analytics')
+@@ -10,9 +11,46 @@ import { PostsService } from '@gitroom/nestjs-libraries/database/prisma/posts/po
+ export class AnalyticsController {
+   constructor(
+     private _integrationService: IntegrationService,
+-    private _postsService: PostsService
++    private _postsService: PostsService,
++    private _numbersService: NumbersService
+   ) {}
+ 
++  // The stored numbers of many Pages, above /:integration on purpose
++  @Get('/overview')
++  overview(
++    @GetOrgFromRequest() org: Organization,
++    @Query('date') date: string,
++    @Query('customer') customer?: string,
++    @Query('month') month?: string
++  ) {
++    return this._numbersService.overview(org.id, +date, customer, month);
++  }
++
++  @Get('/overview/posts')
++  bestPosts(
++    @GetOrgFromRequest() org: Organization,
++    @Query('date') date: string,
++    @Query('sort') sort: string,
++    @Query('customer') customer?: string,
++    @Query('month') month?: string
++  ) {
++    return this._numbersService.bestPosts(
++      org.id,
++      +date,
++      sort,
++      customer,
++      month
++    );
++  }
++
++  @Get('/overview/times')
++  postTimes(
++    @GetOrgFromRequest() org: Organization,
++    @Query('customer') customer?: string
++  ) {
++    return this._numbersService.postTimes(org.id, customer);
++  }
++
+   @Get('/:integration')
+   async getIntegration(
+     @GetOrgFromRequest() org: Organization,
 diff --git a/apps/backend/src/api/routes/posts.controller.ts b/apps/backend/src/api/routes/posts.controller.ts
 index a14d7a50..183d0ad0 100644
 --- a/apps/backend/src/api/routes/posts.controller.ts
@@ -270,6 +330,22 @@ index 93dc4cec..33d3c8d3 100644
 +  }
    return <Agent>{children}</Agent>;
  }
+diff --git a/apps/frontend/src/app/(app)/(site)/analytics/report/page.tsx b/apps/frontend/src/app/(app)/(site)/analytics/report/page.tsx
+new file mode 100644
+index 00000000..05c5011a
+--- /dev/null
++++ b/apps/frontend/src/app/(app)/(site)/analytics/report/page.tsx
+@@ -0,0 +1,10 @@
++export const dynamic = 'force-dynamic';
++import { Metadata } from 'next';
++import { AnalyticsReport } from '@gitroom/frontend/components/platform-analytics/analytics.report';
++export const metadata: Metadata = {
++  title: 'SocialFLy Report',
++  description: '',
++};
++export default async function Index() {
++  return <AnalyticsReport />;
++}
 diff --git a/apps/frontend/src/app/(app)/(site)/err/page.tsx b/apps/frontend/src/app/(app)/(site)/err/page.tsx
 index a2ba0e5c..54f5f289 100644
 --- a/apps/frontend/src/app/(app)/(site)/err/page.tsx
@@ -826,18 +902,18 @@ index 720d750d..1322939f 100644
      </html>
    );
 diff --git a/apps/frontend/src/app/global.scss b/apps/frontend/src/app/global.scss
-index 61a057e8..6c6c85c5 100644
+index 61a057e8..791806fb 100644
 --- a/apps/frontend/src/app/global.scss
 +++ b/apps/frontend/src/app/global.scss
-@@ -16,9 +16,38 @@ body {
+@@ -16,10 +16,39 @@ body {
    color: var(--new-btn-text);
  }
  
 -body * {
 +// no ring on a mouse click, a clear one for the keyboard
 +body *:not(:focus-visible) {
-   outline: none !important;
- }
++  outline: none !important;
++}
 +body *:focus-visible {
 +  outline: 2px solid var(--new-table-text-focused) !important;
 +  outline-offset: 2px;
@@ -847,9 +923,9 @@ index 61a057e8..6c6c85c5 100644
 +body textarea:focus-visible,
 +body [contenteditable]:focus-visible,
 +body [role='dialog']:focus-visible {
-+  outline: none !important;
-+}
-+
+   outline: none !important;
+ }
+ 
 +button,
 +a,
 +[role='button'] {
@@ -866,9 +942,10 @@ index 61a057e8..6c6c85c5 100644
 +    transition-duration: 0.01ms !important;
 +  }
 +}
- 
++
  .box {
    position: relative;
+ }
 @@ -409,18 +438,6 @@ div div .set-font-family {
    font-weight: 400 !important;
  }
@@ -937,6 +1014,32 @@ index 61a057e8..6c6c85c5 100644
  
  .uppyChange .uppy-Dashboard-inner {
    width: 100% !important;
+@@ -876,3 +887,25 @@ html[dir='rtl'] [dir='ltr'] {
+ .preview-comment-cursor {
+   cursor: url("data:image/svg+xml,%3Csvg xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22 width%3D%2228%22 height%3D%2228%22 viewBox%3D%220 0 28 28%22%3E%3Cg fill%3D%22none%22 stroke-linecap%3D%22round%22 stroke-linejoin%3D%22round%22%3E%3Cpath d%3D%22M3 4h6M3 24h6M6 4v20%22 stroke%3D%22%23fff%22 stroke-width%3D%224%22%2F%3E%3Cpath d%3D%22M3 4h6M3 24h6M6 4v20%22 stroke%3D%22%23000%22 stroke-width%3D%221.6%22%2F%3E%3Cpath d%3D%22M14 4h10a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2h-6l-4 3v-3a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z%22 fill%3D%22%23612bd3%22 stroke%3D%22%23fff%22 stroke-width%3D%221.5%22%2F%3E%3Cpath d%3D%22M17 8h6M17 11h4%22 stroke%3D%22%23fff%22 stroke-width%3D%221.5%22%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E") 6 14, text;
+ }
++
++// Only the report is printed, not the app around it
++@media print {
++  // the paper stays white in dark mode, margins included
++  html:has(.print-sheet) {
++    background: #fff !important;
++    color-scheme: light !important;
++  }
++  body:has(> .print-sheet) {
++    color-scheme: light !important;
++    background: #fff !important;
++    height: auto !important;
++    overflow: visible !important;
++
++    > *:not(.print-sheet) {
++      display: none !important;
++    }
++  }
++  @page {
++    margin: 14mm;
++  }
++}
 diff --git a/apps/frontend/src/components/approved-apps/approved-apps.component.tsx b/apps/frontend/src/components/approved-apps/approved-apps.component.tsx
 index d89a1ccb..25173d05 100644
 --- a/apps/frontend/src/components/approved-apps/approved-apps.component.tsx
@@ -5481,7 +5584,7 @@ index 6c4b43c5..b982d844 100644
          changeDate,
          comments,
 diff --git a/apps/frontend/src/components/launches/calendar.tsx b/apps/frontend/src/components/launches/calendar.tsx
-index fc00e021..14fea73e 100644
+index fc00e021..f3b10310 100644
 --- a/apps/frontend/src/components/launches/calendar.tsx
 +++ b/apps/frontend/src/components/launches/calendar.tsx
 @@ -5,7 +5,9 @@ import React, {
@@ -5506,7 +5609,7 @@ index fc00e021..14fea73e 100644
  import { extend } from 'dayjs';
  import { isUSCitizen } from './helpers/isuscitizen.utils';
  import { StatisticsModal } from '@gitroom/frontend/components/launches/statistics';
-@@ -61,6 +60,12 @@ import i18next from 'i18next';
+@@ -61,15 +60,32 @@ import i18next from 'i18next';
  import { AddEditModal } from '@gitroom/frontend/components/new-launch/add.edit.modal';
  import { CreationMethodBadge } from '@gitroom/frontend/components/launches/creation.method.badge';
  import { deleteDialog } from '@gitroom/react/helpers/delete.dialog';
@@ -5518,8 +5621,11 @@ index fc00e021..14fea73e 100644
 +} from '@gitroom/frontend/components/launches/delete.published';
  import { useVariables } from '@gitroom/react/helpers/variable.context';
  import copy from 'copy-to-clipboard';
++import { useIntegrationList } from '@gitroom/frontend/components/launches/helpers/use.integration.list';
++import { useGroup } from '@gitroom/frontend/components/groups/use.group';
  import { stripHtmlValidation } from '@gitroom/helpers/utils/strip.html.validation';
-@@ -69,7 +74,16 @@ import {
+ import {
+   fromUtc,
    newDayjs,
  } from '@gitroom/frontend/components/layout/set.timezone';
  import { Button } from '@gitroom/react/form/button';
@@ -5537,7 +5643,7 @@ index fc00e021..14fea73e 100644
  
  // Extend dayjs with necessary plugins
  extend(isSameOrAfter);
-@@ -92,7 +106,7 @@ updateDayjsLocale();
+@@ -92,7 +108,7 @@ updateDayjsLocale();
  
  const convertTimeFormatBasedOnLocality = (time: number) => {
    if (isUSCitizen()) {
@@ -5546,7 +5652,7 @@ index fc00e021..14fea73e 100644
    } else {
      return `${time}:00`;
    }
-@@ -107,7 +121,7 @@ export const hours = Array.from(
+@@ -107,7 +123,7 @@ export const hours = Array.from(
  
  // The current time badge at the start of the now line
  const NowTime: FC<{ time: string }> = ({ time }) => (
@@ -5555,7 +5661,7 @@ index fc00e021..14fea73e 100644
      {time}
    </div>
  );
-@@ -131,7 +145,11 @@ const WeekNowLine: FC<{ days: dayjs.Dayjs[] }> = ({ days }) => {
+@@ -131,7 +147,11 @@ const WeekNowLine: FC<{ days: dayjs.Dayjs[] }> = ({ days }) => {
          className="absolute inset-0 bg-newBgColorInner pointer-events-none"
          style={{ gridColumn: '1 / 2', gridRow }}
        >
@@ -5568,7 +5674,7 @@ index fc00e021..14fea73e 100644
            {/* same format as the hour labels */}
            <NowTime time={now.format(isUSCitizen() ? 'h:mm A' : 'H:mm')} />
          </div>
-@@ -145,11 +163,11 @@ const WeekNowLine: FC<{ days: dayjs.Dayjs[] }> = ({ days }) => {
+@@ -145,11 +165,11 @@ const WeekNowLine: FC<{ days: dayjs.Dayjs[] }> = ({ days }) => {
          >
            {index === todayIndex ? (
              <>
@@ -5583,7 +5689,7 @@ index fc00e021..14fea73e 100644
            )}
          </div>
        ))}
-@@ -169,8 +187,8 @@ const DayNowLine: FC<{ now: dayjs.Dayjs; className?: string }> = ({
+@@ -169,8 +189,8 @@ const DayNowLine: FC<{ now: dayjs.Dayjs; className?: string }> = ({
      )}
    >
      {/* same format as the slot labels */}
@@ -5594,7 +5700,7 @@ index fc00e021..14fea73e 100644
    </div>
  );
  
-@@ -500,105 +518,246 @@ export const DayView = () => {
+@@ -500,105 +520,246 @@ export const DayView = () => {
    }, [options, startDate, now]);
  
    return (
@@ -5913,7 +6019,7 @@ index fc00e021..14fea73e 100644
          </div>
        </div>
      </div>
-@@ -659,20 +818,27 @@ export const MonthView = () => {
+@@ -659,20 +820,27 @@ export const MonthView = () => {
      <div className="flex flex-col text-textColor flex-1">
        <div className="flex-1 flex relative">
          {/* on phones the whole month fits the width, posts show as channel avatars */}
@@ -5946,7 +6052,7 @@ index fc00e021..14fea73e 100644
              >
                <CalendarColumn
                  getDate={newDayjs(date.day).endOf('day')}
-@@ -685,10 +851,41 @@ export const MonthView = () => {
+@@ -685,10 +853,41 @@ export const MonthView = () => {
      </div>
    );
  };
@@ -5990,7 +6096,7 @@ index fc00e021..14fea73e 100644
    const emptyMessage =
      listState === 'scheduled'
        ? t('no_upcoming_posts', 'No upcoming posts scheduled')
-@@ -698,9 +895,6 @@ export const ListView = () => {
+@@ -698,9 +897,6 @@ export const ListView = () => {
        ? t('no_published_posts', 'No published posts')
        : t('no_posts', 'No posts');
  
@@ -6000,7 +6106,7 @@ index fc00e021..14fea73e 100644
    // Group posts by date
    const groupedPosts = useMemo(() => {
      const groups: { [key: string]: any[] } = {};
-@@ -725,7 +919,7 @@ export const ListView = () => {
+@@ -725,7 +921,7 @@ export const ListView = () => {
    if (listPosts.length === 0) {
      return (
        <div className="flex flex-col flex-1 items-center justify-center">
@@ -6009,7 +6115,7 @@ index fc00e021..14fea73e 100644
        </div>
      );
    }
-@@ -733,31 +927,51 @@ export const ListView = () => {
+@@ -733,31 +929,51 @@ export const ListView = () => {
    return (
      <div className="flex flex-col gap-[10px] flex-1 relative">
        <div className="absolute start-0 top-0 w-full h-full flex flex-col overflow-auto scrollbar scrollbar-thumb-fifth scrollbar-track-newBgColor">
@@ -6083,7 +6189,7 @@ index fc00e021..14fea73e 100644
              </div>
            </Fragment>
          ))}
-@@ -782,6 +996,95 @@ export const Calendar = () => {
+@@ -782,6 +998,95 @@ export const Calendar = () => {
      </>
    );
  };
@@ -6179,7 +6285,7 @@ index fc00e021..14fea73e 100644
  export const CalendarColumn: FC<{
    getDate: dayjs.Dayjs;
    randomHour?: boolean;
-@@ -797,8 +1100,6 @@ export const CalendarColumn: FC<{
+@@ -797,8 +1102,6 @@ export const CalendarColumn: FC<{
      changeDate,
      display,
      reloadCalendarView,
@@ -6188,7 +6294,7 @@ index fc00e021..14fea73e 100644
      loading,
      currentHour,
    } = useCalendar();
-@@ -942,105 +1243,29 @@ export const CalendarColumn: FC<{
+@@ -942,105 +1245,29 @@ export const CalendarColumn: FC<{
      }),
    }), [posts, isBeforeNow]);
  
@@ -6306,7 +6412,7 @@ index fc00e021..14fea73e 100644
              )}
            >
              {getDate.date()}
-@@ -1049,160 +1274,95 @@ export const CalendarColumn: FC<{
+@@ -1049,160 +1276,95 @@ export const CalendarColumn: FC<{
        )}
        <div
          className={clsx(
@@ -6518,13 +6624,6 @@ index fc00e021..14fea73e 100644
 -                          alt={selectedIntegrations.identifier}
 -                          width={32}
 -                          height={32}
--                        />
--                        <PlatformIcon
--                          identifier={selectedIntegrations.identifier}
--                          size={20}
--                          className="absolute z-10 -bottom-[5px] -end-[5px]"
--                          iconClassName="rounded-[8px] border border-fifth"
--                          markClassName="bg-newBgColorInner hidden group-hover/day:flex"
 +                          key={channel.id}
 +                          src={channel.picture || '/no-picture.jpg'}
 +                          className="rounded-full border-2 border-newBgColorInner w-[24px] h-[24px]"
@@ -6532,6 +6631,13 @@ index fc00e021..14fea73e 100644
 +                          width={24}
 +                          height={24}
                          />
+-                        <PlatformIcon
+-                          identifier={selectedIntegrations.identifier}
+-                          size={20}
+-                          className="absolute z-10 -bottom-[5px] -end-[5px]"
+-                          iconClassName="rounded-[8px] border border-fifth"
+-                          markClassName="bg-newBgColorInner hidden group-hover/day:flex"
+-                        />
 -                      </div>
 -                    </div>
 -                  ))}
@@ -6549,7 +6655,7 @@ index fc00e021..14fea73e 100644
        </div>
      </div>
    );
-@@ -1220,7 +1380,6 @@ export const CalendarItem: FC<{
+@@ -1220,7 +1382,6 @@ export const CalendarItem: FC<{
    integrations: Integrations[];
    state: State;
    display: 'day' | 'week' | 'month';
@@ -6557,7 +6663,7 @@ index fc00e021..14fea73e 100644
    post: Post & {
      integration: Integration;
      tags: {
-@@ -1240,14 +1399,12 @@ export const CalendarItem: FC<{
+@@ -1240,14 +1401,12 @@ export const CalendarItem: FC<{
      state,
      display,
      deletePost,
@@ -6572,7 +6678,7 @@ index fc00e021..14fea73e 100644
    const reconnectSuggested = useReconnectSuggested('calendar');
    const channel = integrations.find((p) => p.id === post.integration?.id);
    const canReconnect = !!suggestedFeatures('calendar', channel).length;
-@@ -1272,49 +1429,133 @@ export const CalendarItem: FC<{
+@@ -1272,49 +1431,133 @@ export const CalendarItem: FC<{
      }),
      []
    );
@@ -6739,7 +6845,7 @@ index fc00e021..14fea73e 100644
            )}
            data-tooltip-id="tooltip"
            data-tooltip-class-name="!max-w-[400px] break-words"
-@@ -1329,12 +1570,48 @@ export const CalendarItem: FC<{
+@@ -1329,12 +1572,48 @@ export const CalendarItem: FC<{
                : '')
            }
            onClick={
@@ -6755,7 +6861,7 @@ index fc00e021..14fea73e 100644
            i
 -        </div>
 +        </span>
-       )}
++      )}
 +    </>
 +  );
 +
@@ -6784,13 +6890,13 @@ index fc00e021..14fea73e 100644
 +          : 'flex-col gap-[3px] p-[6px] rounded-[8px]',
 +        display === 'month' &&
 +          'mobile:w-auto mobile:p-[2px] mobile:rounded-[8px]'
-+      )}
+       )}
 +      style={{ opacity }}
 +    >
        {showCreationMethodBadge && (
          <div className="absolute -bottom-[4px] -right-[4px] z-10">
            <CreationMethodBadge
-@@ -1343,170 +1620,81 @@ export const CalendarItem: FC<{
+@@ -1343,170 +1622,81 @@ export const CalendarItem: FC<{
            />
          </div>
        )}
@@ -7024,7 +7130,7 @@ index fc00e021..14fea73e 100644
      </div>
    );
  });
-@@ -1581,6 +1769,22 @@ const CopyDebug = () => {
+@@ -1581,6 +1771,22 @@ const CopyDebug = () => {
      </svg>
    );
  };
@@ -7047,8 +7153,49 @@ index fc00e021..14fea73e 100644
  const Duplicate = () => {
    const t = useT();
    return (
-@@ -1686,36 +1890,33 @@ export const SetSelectionModal: FC<{
+@@ -1678,44 +1884,88 @@ export const DeletePost = () => {
+   );
+ };
+ 
++// what is inside a set: its Pages and the start of its text
++const setContent = (
++  set: any,
++  pages: Array<{ id: string; name: string; customer?: { id: string } }>
++) => {
++  try {
++    const { posts } = JSON.parse(set.content);
++    const ids = (posts || []).map((p: any) => p.integration?.id);
++    return {
++      pages: pages.filter((p) => ids.includes(p.id)),
++      text: stripHtmlValidation(
++        'normal',
++        posts?.[0]?.value?.[0]?.content || '',
++        true
++      ).trim(),
++    };
++  } catch (err) {
++    return { pages: [], text: '' };
++  }
++};
++
+ export const SetSelectionModal: FC<{
+   sets: any[];
+   onSelect: (set: any) => void;
+   onContinueWithoutSet: () => void;
+ }> = ({ sets, onSelect, onContinueWithoutSet }) => {
    const t = useT();
++  const { data: pages } = useIntegrationList();
++  const { group } = useGroup();
++  // the sets of the group first
++  const list = useMemo(
++    () =>
++      sortBy(
++        sets.map((set) => ({ set, ...setContent(set, pages || []) })),
++        (p) =>
++          !group || p.pages.some((page) => page.customer?.id === group) ? 0 : 1
++      ),
++    [sets, pages, group]
++  );
  
    return (
 -    <div className="flex flex-col gap-4">
@@ -7057,6 +7204,8 @@ index fc00e021..14fea73e 100644
 -      </div>
 -
 -      <div className="flex flex-col gap-2 max-h-60 overflow-y-auto">
+-        {sets.map((set) => (
+-          <div
 +    <div className="flex flex-col gap-[20px]">
 +      <p className="text-[15px] leading-[1.5] text-textItemBlur">
 +        {t(
@@ -7065,8 +7214,7 @@ index fc00e021..14fea73e 100644
 +        )}
 +      </p>
 +      <div className="flex flex-col gap-[8px] max-h-[50dvh] overflow-y-auto scrollbar scrollbar-thumb-newColColor scrollbar-track-transparent">
-         {sets.map((set) => (
--          <div
++        {list.map(({ set, pages: inSet, text }) => (
 +          <button
 +            type="button"
              key={set.id}
@@ -7075,15 +7223,31 @@ index fc00e021..14fea73e 100644
 +            className="min-h-[48px] px-[14px] py-[10px] text-start rounded-[10px] border border-newTableBorder hover:bg-boxHover transition-colors"
            >
 -            <div className="font-medium">{set.name}</div>
-+            <span className="block text-[15px] font-[600]">{set.name}</span>
-             {set.description && (
+-            {set.description && (
 -              <div className="text-sm text-gray-400 mt-1">
-+              <span className="block mt-[2px] text-[14px] text-textItemBlur">
-                 {set.description}
+-                {set.description}
 -              </div>
++            <span className="block text-[15px] font-[600]">{set.name}</span>
++            {!!inSet.length && (
++              <span className="block mt-[2px] text-[14px] text-textItemBlur truncate">
++                {inSet.length > 3
++                  ? t('set_pages_more', '{{pages}} and {{total}} more', {
++                      pages: inSet
++                        .slice(0, 2)
++                        .map((p) => p.name)
++                        .join(', '),
++                      total: inSet.length - 2,
++                      interpolation: { escapeValue: false },
++                    })
++                  : inSet.map((p) => p.name).join(', ')}
 +              </span>
              )}
 -          </div>
++            {!!text && (
++              <span className="block mt-[2px] text-[14px] text-textItemBlur truncate">
++                {text}
++              </span>
++            )}
 +          </button>
          ))}
        </div>
@@ -14109,86 +14273,203 @@ index 94c10f14..65dce802 100644
        });
      }
 diff --git a/apps/frontend/src/components/layout/settings.component.tsx b/apps/frontend/src/components/layout/settings.component.tsx
-index 2457faed..167cfe58 100644
+index 2457faed..73db9e77 100644
 --- a/apps/frontend/src/components/layout/settings.component.tsx
 +++ b/apps/frontend/src/components/layout/settings.component.tsx
-@@ -1,5 +1,6 @@
+@@ -1,14 +1,8 @@
  'use client';
  
 +import { extrasEnabled } from '@gitroom/nestjs-libraries/database/prisma/subscriptions/pricing';
  import { useModals } from '@gitroom/frontend/components/layout/new-modal';
- import React, {
-   FC,
-@@ -29,7 +30,6 @@ import { Sets } from '@gitroom/frontend/components/sets/sets';
+-import React, {
+-  FC,
+-  Ref,
+-  useCallback,
+-  useEffect,
+-  useMemo,
+-  useState,
+-} from 'react';
++import React, { FC, Ref, useCallback, useEffect, useMemo } from 'react';
+ import { FormProvider, useForm } from 'react-hook-form';
+ import { showMediaBox } from '@gitroom/frontend/components/media/media.component';
+ import { useFetch } from '@gitroom/helpers/utils/custom.fetch';
+@@ -20,7 +14,7 @@ import clsx from 'clsx';
+ import { TeamsComponent } from '@gitroom/frontend/components/settings/teams.component';
+ import { useUser } from '@gitroom/frontend/components/layout/user.context';
+ import { LogoutComponent } from '@gitroom/frontend/components/layout/logout.component';
+-import { useSearchParams } from 'next/navigation';
++import { useRouter, useSearchParams } from 'next/navigation';
+ import { useVariables } from '@gitroom/react/helpers/variable.context';
+ import { PublicComponent } from '@gitroom/frontend/components/public-api/public.component';
+ import Link from 'next/link';
+@@ -29,15 +23,15 @@ import { Sets } from '@gitroom/frontend/components/sets/sets';
  import { SignaturesComponent } from '@gitroom/frontend/components/settings/signatures.component';
  import { Autopost } from '@gitroom/frontend/components/autopost/autopost';
  import { useT } from '@gitroom/react/translation/get.transation.service.client';
 -import { SVGLine } from '@gitroom/frontend/components/launches/launches.component';
- import { GlobalSettings } from '@gitroom/frontend/components/settings/global.settings';
+-import { GlobalSettings } from '@gitroom/frontend/components/settings/global.settings';
++import { GlobalSettings, LinkSettings } from '@gitroom/frontend/components/settings/global.settings';
  import { AppsComponent } from '@gitroom/frontend/components/settings/apps.component';
  import { ThirdPartyComponent } from '@gitroom/frontend/components/third-parties/third-party.component';
-@@ -89,6 +89,7 @@ export const SettingsPopup: FC<{
-     arr.push({ tab: 'global_settings', label: t('global_settings', 'Global Settings') });
-     // Populate tabs based on user permissions
-     if (
-+      extrasEnabled &&
-       user?.tier?.public_api &&
-       isGeneral &&
-       showLogout &&
-@@ -99,7 +100,7 @@ export const SettingsPopup: FC<{
-     if (user?.tier?.team_members && isGeneral && user?.role !== 'USER') {
-       arr.push({ tab: 'teams', label: t('teams', 'Teams') });
-     }
+ import { Plugs } from '@gitroom/frontend/components/plugs/plugs';
+ export const SettingsPopup: FC<{
+   getRef?: Ref<any>;
+ }> = (props) => {
+-  const { isGeneral } = useVariables();
++  const { isGeneral, billingEnabled } = useVariables();
++  const router = useRouter();
+   const { getRef } = props;
+   const fetch = useFetch();
+   const toast = useToaster();
+@@ -84,46 +78,95 @@ export const SettingsPopup: FC<{
+   }, []);
+ 
+   const t = useT();
+-  const list = useMemo(() => {
+-    const arr = [];
+-    arr.push({ tab: 'global_settings', label: t('global_settings', 'Global Settings') });
+-    // Populate tabs based on user permissions
+-    if (
+-      user?.tier?.public_api &&
+-      isGeneral &&
+-      showLogout &&
+-      user?.role !== 'USER'
+-    ) {
+-      arr.push({ tab: 'agents', label: t('agents_dev', 'Agents / Dev') });
+-    }
+-    if (user?.tier?.team_members && isGeneral && user?.role !== 'USER') {
+-      arr.push({ tab: 'teams', label: t('teams', 'Teams') });
+-    }
 -    if (user?.tier?.webhooks) {
-+    if (extrasEnabled && user?.tier?.webhooks) {
-       arr.push({ tab: 'webhooks', label: t('webhooks_1', 'Webhooks') });
-     }
-     if (user?.tier?.autoPost) {
-@@ -111,9 +112,11 @@ export const SettingsPopup: FC<{
-     if (user?.tier.current !== 'FREE') {
-       arr.push({ tab: 'signatures', label: t('signatures', 'Signatures') });
-     }
+-      arr.push({ tab: 'webhooks', label: t('webhooks_1', 'Webhooks') });
+-    }
+-    if (user?.tier?.autoPost) {
+-      arr.push({ tab: 'autopost', label: t('auto_post', 'Auto Post') });
+-    }
+-    if (user?.tier.current !== 'FREE') {
+-      arr.push({ tab: 'sets', label: t('sets', 'Sets') });
+-    }
+-    if (user?.tier.current !== 'FREE') {
+-      arr.push({ tab: 'signatures', label: t('signatures', 'Signatures') });
+-    }
 -    arr.push({ tab: 'integrations', label: t('integrations', 'Integrations') });
 -    arr.push({ tab: 'plugs', label: t('plugs', 'Plugs') });
 -    arr.push({ tab: 'apps', label: t('apps', 'Apps') });
-+    if (extrasEnabled) {
-+      arr.push({ tab: 'integrations', label: t('integrations', 'Integrations') });
-+      arr.push({ tab: 'plugs', label: t('plugs', 'Plugs') });
-+      arr.push({ tab: 'apps', label: t('apps', 'Apps') });
-+    }
++  const paid = user?.tier?.current !== 'FREE';
++  const manages = user?.role !== 'USER';
++  const showBilling =
++    billingEnabled && !user?.isLifetime && manages && isGeneral;
  
-     return arr;
-   }, [user, isGeneral, showLogout, t]);
-@@ -131,32 +134,34 @@ export const SettingsPopup: FC<{
+-    return arr;
+-  }, [user, isGeneral, showLogout, t]);
++  // three parts: the person, how posts are made, the company
++  const sections = useMemo(() => {
++    const all: Array<{
++      title: string;
++      items: Array<{ tab: string; label: string; show: boolean }>;
++    }> = [
++      {
++        title: t('settings_you', 'You'),
++        items: [
++          {
++            tab: 'global_settings',
++            label: t('settings_account', 'Account'),
++            show: true,
++          },
++        ],
++      },
++      {
++        title: t('settings_posting', 'Posting'),
++        items: [
++          { tab: 'sets', label: t('sets', 'Sets'), show: paid },
++          {
++            tab: 'signatures',
++            label: t('signatures', 'Signatures'),
++            show: paid,
++          },
++          { tab: 'links', label: t('settings_links', 'Links'), show: true },
++          {
++            tab: 'autopost',
++            label: t('auto_post', 'Auto Post'),
++            show: !!user?.tier?.autoPost,
++          },
++          { tab: 'plugs', label: t('plugs', 'Plugs'), show: extrasEnabled },
++        ],
++      },
++      {
++        title: t('settings_workspace', 'Workspace'),
++        items: [
++          {
++            tab: 'teams',
++            label: t('teams', 'Teams'),
++            show: !!user?.tier?.team_members && isGeneral && manages,
++          },
++          {
++            tab: 'plan',
++            label: t('settings_plan', 'Plan'),
++            show: showBilling,
++          },
++          {
++            tab: 'webhooks',
++            label: t('webhooks_1', 'Webhooks'),
++            show: extrasEnabled && !!user?.tier?.webhooks,
++          },
++          {
++            tab: 'integrations',
++            label: t('integrations', 'Integrations'),
++            show: extrasEnabled,
++          },
++          { tab: 'apps', label: t('apps', 'Apps'), show: extrasEnabled },
++          {
++            tab: 'agents',
++            label: t('agents_dev', 'Agents / Dev'),
++            show:
++              extrasEnabled &&
++              !!user?.tier?.public_api &&
++              isGeneral &&
++              showLogout &&
++              manages,
++          },
++        ],
++      },
++    ];
++    return all
++      .map((p) => ({ ...p, items: p.items.filter((item) => item.show) }))
++      .filter((p) => p.items.length);
++  }, [user, isGeneral, showLogout, showBilling, paid, manages, t]);
+ 
+-  const [tab, setTab] = useState(() => {
+-    const requested = url.get('tab');
+-    return list.some((p) => p.tab === requested)
+-      ? requested!
+-      : 'global_settings';
+-  });
++  // the open part is in the address, so the back button works
++  const requested = url.get('tab');
++  const opened = sections
++    .flatMap((p) => p.items)
++    .find((p) => p.tab === requested);
++  const tab = opened?.tab || 'global_settings';
++  const open = (id: string) => () =>
++    router.push(id === 'plan' ? '/billing' : `/settings?tab=${id}`);
+ 
+   useEffect(() => {
+     loadProfile();
+@@ -131,38 +174,91 @@ export const SettingsPopup: FC<{
  
    return (
      <>
 -      <div className="bg-newBgColorInner p-[20px] mobile:p-[12px] flex flex-col transition-all w-[260px] mobile:w-full">
 -        <div className="flex flex-1 flex-col gap-[15px] mobile:flex-row mobile:gap-[8px] mobile:overflow-x-auto mobile:pb-[6px] scrollbar scrollbar-thumb-fifth scrollbar-track-newBgColor">
-+      <div className="bg-newBgColorInner p-[16px] mobile:px-[16px] mobile:py-[10px] flex flex-col w-[248px] mobile:w-full">
-+        <div className="flex flex-1 flex-col gap-[2px] mobile:flex-row mobile:gap-[6px] mobile:overflow-x-auto scrollbar scrollbar-thumb-newColColor scrollbar-track-newBgColorInner mobile:scrollbar-none mobile:-mx-[16px] mobile:px-[16px]">
-           {list.map(({ tab: tabKey, label }) => (
+-          {list.map(({ tab: tabKey, label }) => (
 -            <div
-+            <button
-+              type="button"
-+              // phones: the tabs scroll sideways, keep the open one in sight
-+              ref={(el) => {
-+                if (el && tabKey === tab) {
-+                  el.scrollIntoView({ block: 'nearest', inline: 'nearest' });
-+                }
-+              }}
-+              aria-pressed={tabKey === tab}
-               key={tabKey}
-               className={clsx(
+-              key={tabKey}
+-              className={clsx(
 -                'cursor-pointer flex items-center gap-[12px] group/profile hover:bg-boxHover rounded-e-[8px] mobile:shrink-0 mobile:whitespace-nowrap mobile:rounded-[8px] mobile:px-[12px] mobile:py-[8px]',
 -                tabKey === tab && 'bg-boxHover'
-+                'shrink-0 text-start whitespace-nowrap flex items-center h-[42px] px-[12px] rounded-[10px] text-[14px] transition-colors',
-+                tabKey === tab
-+                  ? 'bg-boxFocused text-textItemFocused font-[600]'
-+                  : 'font-[500] text-textItemBlur hover:text-newTextColor hover:bg-boxHover'
-               )}
-               onClick={() => setTab(tabKey)}
-             >
+-              )}
+-              onClick={() => setTab(tabKey)}
+-            >
 -              <div
 -                className={clsx(
 -                  'h-full w-[4px] rounded-s-[3px] opacity-0 group-hover/profile:opacity-100 transition-opacity mobile:hidden',
@@ -14197,31 +14478,115 @@ index 2457faed..167cfe58 100644
 -              >
 -                <SVGLine />
 -              </div>
-               {label}
+-              {label}
 -            </div>
-+            </button>
-           ))}
-         </div>
-         <div>
-           {showLogout && (
+-          ))}
+-        </div>
+-        <div>
+-          {showLogout && (
 -            <div className="mt-4 mobile:mt-[8px]">
-+            <div className="mt-4 px-[12px] text-[14px] mobile:hidden">
-               <LogoutComponent />
+-              <LogoutComponent />
++      {/* phones: first the list, then the part that was tapped */}
++      <nav
++        aria-label={t('settings', 'Settings')}
++        className={clsx(
++          'bg-newBgColorInner p-[16px] flex flex-col gap-[20px] w-[248px] mobile:w-full mobile:flex-1',
++          opened && 'mobile:hidden'
++        )}
++      >
++        {sections.map((section) => (
++          <div key={section.title}>
++            <h2 className="px-[12px] mobile:px-0 pb-[6px] text-[13px] font-[600] text-textItemBlur">
++              {section.title}
++            </h2>
++            <div className="flex flex-col gap-[2px] mobile:gap-0 mobile:rounded-[14px] mobile:border mobile:border-newTableBorder mobile:divide-y mobile:divide-newTableBorder mobile:overflow-hidden">
++              {section.items.map(({ tab: id, label }) => (
++                <button
++                  type="button"
++                  key={id}
++                  aria-current={id === tab ? 'page' : undefined}
++                  onClick={open(id)}
++                  className={clsx(
++                    'flex items-center justify-between text-start h-[42px] mobile:h-[52px] px-[12px] mobile:px-[16px] rounded-[10px] mobile:rounded-none text-[14px] mobile:text-[15px] transition-colors hover:bg-boxHover',
++                    'mobile:!bg-transparent mobile:!text-newTextColor mobile:!font-[600]',
++                    id === tab
++                      ? 'bg-boxFocused text-textItemFocused font-[600]'
++                      : 'font-[500] text-textItemBlur hover:text-newTextColor'
++                  )}
++                >
++                  {label}
++                  <svg
++                    width="8"
++                    height="14"
++                    viewBox="0 0 7 13"
++                    fill="none"
++                    aria-hidden="true"
++                    className="hidden mobile:block rtl:rotate-180 text-textItemBlur"
++                  >
++                    <path
++                      d="M1 1.5L6 6.5L1 11.5"
++                      stroke="currentColor"
++                      strokeWidth="1.5"
++                      strokeLinecap="round"
++                      strokeLinejoin="round"
++                    />
++                  </svg>
++                </button>
++              ))}
              </div>
-           )}
-@@ -248,6 +253,12 @@ export const SettingsPopup: FC<{
-               )}
-             </div>
-           </form>
-+          {/* phones: signing out sits after the settings, not between them */}
-+          {showLogout && (
-+            <div className="hidden mobile:block py-[16px] text-center text-[14px] font-[600]">
-+              <LogoutComponent />
-+            </div>
-+          )}
-         </FormProvider>
-       </div>
-     </>
+-          )}
+-        </div>
+-      </div>
+-      <div className="bg-newBgColorInner flex-1 min-w-0 flex-col flex p-[20px] mobile:p-[12px] gap-[12px]">
++          </div>
++        ))}
++        {showLogout && (
++          <div className="mt-auto mobile:mt-0 px-[12px] mobile:py-[8px] text-[14px] mobile:text-center mobile:font-[600]">
++            <LogoutComponent />
++          </div>
++        )}
++      </nav>
++      <div
++        className={clsx(
++          'bg-newBgColorInner flex-1 min-w-0 flex-col flex p-[20px] mobile:px-[16px] mobile:py-[12px] gap-[12px]',
++          !opened && 'mobile:hidden'
++        )}
++      >
++        <button
++          type="button"
++          onClick={() => router.push('/settings')}
++          className="hidden mobile:flex self-start items-center gap-[8px] h-[44px] -ms-[10px] px-[10px] rounded-[8px] text-[14px] font-[600] text-textItemBlur"
++        >
++          <svg
++            width="7"
++            height="13"
++            viewBox="0 0 7 13"
++            fill="none"
++            aria-hidden="true"
++            className="rtl:rotate-180"
++          >
++            <path
++              d="M6 11.5L1 6.5L6 1.5"
++              stroke="currentColor"
++              strokeWidth="1.5"
++              strokeLinecap="round"
++              strokeLinejoin="round"
++            />
++          </svg>
++          {t('settings', 'Settings')}
++        </button>
+         <FormProvider {...form}>
+           <form onSubmit={form.handleSubmit(submit)}>
+             {!!getRef && (
+@@ -188,6 +284,8 @@ export const SettingsPopup: FC<{
+                   </div>
+                 )}
+ 
++              {tab === 'links' && <LinkSettings />}
++
+               {tab === 'webhooks' && !!user?.tier?.webhooks && (
+                 <div>
+                   <Webhooks />
 diff --git a/apps/frontend/src/components/layout/top.menu.tsx b/apps/frontend/src/components/layout/top.menu.tsx
 index 9a4f00b2..00988ff2 100644
 --- a/apps/frontend/src/components/layout/top.menu.tsx
@@ -15219,10 +15584,88 @@ index 5b59a9d2..06c8f933 100644
          <ChevronLeftIcon strokeWidth={1.5} className="rtl:rotate-180" />
        </div>
 diff --git a/apps/frontend/src/components/new-launch/picks.socials.component.tsx b/apps/frontend/src/components/new-launch/picks.socials.component.tsx
-index a4bfac7a..e155a53f 100644
+index a4bfac7a..f8d668d1 100644
 --- a/apps/frontend/src/components/new-launch/picks.socials.component.tsx
 +++ b/apps/frontend/src/components/new-launch/picks.socials.component.tsx
-@@ -134,70 +134,56 @@ export const PicksSocialsComponent: FC<{
+@@ -1,6 +1,7 @@
+ 'use client';
+ 
+-import { FC } from 'react';
++import { FC, useState } from 'react';
++import { useT } from '@gitroom/react/translation/get.transation.service.client';
+ import clsx from 'clsx';
+ import { useLaunchStore } from '@gitroom/frontend/components/new-launch/store';
+ import { useShallow } from 'zustand/react/shallow';
+@@ -78,6 +79,7 @@ export const PicksSocialsComponent: FC<{
+   toolTip?: boolean;
+   list?: boolean;
+ }> = ({ toolTip, list }) => {
++  const t = useT();
+   const exising = useExistingData();
+ 
+   const {
+@@ -104,6 +106,50 @@ export const PicksSocialsComponent: FC<{
+     return !f.inBetweenSteps && !f.disabled && !f.refreshNeeded;
+   });
+ 
++  const [search, setSearch] = useState('');
++  const words = search.trim().toLowerCase();
++  const shownIntegrations = words
++    ? availableIntegrations.filter((p) => p.name.toLowerCase().includes(words))
++    : availableIntegrations;
++  const isSelected = (id: string) =>
++    selectedIntegrations.some((p) => p.integration.id === id);
++  const allSelected = shownIntegrations.every((p) => isSelected(p.id));
++  // one at a time, so the Pages that stay keep their text and options
++  const selectAll = () => {
++    for (const integration of shownIntegrations) {
++      if (isSelected(integration.id) === allSelected) {
++        addOrRemoveSelectedIntegration(integration, {});
++      }
++    }
++  };
++  const tools = !exising.integration && availableIntegrations.length > 1 && (
++    <div className="flex items-center gap-[12px]">
++      {availableIntegrations.length > 12 && (
++        <input
++          type="search"
++          value={search}
++          onChange={(e) => setSearch(e.target.value)}
++          placeholder={t('pages_search', 'Find a Page')}
++          aria-label={t('pages_search', 'Find a Page')}
++          className="flex-1 min-w-0 max-w-[260px] mobile:max-w-none h-[36px] mobile:h-[44px] px-[12px] rounded-[10px] border border-newTableBorder bg-newBgColorInner text-[14px] mobile:text-[16px] outline-none focus:border-btnPrimary"
++        />
++      )}
++      {!!shownIntegrations.length && (
++        <button
++          type="button"
++          onClick={selectAll}
++          className="h-[36px] mobile:h-[44px] -ms-[10px] px-[10px] rounded-[8px] text-[13px] font-[600] text-textItemFocused hover:bg-btnSimple whitespace-nowrap"
++        >
++          {allSelected
++            ? t('pages_choose_none', 'Choose none')
++            : t('pages_choose_all', 'Choose all {{total}}', {
++                total: shownIntegrations.length,
++              })}
++        </button>
++      )}
++    </div>
++  );
++
+   const toggleIntegration = (integration: Integrations) => () => {
+     if (exising.integration) {
+       return;
+@@ -119,7 +165,8 @@ export const PicksSocialsComponent: FC<{
+           locked && 'pointer-events-none'
+         )}
+       >
+-        {availableIntegrations.map((integration) => (
++        {tools}
++        {shownIntegrations.map((integration) => (
+           <IntegrationListRow
+             key={integration.id}
+             integration={integration}
+@@ -134,70 +181,64 @@ export const PicksSocialsComponent: FC<{
      );
    }
  
@@ -15252,7 +15695,46 @@ index a4bfac7a..e155a53f 100644
 -              >
 -                <div
 -                  onClick={toggleIntegration(integration)}
--                  className={clsx(
++    <div
++      className={clsx(
++        'flex-1 min-w-0 flex flex-col gap-[4px]',
++        locked && 'pointer-events-none'
++      )}
++    >
++      <div
++        className={clsx(
++          'flex flex-wrap gap-[8px]',
++          // many Pages: the list scrolls instead of pushing the text away
++          'max-h-[156px] overflow-y-auto scrollbar scrollbar-thumb-newColColor scrollbar-track-newBgColorInner',
++          locked && 'pointer-events-none'
++        )}
++      >
++        {shownIntegrations.map((integration) => {
++          const selected = selectedIntegrations.some(
++            (p) => p.integration.id === integration.id
++          );
++          return (
++            <button
++              type="button"
++              key={integration.id}
++              aria-pressed={selected}
++              onClick={toggleIntegration(integration)}
++              {...(toolTip && {
++                'data-tooltip-id': 'tooltip',
++                'data-tooltip-content': integration.name,
++              })}
++              className={clsx(
++                'flex items-center gap-[12px] h-[46px] ps-[6px] pe-[14px] max-w-[240px] rounded-[12px] border text-[14px] font-[600] transition-colors',
++                selected
++                  ? 'border-btnPrimary bg-boxFocused text-textItemFocused'
++                  : 'border-newTableBorder text-textItemBlur hover:text-newTextColor hover:bg-boxHover'
++              )}
++            >
++              <span className="relative shrink-0">
++                <ImageWithFallback
++                  fallbackSrc="/no-picture.jpg"
++                  src={integration.picture || '/no-picture.jpg'}
+                   className={clsx(
 -                    'cursor-pointer border-[2px] relative rounded-full flex justify-center items-center bg-fifth filter transition-all duration-500',
 -                    selectedIntegrations.findIndex(
 -                      (p) => p.integration.id === integration.id
@@ -15261,7 +15743,9 @@ index a4bfac7a..e155a53f 100644
 -                      : 'border-[#3b74ff]',
 -                    !isBrandMark(integration.identifier) &&
 -                      dimChannel(integration)
--                  )}
++                    'rounded-[8px] w-[32px] h-[32px] object-cover',
++                    locked && 'opacity-50'
+                   )}
 -                >
 -                  <ImageWithFallback
 -                    fallbackSrc="/no-picture.jpg"
@@ -15289,56 +15773,20 @@ index a4bfac7a..e155a53f 100644
 -            ))}
 -          </div>
 -        </div>
--      </div>
-+    <div
-+      className={clsx(
-+        'flex flex-1 flex-wrap gap-[8px]',
-+        // many Pages: the list scrolls instead of pushing the text away
-+        'max-h-[156px] overflow-y-auto scrollbar scrollbar-thumb-newColColor scrollbar-track-newBgColorInner',
-+        locked && 'pointer-events-none'
-+      )}
-+    >
-+      {availableIntegrations.map((integration) => {
-+        const selected = selectedIntegrations.some(
-+          (p) => p.integration.id === integration.id
-+        );
-+        return (
-+          <button
-+            type="button"
-+            key={integration.id}
-+            aria-pressed={selected}
-+            onClick={toggleIntegration(integration)}
-+            {...(toolTip && {
-+              'data-tooltip-id': 'tooltip',
-+              'data-tooltip-content': integration.name,
-+            })}
-+            className={clsx(
-+              'flex items-center gap-[12px] h-[46px] ps-[6px] pe-[14px] max-w-[240px] rounded-[12px] border text-[14px] font-[600] transition-colors',
-+              selected
-+                ? 'border-btnPrimary bg-boxFocused text-textItemFocused'
-+                : 'border-newTableBorder text-textItemBlur hover:text-newTextColor hover:bg-boxHover'
-+            )}
-+          >
-+            <span className="relative shrink-0">
-+              <ImageWithFallback
-+                fallbackSrc="/no-picture.jpg"
-+                src={integration.picture || '/no-picture.jpg'}
-+                className={clsx(
-+                  'rounded-[8px] w-[32px] h-[32px] object-cover',
-+                  locked && 'opacity-50'
-+                )}
-+                alt=""
-+                width={32}
-+                height={32}
-+              />
-+              <PlatformBadge integration={integration} inactive={locked} />
-+            </span>
-+            <span className={clsx('truncate', locked && 'opacity-50')}>
-+              {integration.name}
-+            </span>
-+          </button>
-+        );
-+      })}
++                  alt=""
++                  width={32}
++                  height={32}
++                />
++                <PlatformBadge integration={integration} inactive={locked} />
++              </span>
++              <span className={clsx('truncate', locked && 'opacity-50')}>
++                {integration.name}
++              </span>
++            </button>
++          );
++        })}
+       </div>
++      {tools}
      </div>
    );
  };
@@ -15626,6 +16074,400 @@ index cf532480..c9940239 100644
                {t('back_to_postiz', 'Back to SocialFLy')}
              </Button>
            )}
+diff --git a/apps/frontend/src/components/new-launch/providers/facebook/facebook.provider.tsx b/apps/frontend/src/components/new-launch/providers/facebook/facebook.provider.tsx
+index 9f5f64b6..242c13e6 100644
+--- a/apps/frontend/src/components/new-launch/providers/facebook/facebook.provider.tsx
++++ b/apps/frontend/src/components/new-launch/providers/facebook/facebook.provider.tsx
+@@ -6,141 +6,219 @@ import {
+ } from '@gitroom/frontend/components/new-launch/providers/high.order.provider';
+ import {
+   FacebookDto,
++  FACEBOOK_PRESET_MAX_CHARS,
+   FACEBOOK_PRESETS,
+ } from '@gitroom/nestjs-libraries/dtos/posts/providers-settings/facebook.dto';
+ import { getPresetBackground } from '@gitroom/frontend/components/new-launch/providers/facebook/facebook.background';
+ import { Input } from '@gitroom/react/form/input';
+-import { Select } from '@gitroom/react/form/select';
+ import { Checkbox } from '@gitroom/react/form/checkbox';
+ import { useSettings } from '@gitroom/frontend/components/launches/helpers/use.values';
+ import { useIntegration } from '@gitroom/frontend/components/launches/helpers/use.integration';
+ import { FacebookPreview } from '@gitroom/frontend/components/new-launch/providers/facebook/facebook.preview';
+ import { useT } from '@gitroom/react/translation/get.transation.service.client';
+-import { useEffect } from 'react';
++import { FC, useEffect, useState } from 'react';
++import clsx from 'clsx';
+ import {
+   AutoLinkPreviewNote,
+   useAutoLinkPreviewUrl,
+ } from '@gitroom/frontend/components/new-launch/providers/link.preview.card';
+ 
+-const postType = [
+-  {
+-    value: 'post',
+-    label: 'Post',
+-  },
+-  {
+-    value: 'story',
+-    label: 'Story',
+-  },
+-];
++const isVideo = (path?: string) =>
++  /\.(mp4|mov|m4v|webm)(\?|$)/i.test(path || '');
+ 
++// plain colors first: the drawings can only be shown roughly
++const plain = FACEBOOK_PRESETS.filter((p) => /^(solid|gradient)/i.test(p.name));
++const drawings = FACEBOOK_PRESETS.filter((p) => !plain.includes(p));
++
++const Backgrounds: FC<{ value: string; onChange: (id: string) => void }> = ({
++  value,
++  onChange,
++}) => {
++  const t = useT();
++  const [all, setAll] = useState(drawings.some((p) => p.id === value));
++  const swatch =
++    'w-[36px] h-[36px] mobile:w-[44px] mobile:h-[44px] rounded-[10px] border-2 transition-[border-color]';
++  return (
++    <div>
++      <div className="pb-[8px] text-[14px] font-[600]">
++        {t('facebook_background', 'Background')}
++      </div>
++      <div
++        role="radiogroup"
++        aria-label={t('facebook_background', 'Background')}
++        className="flex flex-wrap gap-[8px]"
++      >
++        <button
++          type="button"
++          role="radio"
++          aria-checked={!value}
++          onClick={() => onChange('')}
++          className={clsx(
++            'h-[36px] mobile:h-[44px] px-[12px] rounded-[10px] border-2 bg-btnSimple text-btnText text-[13px] font-[600]',
++            value ? 'border-transparent' : 'border-btnPrimary'
++          )}
++        >
++          {t('facebook_background_no', 'None')}
++        </button>
++        {(all ? [...plain, ...drawings] : plain).map((item) => (
++          <button
++            type="button"
++            role="radio"
++            key={item.id}
++            title={item.name}
++            aria-label={item.name}
++            aria-checked={value === item.id}
++            onClick={() => onChange(item.id)}
++            className={clsx(
++              swatch,
++              value === item.id ? 'border-newTextColor' : 'border-transparent'
++            )}
++            style={{ background: getPresetBackground(item.id)?.background }}
++          />
++        ))}
++        {!all && (
++          <button
++            type="button"
++            onClick={() => setAll(true)}
++            className="h-[36px] mobile:h-[44px] px-[12px] rounded-[10px] text-[13px] font-[600] text-textItemFocused hover:underline"
++          >
++            {t('facebook_background_more', '{{total}} with drawings', {
++              total: drawings.length,
++            })}
++          </button>
++        )}
++      </div>
++      <div className="pt-[8px] text-[13px] font-[400] text-textItemBlur">
++        {t(
++          'facebook_background_hint',
++          'Colors are close, not exact. If Facebook refuses one, the post goes out as plain text.'
++        )}
++      </div>
++    </div>
++  );
++};
++
++// Only what can apply to this post: the pictures, the text and the type decide
+ export const FacebookSettings = () => {
+   const t = useT();
+   const { register, watch, setValue } = useSettings();
+   const { value } = useIntegration();
+-  const postCurrentType = watch('post_type');
+-  const preset = watch('text_format_preset_id');
+-  const autoLink = useAutoLinkPreviewUrl(postCurrentType !== 'story');
++  const type = watch('post_type') || 'post';
++  const preset = watch('text_format_preset_id') || '';
++  const url = watch('url');
++  const story = type === 'story';
++  const autoLink = useAutoLinkPreviewUrl(!story);
++
++  const media = (value || []).flatMap((p) => p.image || []);
++  const hasMedia = !!media.length;
++  const text = (value?.[0]?.content || '')
++    .replace(/<[^>]*>/g, '')
++    .replace(/&[a-z#0-9]+;/gi, ' ')
++    .trim();
++  const presetAvailable = !story && !hasMedia;
++  const tooLong = text.length > FACEBOOK_PRESET_MAX_CHARS;
+ 
+-  // Facebook background presets only render on text-only Page posts (no media).
+-  const hasMedia = !!value?.some((p) => !!p.image?.length);
+-  const presetAvailable = postCurrentType !== 'story' && !hasMedia;
+-  const selectedBg = getPresetBackground(preset);
++  useEffect(() => {
++    register('post_type', { value: 'post' });
++    register('text_format_preset_id');
++  }, [register]);
+ 
+-  // Clear any selected background when it can no longer apply (story / media),
+-  // so a stray combination never reaches the provider.
++  // a background never reaches a story or a post with pictures
+   useEffect(() => {
+     if (!presetAvailable && preset) {
+       setValue('text_format_preset_id', '');
+     }
+   }, [presetAvailable, preset, setValue]);
+ 
++  const choose = (name: string, chosen: string) =>
++    setValue(name, chosen, { shouldDirty: true, shouldValidate: true });
++
+   return (
+-    <>
+-      <div className="pt-[20px]">
+-        <Select
+-          label="Post Type"
+-          {...register('post_type', {
+-            value: 'post',
+-          })}
++    <div className="flex flex-col gap-[20px] pt-[20px] pb-[8px]">
++      <div>
++        <div
++          role="radiogroup"
++          aria-label={t('facebook_type', 'Publish as')}
++          className="inline-flex mobile:flex p-[3px] gap-[2px] rounded-[11px] bg-btnSimple text-[14px] font-[600]"
+         >
+-          <option value="">
+-            {t('select_post_type', 'Select Post Type...')}
+-          </option>
+-          {postType.map((item) => (
+-            <option key={item.value} value={item.value}>
+-              {item.label}
+-            </option>
++          {[
++            ['post', t('facebook_type_post', 'Post')],
++            ['story', t('facebook_type_story', 'Story')],
++          ].map(([id, label]) => (
++            <button
++              type="button"
++              role="radio"
++              key={id}
++              aria-checked={type === id}
++              onClick={() => choose('post_type', id)}
++              className={clsx(
++                'h-[36px] mobile:h-[44px] mobile:flex-1 px-[20px] rounded-[8px] transition-colors',
++                type === id
++                  ? 'text-textItemFocused bg-newBgColorInner shadow-sm'
++                  : 'text-textItemBlur hover:text-newTextColor'
++              )}
++            >
++              {label}
++            </button>
+           ))}
+-        </Select>
++        </div>
++        {story && !hasMedia && (
++          <div className="pt-[8px] text-[13px] font-[400] text-textItemBlur">
++            {t(
++              'facebook_story_media',
++              'A story is one photo or video. Add it under the text.'
++            )}
++          </div>
++        )}
+       </div>
+ 
+-      {postCurrentType !== 'story' && (
+-        <>
++      {!story && !hasMedia && (
++        <div>
+           <Input
+-            label={t(
+-              'link_preview_url',
+-              'Link preview URL (only for posts without media)'
+-            )}
++            label={t('facebook_link', 'Link shown as a card')}
++            placeholder="https://"
+             {...register('url')}
+           />
+           {autoLink && <AutoLinkPreviewNote />}
+-          <Input
+-            label={'Video Title (only for video Post)'}
+-            {...register('title')}
+-          />
+-        </>
++        </div>
+       )}
+ 
+-      <div className="mb-[18px]">
+-        <Checkbox
+-          label={t('label_made_with_ai', 'Made with AI')}
+-          {...register('made_with_ai')}
++      {!story && media.some((p) => isVideo(p?.path)) && (
++        <Input
++          label={t('facebook_video_title', 'Title of the video')}
++          {...register('title')}
+         />
+-      </div>
+-
+-      {presetAvailable && (
+-        <>
+-          <Select
+-            label="Background (applies to text-only posts shorter than 130 characters, without a link preview URL)"
+-            hideErrors
+-            {...register('text_format_preset_id')}
+-            style={
+-              selectedBg
+-                ? { background: selectedBg.background, color: selectedBg.text }
+-                : undefined
+-            }
+-          >
+-            <option value="" style={{ background: '#ffffff', color: '#1c1e21' }}>
+-              {t('facebook_background_none', 'None (plain text)')}
+-            </option>
+-            {FACEBOOK_PRESETS.map((item) => {
+-              const bg = getPresetBackground(item.id);
+-              return (
+-                <option
+-                  key={item.id}
+-                  value={item.id}
+-                  style={
+-                    bg ? { background: bg.background, color: bg.text } : undefined
+-                  }
+-                >
+-                  {item.name}
+-                </option>
+-              );
+-            })}
+-          </Select>
+-          <div className="text-[12px] opacity-70 mt-[8px]">
+-            {t(
+-              'facebook_background_note',
+-              'Unofficial list: the colors shown are approximate, an unsupported background is dropped (published as plain text)'
+-            )}
+-          </div>
+-        </>
+       )}
+-    </>
++
++      {presetAvailable &&
++        !url &&
++        (tooLong ? (
++          !!preset && (
++            <div className="text-[13px] font-[400] text-textItemBlur">
++              {t(
++                'facebook_background_long',
++                'The background is left out: it needs a text of at most {{max}} characters, this one has {{total}}.',
++                { max: FACEBOOK_PRESET_MAX_CHARS, total: text.length }
++              )}
++            </div>
++          )
++        ) : (
++          <Backgrounds
++            value={preset}
++            onChange={(id) => choose('text_format_preset_id', id)}
++          />
++        ))}
++
++      <Checkbox
++        label={t('label_made_with_ai', 'Made with AI')}
++        {...register('made_with_ai')}
++      />
++    </div>
+   );
+ };
+ 
+ export default withProvider<FacebookDto>({
++  sharedSettings: true,
+   postComment: PostComment.COMMENT,
+   minimumCharacters: [],
+   SettingsComponent: FacebookSettings,
+diff --git a/apps/frontend/src/components/new-launch/providers/high.order.provider.tsx b/apps/frontend/src/components/new-launch/providers/high.order.provider.tsx
+index 6ae3efaa..2ec6c646 100644
+--- a/apps/frontend/src/components/new-launch/providers/high.order.provider.tsx
++++ b/apps/frontend/src/components/new-launch/providers/high.order.provider.tsx
+@@ -25,6 +25,7 @@ import { createPortal } from 'react-dom';
+ import clsx from 'clsx';
+ import SafeImage from '@gitroom/react/helpers/safe.image';
+ import { PlatformIcon } from '@gitroom/frontend/components/ui/platform.icon.component';
++import { useSharedSettings } from '@gitroom/frontend/components/new-launch/providers/shared.settings';
+ import { useMediaSettingsValues } from '@gitroom/frontend/components/new-launch/media.settings.section';
+ 
+ class Empty {
+@@ -45,6 +46,8 @@ export const withProvider = function <T extends object>(params: {
+   comments?: boolean | 'no-media';
+   postComment: PostComment;
+   minimumCharacters: CharacterCondition[];
++  // several channels of the platform take the same settings at once
++  sharedSettings?: boolean;
+   SettingsComponent: FC<{
+     values?: any;
+   }> | null;
+@@ -199,6 +202,12 @@ export const withProvider = function <T extends object>(params: {
+       reValidateMode: 'onChange',
+     });
+ 
++    const sharedOptions = useSharedSettings(
++      props.id,
++      form,
++      !!params.sharedSettings
++    );
++
+     // the post settings can turn inline images on, like an X article, and keep
+     // the links a channel strips from its other posts
+     const values = useWatch({
+@@ -343,11 +352,11 @@ export const withProvider = function <T extends object>(params: {
+               !!data?.internalPlugs?.length ||
+               hasAutomations) &&
+               createPortal(
+-                <div data-id={props.id} className={isGlobal ? 'bg-newSettings pb-[12px] px-[12px] mobile:bg-transparent mobile:px-[16px]' : 'hidden bg-newSettings px-[12px] pb-[12px] mobile:bg-transparent mobile:px-[16px]'}>
++                <div data-id={props.id} className={isGlobal && (!sharedOptions.shared || sharedOptions.leads) ? 'bg-newSettings pb-[12px] px-[12px] mobile:bg-transparent mobile:px-[16px]' : 'hidden bg-newSettings px-[12px] pb-[12px] mobile:bg-transparent mobile:px-[16px]'}>
+                   {isGlobal && (
+                     <style>{`#wrapper-settings {display: flex !important} #social-empty {display: block !important;}`}</style>
+                   )}
+-                  {isGlobal && (
++                  {isGlobal && !sharedOptions.shared && (
+                     <div className="flex py-[20px] items-center gap-[15px]">
+                       <div className="relative">
+                         <SafeImage
+@@ -369,6 +378,30 @@ export const withProvider = function <T extends object>(params: {
+                       <div className="text-[20px]">{selectedIntegration?.integration.name}</div>
+                     </div>
+                   )}
++                  {sharedOptions.leads && (
++                    <div className="pt-[20px]">
++                      <div className="text-[16px] font-[700]">
++                        {t('options_for_all', 'Options for all {{total}} Pages', {
++                          total: sharedOptions.total,
++                        })}
++                      </div>
++                      <div className="pt-[2px] text-[13px] font-[400] text-textItemBlur">
++                        {sharedOptions.different.length
++                          ? t(
++                              'options_different',
++                              'Different now: {{pages}}. A change here is made on every Page.',
++                              {
++                                pages: sharedOptions.different.join(', '),
++                                interpolation: { escapeValue: false },
++                              }
++                            )
++                          : t(
++                              'options_own',
++                              'To give one Page its own, open that Page above the text.'
++                            )}
++                      </div>
++                    </div>
++                  )}
+                   {SettingsComponent && <SettingsComponent />}
+                   {hasAutomations && !dummy && <AutomationSelect />}
+                   {!!data?.internalPlugs?.length && !dummy && (
 diff --git a/apps/frontend/src/components/new-launch/providers/instagram/instagram.audio.tsx b/apps/frontend/src/components/new-launch/providers/instagram/instagram.audio.tsx
 index 1677ce7f..1310aea7 100644
 --- a/apps/frontend/src/components/new-launch/providers/instagram/instagram.audio.tsx
@@ -15639,6 +16481,124 @@ index 1677ce7f..1310aea7 100644
            xmlns="http://www.w3.org/2000/svg"
            width="14"
            height="14"
+diff --git a/apps/frontend/src/components/new-launch/providers/shared.settings.ts b/apps/frontend/src/components/new-launch/providers/shared.settings.ts
+new file mode 100644
+index 00000000..32ac629d
+--- /dev/null
++++ b/apps/frontend/src/components/new-launch/providers/shared.settings.ts
+@@ -0,0 +1,112 @@
++import { useEffect, useMemo } from 'react';
++import { create } from 'zustand';
++import { UseFormReturn, useWatch } from 'react-hook-form';
++import { useLaunchStore } from '@gitroom/frontend/components/new-launch/store';
++import { useShallow } from 'zustand/react/shallow';
++
++// The options of several Pages are set once. Every Page keeps its own form, as
++// the server wants it. While all Pages are in view only the first one's
++// options show, and what is changed there is written to the others.
++const forms = new Map<string, UseFormReturn<any>>();
++const useOptions = create<Record<string, string>>(() => ({}));
++
++// what a Page would publish with, without the empty fields
++const signature = (values: any) =>
++  JSON.stringify(
++    Object.entries(values || {})
++      .filter(
++        ([name, value]) =>
++          value && !(name === 'post_type' && value === 'post')
++      )
++      .sort(([a], [b]) => a.localeCompare(b))
++  );
++
++const write = (form: UseFormReturn<any>, name: string, value: any) =>
++  form.setValue(name, value, { shouldDirty: true, shouldValidate: true });
++
++export const useSharedSettings = (
++  id: string,
++  form: UseFormReturn<any>,
++  enabled: boolean
++) => {
++  const { all, isGlobal } = useLaunchStore(
++    useShallow((state) => ({
++      all: state.selectedIntegrations,
++      isGlobal: state.current === 'global',
++    }))
++  );
++  const same = useMemo(() => {
++    const identifier = all.find((p) => p.integration.id === id)?.integration
++      .identifier;
++    return enabled
++      ? all.filter((p) => p.integration.identifier === identifier)
++      : [];
++  }, [all, enabled, id]);
++  const shared = isGlobal && same.length > 1;
++  const first = same[0]?.integration.id;
++  const leads = shared && first === id;
++  const others = same
++    .map((p) => p.integration.id)
++    .filter((p) => p !== id)
++    .join();
++
++  const values = useWatch({ control: form.control, disabled: !enabled });
++  const own = enabled ? signature(values) : '';
++  useEffect(() => {
++    if (enabled) {
++      useOptions.setState({ [id]: own });
++    }
++  }, [enabled, id, own]);
++
++  useEffect(() => {
++    if (!enabled) {
++      return;
++    }
++    forms.set(id, form);
++    // a Page added later starts with the options the others already have
++    const source = first && first !== id ? forms.get(first) : undefined;
++    const mine = same.find((p) => p.integration.id === id);
++    if (shared && source && !Object.keys(mine?.settings || {}).length) {
++      Object.entries(source.getValues()).forEach(([name, value]) =>
++        write(form, name, value)
++      );
++    }
++    return () => {
++      forms.delete(id);
++    };
++  }, []);
++
++  useEffect(() => {
++    if (!leads) {
++      return;
++    }
++    const { unsubscribe } = form.watch((now, { name }) => {
++      if (!name) {
++        return;
++      }
++      for (const other of others.split(',')) {
++        const target = forms.get(other);
++        if (target) {
++          write(target, name, form.getValues(name));
++        }
++      }
++    });
++    return unsubscribe;
++  }, [leads, others, form]);
++
++  const options = useOptions();
++  return {
++    shared,
++    leads,
++    total: same.length,
++    different: leads
++      ? same
++          .filter(
++            (p) =>
++              options[p.integration.id] !== undefined &&
++              options[p.integration.id] !== options[id]
++          )
++          .map((p) => p.integration.name)
++      : [],
++  };
++};
 diff --git a/apps/frontend/src/components/new-launch/providers/show.all.providers.tsx b/apps/frontend/src/components/new-launch/providers/show.all.providers.tsx
 index 0492df95..59f0a6f3 100644
 --- a/apps/frontend/src/components/new-launch/providers/show.all.providers.tsx
@@ -17922,6 +18882,1005 @@ index 1a03a252..632d2210 100644
          title={formatMetric(value, metric, false)}
        >
          {formatMetric(value, metric)}
+diff --git a/apps/frontend/src/components/platform-analytics/analytics.overview.tsx b/apps/frontend/src/components/platform-analytics/analytics.overview.tsx
+new file mode 100644
+index 00000000..c2b01214
+--- /dev/null
++++ b/apps/frontend/src/components/platform-analytics/analytics.overview.tsx
+@@ -0,0 +1,509 @@
++'use client';
++
++import { FC, ReactNode, useMemo, useState } from 'react';
++import clsx from 'clsx';
++import dayjs from 'dayjs';
++import { orderBy } from 'lodash';
++import { useT } from '@gitroom/react/translation/get.transation.service.client';
++import ImageWithFallback from '@gitroom/react/helpers/image.with.fallback';
++import { useMediaDirectory } from '@gitroom/react/helpers/use.media.directory';
++import { fromUtc } from '@gitroom/frontend/components/layout/set.timezone';
++import { usePostActions } from '@gitroom/frontend/components/launches/calendar';
++import { Integrations } from '@gitroom/frontend/components/launches/calendar.context';
++import {
++  formatMetric,
++  MetricTile,
++} from '@gitroom/frontend/components/platform-analytics/analytics.metric';
++import { AnalyticsChart } from '@gitroom/frontend/components/platform-analytics/analytics.chart';
++import { BestTimes } from '@gitroom/frontend/components/platform-analytics/analytics.times';
++import {
++  BestPost,
++  Totals,
++  useBestPosts,
++  useOverview,
++  useOverviewMetrics,
++} from '@gitroom/frontend/components/platform-analytics/use.overview';
++
++const short = (value: number) => formatMetric(value, {});
++const full = (value: number) => formatMetric(value, {}, false);
++const panel =
++  'bg-newTableHeader border border-newTableBorder rounded-[14px] min-w-0';
++
++// How much more or less than in the period before
++export const Change: FC<{ now: number; before?: number }> = ({
++  now,
++  before,
++}) => {
++  if (!before) {
++    return null;
++  }
++  const change = Math.round(((now - before) / before) * 100);
++  if (!change) {
++    return <span className="text-textItemBlur">0%</span>;
++  }
++  return (
++    <span
++      className={clsx('whitespace-nowrap', change > 0 ? 'text-ok' : 'text-bad')}
++    >
++      {change > 0 ? '▲' : '▼'}{' '}
++      {Math.abs(change) > 999 ? '>999' : Math.abs(change)}%
++    </span>
++  );
++};
++
++const SortHead: FC<{
++  active: boolean;
++  onClick: () => void;
++  children: ReactNode;
++}> = ({ active, onClick, children }) => (
++  <button
++    type="button"
++    aria-pressed={active}
++    onClick={onClick}
++    className={clsx(
++      'h-[44px] text-end truncate hover:text-newTextColor transition-colors',
++      active && 'text-newTextColor font-[600]'
++    )}
++  >
++    {children}
++    {active ? ' ↓' : ''}
++  </button>
++);
++
++const pageColumns =
++  'grid items-center gap-x-[16px] grid-cols-[minmax(150px,2fr)_repeat(4,minmax(84px,1fr))] mobile:grid-cols-[minmax(0,1fr)_auto_auto] mobile:gap-x-[12px]';
++
++const PagesTable: FC<{
++  pages: Integrations[];
++  numbers: NonNullable<
++    NonNullable<ReturnType<typeof useOverview>['data']>['numbers']
++  >;
++  onOpen: (id: string) => void;
++}> = ({ pages, numbers, onOpen }) => {
++  const t = useT();
++  const [sort, setSort] = useState<keyof Totals>('views');
++  const heads: Array<[keyof Totals, string]> = [
++    ['views', t('number_views', 'Views')],
++    ['engagement', t('number_engagement', 'Engagement')],
++    ['follows', t('number_follows', 'New followers')],
++    ['posts', t('number_posts_short', 'Posts')],
++  ];
++  const rows = useMemo(
++    () =>
++      orderBy(
++        pages.map((page) => ({
++          page,
++          totals: numbers.pages.find((p) => p.id === page.id),
++        })),
++        [(p) => p.totals?.[sort] ?? -1, (p) => p.page.name.toLowerCase()],
++        ['desc', 'asc']
++      ),
++    [pages, numbers, sort]
++  );
++  // phones show the number the list is sorted by, chosen here
++  const onPhone = (id: keyof Totals) => id !== sort && 'mobile:hidden';
++
++  return (
++    <section className={clsx(panel, 'px-[16px]')}>
++      <div className="flex items-center justify-between gap-[12px] pt-[14px]">
++        <h2 className="text-[15px] font-[600]">{t('pages', 'Pages')}</h2>
++        <select
++          value={sort}
++          onChange={(e) => setSort(e.target.value as keyof Totals)}
++          aria-label={t('sort_by', 'Sort by')}
++          className="hidden mobile:block h-[44px] px-[10px] rounded-[10px] bg-btnSimple text-[14px] font-[600] outline-none"
++        >
++          {heads.map(([id, label]) => (
++            <option key={id} value={id}>
++              {label}
++            </option>
++          ))}
++        </select>
++      </div>
++      <div
++        className={clsx(
++          pageColumns,
++          'text-[13px] text-textItemBlur border-b border-newTableBorder mobile:hidden'
++        )}
++      >
++        <span>{t('page_name', 'Page')}</span>
++        {heads.map(([id, label]) => (
++          <SortHead key={id} active={sort === id} onClick={() => setSort(id)}>
++            {label}
++          </SortHead>
++        ))}
++      </div>
++      <ul>
++        {rows.map(({ page, totals }) => (
++          <li
++            key={page.id}
++            className="border-b border-newTableBorder last:border-0"
++          >
++            <button
++              type="button"
++              onClick={() => onOpen(page.id)}
++              className={clsx(
++                pageColumns,
++                'w-full min-h-[60px] py-[8px] text-start text-[14px] tabular-nums group/row'
++              )}
++            >
++              <span className="flex items-center gap-[12px] min-w-0">
++                <ImageWithFallback
++                  fallbackSrc="/no-picture.jpg"
++                  src={page.picture || '/no-picture.jpg'}
++                  alt=""
++                  width={36}
++                  height={36}
++                  className={clsx(
++                    'w-[36px] h-[36px] shrink-0 rounded-[10px]',
++                    page.disabled && 'opacity-50'
++                  )}
++                />
++                <span className="font-[600] truncate group-hover/row:underline underline-offset-4">
++                  {page.name}
++                </span>
++              </span>
++              {heads.map(([id]) => (
++                <span
++                  key={id}
++                  title={totals ? full(totals[id]) : undefined}
++                  className={clsx(
++                    'flex items-center justify-end gap-[8px]',
++                    onPhone(id)
++                  )}
++                >
++                  {totals ? (
++                    <>
++                      {sort === id && (
++                        <span className="text-[12px]">
++                          <Change
++                            now={totals[id]}
++                            before={totals.previous?.[id]}
++                          />
++                        </span>
++                      )}
++                      {short(totals[id])}
++                    </>
++                  ) : (
++                    <span className="text-textItemBlur">-</span>
++                  )}
++                </span>
++              ))}
++              <svg
++                width="8"
++                height="14"
++                viewBox="0 0 7 13"
++                fill="none"
++                aria-hidden="true"
++                className="hidden mobile:block rtl:rotate-180 text-textItemBlur"
++              >
++                <path
++                  d="M1 1.5L6 6.5L1 11.5"
++                  stroke="currentColor"
++                  strokeWidth="1.5"
++                  strokeLinecap="round"
++                  strokeLinejoin="round"
++                />
++              </svg>
++            </button>
++          </li>
++        ))}
++      </ul>
++    </section>
++  );
++};
++
++const postColumns =
++  'grid items-center gap-x-[16px] grid-cols-[minmax(200px,1fr)_repeat(4,76px)_92px] mobile:grid-cols-[minmax(0,1fr)_auto]';
++const isVideo = (path: string) => /\.(mp4|mov|webm)(\?|$)/i.test(path);
++
++const BestPosts: FC<{
++  days: number;
++  pages: Integrations[];
++  collecting: boolean;
++}> = ({ days, pages, collecting }) => {
++  const t = useT();
++  const mediaDirectory = useMediaDirectory();
++  const { editPost } = usePostActions();
++  const [sort, setSort] = useState('views');
++  const { data, isLoading, error } = useBestPosts(
++    { date: days },
++    sort,
++    collecting
++  );
++  const heads = [
++    ['views', t('number_views', 'Views')],
++    ['reactions', t('number_reactions', 'Reactions')],
++    ['comments', t('number_comments', 'Comments')],
++    ['clicks', t('number_clicks', 'Clicks')],
++  ] as Array<['views' | 'reactions' | 'comments' | 'clicks', string]>;
++
++  const again = (post: BestPost, className: string) => (
++    <button
++      type="button"
++      onClick={editPost({ group: post.group }, true)}
++      className={clsx(
++        'h-[36px] mobile:h-[44px] px-[12px] rounded-[8px] bg-btnSimple text-btnText text-[13px] font-[600] whitespace-nowrap hover:brightness-95',
++        className
++      )}
++    >
++      {t('post_use_again', 'Use again')}
++    </button>
++  );
++
++  return (
++    <section className={clsx(panel, 'px-[16px]')}>
++      <div className="flex items-center justify-between gap-[12px] pt-[14px]">
++        <h2 className="text-[15px] font-[600]">
++          {t('best_posts', 'Best posts')}
++        </h2>
++        <select
++          value={sort}
++          onChange={(e) => setSort(e.target.value)}
++          aria-label={t('sort_by', 'Sort by')}
++          className="hidden mobile:block h-[44px] px-[10px] rounded-[10px] bg-btnSimple text-[14px] font-[600] outline-none"
++        >
++          {heads.map(([id, label]) => (
++            <option key={id} value={id}>
++              {label}
++            </option>
++          ))}
++        </select>
++      </div>
++      {isLoading ? (
++        <div className="py-[16px] flex flex-col gap-[12px]">
++          {[0, 1, 2].map((row) => (
++            <div
++              key={row}
++              className="h-[48px] rounded-[8px] bg-newBgLineColor animate-pulse"
++            />
++          ))}
++        </div>
++      ) : !data?.length ? (
++        <p className="py-[24px] text-[14px] text-textItemBlur">
++          {error
++            ? t(
++                'best_posts_failed',
++                'The posts could not be loaded. Open this screen again in a moment.'
++              )
++            : t(
++                'best_posts_none',
++                'No post of this period has numbers yet. They arrive within a day of publishing.'
++              )}
++        </p>
++      ) : (
++        <>
++          <div
++            className={clsx(
++              postColumns,
++              'text-[13px] text-textItemBlur border-b border-newTableBorder mobile:hidden'
++            )}
++          >
++            <span>{t('post', 'Post')}</span>
++            {heads.map(([id, label]) => (
++              <SortHead
++                key={id}
++                active={sort === id}
++                onClick={() => setSort(id)}
++              >
++                {label}
++              </SortHead>
++            ))}
++            <span />
++          </div>
++          <ul>
++            {data.map((post) => (
++              <li
++                key={post.id}
++                className={clsx(
++                  postColumns,
++                  'min-h-[68px] py-[10px] border-b border-newTableBorder last:border-0 text-[14px] tabular-nums'
++                )}
++              >
++                <a
++                  href={post.releaseURL || undefined}
++                  target="_blank"
++                  rel="noopener noreferrer"
++                  className="flex items-center gap-[12px] min-w-0 group/post"
++                >
++                  <span className="w-[44px] h-[44px] shrink-0 rounded-[8px] overflow-hidden bg-newBgLineColor flex items-center justify-center">
++                    {post.image && !isVideo(post.image) ? (
++                      <img
++                        src={mediaDirectory.set(post.image)}
++                        alt=""
++                        className="w-full h-full object-cover"
++                      />
++                    ) : (
++                      <svg
++                        width="16"
++                        height="16"
++                        viewBox="0 0 24 24"
++                        fill="none"
++                        stroke="currentColor"
++                        strokeWidth="2"
++                        className="text-textItemBlur"
++                      >
++                        <path
++                          d={
++                            post.image
++                              ? 'M8 5v14l11-7z'
++                              : 'M4 6h16M4 12h16M4 18h10'
++                          }
++                        />
++                      </svg>
++                    )}
++                  </span>
++                  <span className="min-w-0">
++                    <span className="block truncate mobile:whitespace-normal mobile:line-clamp-2 group-hover/post:underline underline-offset-4">
++                      {post.content ||
++                        t('post_without_text', 'Post without text')}
++                    </span>
++                    <span className="block truncate text-[13px] text-textItemBlur">
++                      {pages.find((p) => p.id === post.integrationId)?.name}
++                      {', '}
++                      {fromUtc(post.publishDate).format('MMM D')}
++                    </span>
++                    <span className="hidden mobile:block text-[13px] font-[600]">
++                      {heads.find(([id]) => id === sort)?.[1]}:{' '}
++                      {short(post[sort as 'views'] || 0)}
++                    </span>
++                  </span>
++                </a>
++                {heads.map(([id]) => (
++                  <span
++                    key={id}
++                    className="text-end mobile:hidden"
++                    title={post[id] === null ? undefined : full(post[id] || 0)}
++                  >
++                    {post[id] === null ? (
++                      <span className="text-textItemBlur">-</span>
++                    ) : (
++                      short(post[id] || 0)
++                    )}
++                  </span>
++                ))}
++                {again(post, 'justify-self-end')}
++              </li>
++            ))}
++          </ul>
++        </>
++      )}
++    </section>
++  );
++};
++
++// All Pages of the group together, from the stored numbers
++export const AnalyticsOverview: FC<{
++  days: number;
++  pages: Integrations[];
++  onOpen: (id: string) => void;
++}> = ({ days, pages, onOpen }) => {
++  const t = useT();
++  const { data, isLoading, error } = useOverview({ date: days });
++  const metrics = useOverviewMetrics(data?.numbers || null);
++  const [selected, setSelected] = useState<keyof Totals>('views');
++  const shown = metrics.find((p) => p.id === selected);
++
++  if (isLoading) {
++    return (
++      <div className="flex flex-col gap-[16px]">
++        <div className="h-[104px] rounded-[14px] bg-newTableHeader animate-pulse" />
++        <div className="h-[372px] rounded-[14px] bg-newTableHeader animate-pulse" />
++      </div>
++    );
++  }
++
++  if (error || !data) {
++    return (
++      <p className={clsx(panel, 'p-[24px] text-[15px]')}>
++        {t(
++          'overview_failed',
++          'The numbers could not be loaded. Open this screen again in a moment.'
++        )}
++      </p>
++    );
++  }
++
++  return (
++    <div className="flex flex-col gap-[16px] min-w-0">
++      {data.collecting && (
++        <p
++          role="status"
++          className="px-[16px] py-[12px] rounded-[10px] bg-btnSimple text-[14px]"
++        >
++          {data.numbers
++            ? t(
++                'overview_collecting_more',
++                'New numbers are arriving from Facebook. The totals below still change.'
++              )
++            : t(
++                'overview_collecting',
++                'Getting the numbers of the last six months from Facebook. This takes a minute or two the first time.'
++              )}
++        </p>
++      )}
++
++      {!data.numbers && !data.collecting && (
++        <p className={clsx(panel, 'p-[24px] text-[15px]')}>
++          {t(
++            'overview_none',
++            'Facebook has no numbers for these Pages yet. It starts counting once a Page has enough followers. Open a Page below to see what there is.'
++          )}
++        </p>
++      )}
++
++      {data.numbers && (
++        <>
++          <div className="grid grid-cols-4 mobile:grid-cols-2 gap-[1px] rounded-[14px] overflow-hidden border border-newTableBorder bg-newTableBorder">
++            {metrics.map((metric) => (
++              <MetricTile
++                key={metric.id}
++                metric={metric}
++                selected={selected === metric.id}
++                onClick={
++                  metric.data.length > 1
++                    ? () => setSelected(metric.id)
++                    : undefined
++                }
++              />
++            ))}
++          </div>
++          {!!shown?.data.length && (
++            <div className={clsx(panel, 'p-[16px]')}>
++              <AnalyticsChart
++                metric={shown}
++                className="h-[260px] mobile:h-[200px]"
++              />
++            </div>
++          )}
++        </>
++      )}
++
++      <PagesTable
++        pages={pages}
++        numbers={
++          data.numbers || {
++            from: '',
++            to: '',
++            totals: { views: 0, engagement: 0, follows: 0, posts: 0 },
++            previous: null,
++            series: [],
++            pages: [],
++          }
++        }
++        onOpen={onOpen}
++      />
++      <BestPosts days={days} pages={pages} collecting={data.collecting} />
++      <BestTimes collecting={data.collecting} />
++      {data.updated && (
++        <p className="text-[13px] text-textItemBlur">
++          {t(
++            'overview_updated',
++            'Collected once a day, last on {{date}}. Views are added up over the Pages; one person can be counted more than once.',
++            { date: dayjs(data.updated).format('MMM D, HH:mm') }
++          )}
++        </p>
++      )}
++    </div>
++  );
++};
+diff --git a/apps/frontend/src/components/platform-analytics/analytics.report.tsx b/apps/frontend/src/components/platform-analytics/analytics.report.tsx
+new file mode 100644
+index 00000000..9d44ea2d
+--- /dev/null
++++ b/apps/frontend/src/components/platform-analytics/analytics.report.tsx
+@@ -0,0 +1,280 @@
++'use client';
++
++import { FC, useEffect, useState } from 'react';
++import { createPortal } from 'react-dom';
++import dayjs from 'dayjs';
++import { orderBy } from 'lodash';
++import { useRouter } from 'next/navigation';
++import { useT } from '@gitroom/react/translation/get.transation.service.client';
++import { useGroup } from '@gitroom/frontend/components/groups/use.group';
++import { LoadingComponent } from '@gitroom/frontend/components/layout/loading';
++import { fromUtc } from '@gitroom/frontend/components/layout/set.timezone';
++import { formatMetric } from '@gitroom/frontend/components/platform-analytics/analytics.metric';
++import {
++  BestPost,
++  Overview,
++  useBestPosts,
++  useOverview,
++  useOverviewMetrics,
++} from '@gitroom/frontend/components/platform-analytics/use.overview';
++
++const number = (value: number) => formatMetric(value, {}, false);
++
++// Always dark on white: it is a sheet of paper, also on a dark screen
++const Sheet: FC<{
++  title: string;
++  month: string;
++  data: Overview;
++  posts: BestPost[];
++}> = ({ title, month, data, posts }) => {
++  const t = useT();
++  const metrics = useOverviewMetrics(data.numbers);
++  const name = (id: string) => data.pages.find((p) => p.id === id)?.name;
++  const previousMonth = dayjs(`${month}-01`)
++    .subtract(1, 'month')
++    .format('MMMM');
++  const head =
++    'py-[8px] print:py-[6px] ps-[16px] first:ps-0 font-[600] text-end first:text-start align-bottom';
++  const cell =
++    'py-[8px] print:py-[6px] ps-[16px] first:ps-0 text-end first:text-start tabular-nums';
++
++  return (
++    <article className="bg-white text-[#14181f] text-[14px] print:text-[13px] leading-[1.45] p-[40px] mobile:p-[20px] print:p-0">
++      <h1 className="text-[28px] mobile:text-[24px] leading-[1.2] font-[700] tracking-[-0.02em]">
++        {title}
++      </h1>
++      <p className="pt-[4px] text-[16px] text-[#5b6472]">
++        {t('report_month', 'Facebook in {{month}}', {
++          month: dayjs(`${month}-01`).format('MMMM YYYY'),
++        })}
++      </p>
++
++      <dl className="mt-[28px] grid grid-cols-4 mobile:grid-cols-2 print:grid-cols-4 gap-[20px] border-y border-[#d9dee6] py-[18px]">
++        {metrics.map((metric) => {
++          const now = Number(metric.total);
++          const before = Number(metric.previous?.total || 0);
++          const change = before
++            ? Math.round(((now - before) / before) * 100)
++            : 0;
++          return (
++            <div key={metric.id}>
++              <dt className="text-[13px] text-[#5b6472]">{metric.label}</dt>
++              <dd className="text-[24px] leading-[1.3] font-[700] tabular-nums">
++                {number(now)}
++              </dd>
++              {!!before && (
++                <dd className="text-[13px] text-[#5b6472]">
++                  {change
++                    ? t(
++                        change > 0 ? 'report_more' : 'report_less',
++                        change > 0
++                          ? '{{change}}% more than in {{month}}'
++                          : '{{change}}% less than in {{month}}',
++                        { change: Math.abs(change), month: previousMonth }
++                      )
++                    : t('report_same', 'Same as in {{month}}', {
++                        month: previousMonth,
++                      })}
++                </dd>
++              )}
++            </div>
++          );
++        })}
++      </dl>
++
++      {data.numbers!.pages.length > 1 && (
++        <section className="mt-[28px]">
++          <h2 className="text-[17px] font-[700]">{t('pages', 'Pages')}</h2>
++          <table className="w-full mt-[6px] border-collapse">
++            <thead>
++              <tr className="border-b border-[#14181f] text-[13px]">
++                <th className={head}>{t('page_name', 'Page')}</th>
++                {metrics.map((metric) => (
++                  <th
++                    key={metric.id}
++                    className={
++                      head +
++                      (metric.id === 'views'
++                        ? ''
++                        : ' mobile:hidden print:table-cell')
++                    }
++                  >
++                    {metric.label}
++                  </th>
++                ))}
++              </tr>
++            </thead>
++            <tbody>
++              {orderBy(data.numbers!.pages, ['views'], ['desc']).map((page) => (
++                <tr
++                  key={page.id}
++                  className="border-b border-[#d9dee6] break-inside-avoid"
++                >
++                  <td className={cell}>{name(page.id)}</td>
++                  {metrics.map((metric) => (
++                    <td
++                      key={metric.id}
++                      className={
++                        cell +
++                        (metric.id === 'views'
++                          ? ''
++                          : ' mobile:hidden print:table-cell')
++                      }
++                    >
++                      {number(page[metric.id])}
++                    </td>
++                  ))}
++                </tr>
++              ))}
++            </tbody>
++          </table>
++        </section>
++      )}
++
++      {!!posts.length && (
++        <section className="mt-[28px]">
++          <h2 className="text-[17px] font-[700]">
++            {t('report_posts', 'Posts seen the most')}
++          </h2>
++          <ol>
++            {posts.slice(0, 5).map((post) => (
++              <li
++                key={post.id}
++                className="py-[10px] border-b border-[#d9dee6] flex items-baseline gap-[24px] break-inside-avoid"
++              >
++                <div className="flex-1 min-w-0">
++                  <p className="line-clamp-2">
++                    {post.content ||
++                      t('post_without_text', 'Post without text')}
++                  </p>
++                  <p className="text-[13px] text-[#5b6472]">
++                    {name(post.integrationId)},{' '}
++                    {fromUtc(post.publishDate).format('MMM D')}
++                  </p>
++                </div>
++                <p className="shrink-0 tabular-nums text-end">
++                  {t('report_views', '{{total}} views', {
++                    total: number(post.views || 0),
++                  })}
++                </p>
++              </li>
++            ))}
++          </ol>
++        </section>
++      )}
++
++      <p className="mt-[24px] text-[12px] text-[#5b6472]">
++        {t(
++          'report_note',
++          'Numbers from Facebook. Views are added up over the Pages, so one person can be counted more than once.'
++        )}
++      </p>
++    </article>
++  );
++};
++
++// One group, one finished month, to print or to save as PDF
++export const AnalyticsReport = () => {
++  const t = useT();
++  const router = useRouter();
++  const { current } = useGroup();
++  // five finished months: the first collection reaches back about six
++  const months = Array.from({ length: 5 }, (_, index) =>
++    dayjs()
++      .startOf('month')
++      .subtract(index + 1, 'month')
++      .format('YYYY-MM')
++  );
++  const [month, setMonth] = useState(months[0]);
++  const { data, isLoading, error } = useOverview({ month });
++  const { data: posts } = useBestPosts({ month }, 'views');
++  const [ready, setReady] = useState(false);
++  useEffect(() => setReady(true), []);
++
++  const title = current?.name || t('all_pages', 'All Pages');
++  const complete = !!data?.numbers?.pages.length && !!posts;
++  const sheet = complete && (
++    <Sheet title={title} month={month} data={data!} posts={posts!} />
++  );
++
++  // the name the browser proposes for the PDF
++  const print = () => {
++    const before = document.title;
++    document.title = `${title} ${month}`;
++    window.print();
++    document.title = before;
++  };
++
++  return (
++    <div className="bg-newBgColorInner flex-1 min-w-0 p-[20px] mobile:px-[16px] mobile:py-[12px]">
++      <div className="max-w-[860px] mx-auto flex flex-col gap-[16px]">
++        <div className="flex flex-wrap items-center gap-[12px]">
++          <button
++            type="button"
++            onClick={() => router.push('/analytics')}
++            className="h-[44px] px-[12px] -ms-[12px] rounded-[10px] text-[14px] font-[600] text-textItemBlur hover:text-newTextColor hover:bg-btnSimple mobile:basis-full mobile:text-start"
++          >
++            {t('report_back', 'Back to analytics')}
++          </button>
++          <select
++            value={month}
++            onChange={(e) => setMonth(e.target.value)}
++            aria-label={t('report_choose_month', 'Month')}
++            className="ms-auto mobile:ms-0 mobile:flex-1 h-[44px] px-[12px] rounded-[10px] bg-btnSimple text-[14px] font-[600] outline-none"
++          >
++            {months.map((p) => (
++              <option key={p} value={p}>
++                {dayjs(`${p}-01`).format('MMMM YYYY')}
++              </option>
++            ))}
++          </select>
++          <button
++            type="button"
++            onClick={print}
++            disabled={!complete || data?.collecting}
++            className="h-[44px] px-[16px] rounded-[10px] bg-btnPrimary text-white text-[14px] font-[600] hover:brightness-110 disabled:opacity-50"
++          >
++            {t('report_print', 'Print or save as PDF')}
++          </button>
++        </div>
++        {data?.collecting && (
++          <p
++            role="status"
++            className="px-[16px] py-[12px] rounded-[10px] bg-btnSimple text-[14px]"
++          >
++            {t(
++              'report_collecting',
++              'Numbers are still arriving from Facebook. You can print once they are complete.'
++            )}
++          </p>
++        )}
++        {isLoading ? (
++          <div className="h-[300px] flex items-center justify-center">
++            <LoadingComponent />
++          </div>
++        ) : sheet ? (
++          <div className="rounded-[14px] overflow-hidden border border-newTableBorder">
++            {sheet}
++          </div>
++        ) : (
++          !data?.collecting && (
++            <p className="p-[24px] rounded-[14px] border border-newTableBorder bg-newTableHeader text-[15px]">
++              {error
++                ? t(
++                    'overview_failed',
++                    'The numbers could not be loaded. Open this screen again in a moment.'
++                  )
++                : t('report_none', 'There are no numbers for this month.')}
++            </p>
++          )
++        )}
++      </div>
++      {ready &&
++        sheet &&
++        createPortal(
++          <div className="print-sheet hidden print:block">{sheet}</div>,
++          document.body
++        )}
++    </div>
++  );
++};
+diff --git a/apps/frontend/src/components/platform-analytics/analytics.times.tsx b/apps/frontend/src/components/platform-analytics/analytics.times.tsx
+new file mode 100644
+index 00000000..fe0c8db8
+--- /dev/null
++++ b/apps/frontend/src/components/platform-analytics/analytics.times.tsx
+@@ -0,0 +1,192 @@
++'use client';
++
++import { FC, useMemo } from 'react';
++import clsx from 'clsx';
++import dayjs from 'dayjs';
++import { useT } from '@gitroom/react/translation/get.transation.service.client';
++import { fromUtc } from '@gitroom/frontend/components/layout/set.timezone';
++import { usePostTimes } from '@gitroom/frontend/components/platform-analytics/use.overview';
++
++const HOURS = 3; // one column
++const NEEDED = 20; // posts before anything is said
++const PER_CELL = 3; // posts before a cell counts as an answer
++
++export interface TimeCell {
++  day: number; // 0 is Monday
++  slot: number;
++  posts: number;
++  score: number; // 1 is a usual post of its Page
++}
++
++// Every post is measured against the average of its own Page, so one large
++// Page does not decide the hours of all the others
++export const bestTimes = (
++  posts: Array<{ day: number; hour: number; views: number; page: string }>
++): TimeCell[] => {
++  const pages = new Map<string, { views: number; posts: number }>();
++  for (const { page, views } of posts) {
++    const all = pages.get(page) || { views: 0, posts: 0 };
++    pages.set(page, { views: all.views + views, posts: all.posts + 1 });
++  }
++  const cells = new Map<string, TimeCell>();
++  for (const { day, hour, views, page } of posts) {
++    const own = pages.get(page)!;
++    if (!own.views || own.posts < 2) {
++      continue;
++    }
++    const slot = Math.floor(hour / HOURS);
++    const cell = cells.get(`${day}-${slot}`) || {
++      day,
++      slot,
++      posts: 0,
++      score: 0,
++    };
++    cell.score += views / (own.views / own.posts);
++    cell.posts++;
++    cells.set(`${day}-${slot}`, cell);
++  }
++  return [...cells.values()].map((p) => ({ ...p, score: p.score / p.posts }));
++};
++
++const two = (value: number) => String(value % 24).padStart(2, '0');
++const range = (slot: number) =>
++  `${two(slot * HOURS)}:00-${two((slot + 1) * HOURS)}:00`;
++
++export const BestTimes: FC<{ collecting?: boolean }> = ({ collecting }) => {
++  const t = useT();
++  const { data } = usePostTimes(collecting);
++  const total = data?.length || 0;
++  const cells = useMemo(
++    () =>
++      bestTimes(
++        (data || []).map((post) => {
++          const date = fromUtc(post.date);
++          return {
++            day: (date.day() + 6) % 7,
++            hour: date.hour(),
++            views: post.views,
++            page: post.integrationId,
++          };
++        })
++      ),
++    [data]
++  );
++  const best = useMemo(
++    () =>
++      cells
++        .filter((p) => p.posts >= PER_CELL && p.score > 1.1)
++        .sort((a, b) => b.score - a.score)
++        .slice(0, 3),
++    [cells]
++  );
++  // 5 January 2026 is a Monday
++  const day = (index: number, format: string) =>
++    dayjs('2026-01-05').add(index, 'day').format(format);
++
++  if (!data) {
++    return null;
++  }
++
++  return (
++    <section className="p-[16px] bg-newTableHeader border border-newTableBorder rounded-[14px] min-w-0">
++      <h2 className="text-[15px] font-[600]">
++        {t('best_times', 'Best days and hours')}
++      </h2>
++      {total < NEEDED ? (
++        <p className="pt-[8px] text-[14px] text-textItemBlur">
++          {t(
++            'best_times_wait',
++            'This needs {{needed}} published posts with numbers. There are {{total}} so far.',
++            { needed: NEEDED, total }
++          )}
++        </p>
++      ) : (
++        <>
++          <p className="pt-[4px] pb-[16px] text-[14px] text-textItemBlur">
++            {best.length
++              ? t(
++                  'best_times_answer',
++                  'Posts did best on {{times}}. Compared with a usual post of the same Page, last six months.',
++                  {
++                    times: best
++                      .map((p) => `${day(p.day, 'dddd')} ${range(p.slot)}`)
++                      .join(', '),
++                    interpolation: { escapeValue: false },
++                  }
++                )
++              : t(
++                  'best_times_even',
++                  'No day or hour stands out so far. Try posting at hours you have not used yet.'
++                )}
++          </p>
++          <div className="grid grid-cols-[44px_repeat(8,minmax(0,1fr))] gap-[3px] text-[12px] tabular-nums">
++            <span />
++            {Array.from({ length: 8 }, (_, slot) => (
++              <span key={slot} className="text-textItemBlur text-center">
++                {two(slot * HOURS)}
++              </span>
++            ))}
++            {Array.from({ length: 7 }, (_, index) => [
++              <span key={`d${index}`} className="self-center text-textItemBlur">
++                {day(index, 'ddd')}
++              </span>,
++              ...Array.from({ length: 8 }, (_, slot) => {
++                const cell = cells.find(
++                  (p) => p.day === index && p.slot === slot
++                );
++                const known = cell && cell.posts >= PER_CELL;
++                // half as good as usual is empty, twice as good is full
++                const strength = known
++                  ? Math.min(1, Math.max(0.06, (cell.score - 0.5) / 1.5))
++                  : 0;
++                const label = cell
++                  ? t(
++                      'best_times_cell',
++                      '{{day}} {{hours}}: {{score}} times a usual post, {{posts}} posts',
++                      {
++                        day: day(index, 'dddd'),
++                        hours: range(slot),
++                        score: cell.score.toFixed(1),
++                        posts: cell.posts,
++                      }
++                    )
++                  : t('best_times_cell_none', '{{day}} {{hours}}: no posts', {
++                      day: day(index, 'dddd'),
++                      hours: range(slot),
++                    });
++                return (
++                  <div
++                    key={`${index}-${slot}`}
++                    role="img"
++                    aria-label={label}
++                    title={label}
++                    className={clsx(
++                      'h-[30px] rounded-[5px] flex items-center justify-center font-[600]',
++                      !known &&
++                        'bg-newBgLineColor text-textItemBlur font-[400]',
++                      known && strength > 0.7 && 'text-white'
++                    )}
++                    style={
++                      known
++                        ? { backgroundColor: `rgba(31, 94, 255, ${strength})` }
++                        : undefined
++                    }
++                  >
++                    {known ? cell.score.toFixed(1) : ''}
++                  </div>
++                );
++              }),
++            ])}
++          </div>
++          <p className="pt-[10px] text-[13px] text-textItemBlur">
++            {t(
++              'best_times_legend',
++              '1.0 is a usual post. Empty: fewer than {{posts}} posts at that time.',
++              { posts: PER_CELL }
++            )}
++          </p>
++        </>
++      )}
++    </section>
++  );
++};
 diff --git a/apps/frontend/src/components/platform-analytics/analytics.top.posts.tsx b/apps/frontend/src/components/platform-analytics/analytics.top.posts.tsx
 index b23890cd..a180600e 100644
 --- a/apps/frontend/src/components/platform-analytics/analytics.top.posts.tsx
@@ -17945,48 +19904,71 @@ index b23890cd..a180600e 100644
              )}
            >
 diff --git a/apps/frontend/src/components/platform-analytics/platform.analytics.tsx b/apps/frontend/src/components/platform-analytics/platform.analytics.tsx
-index 5c331c1e..55c536da 100644
+index 5c331c1e..1fced673 100644
 --- a/apps/frontend/src/components/platform-analytics/platform.analytics.tsx
 +++ b/apps/frontend/src/components/platform-analytics/platform.analytics.tsx
-@@ -1,7 +1,9 @@
+@@ -1,28 +1,28 @@
  'use client';
  
  import useSWR from 'swr';
 -import { useCallback, useMemo, useState } from 'react';
-+import { useCallback, useEffect, useMemo, useState } from 'react';
+-import { orderBy, uniqBy } from 'lodash';
++import { useCallback, useContext, useMemo, useState } from 'react';
++import { useRouter, useSearchParams } from 'next/navigation';
 +import { useGroup } from '@gitroom/frontend/components/groups/use.group';
 +import { useIntegrationList } from '@gitroom/frontend/components/launches/helpers/use.integration.list';
- import { orderBy, uniqBy } from 'lodash';
++import { uniqBy } from 'lodash';
  import clsx from 'clsx';
++import dayjs from 'dayjs';
  import ImageWithFallback from '@gitroom/react/helpers/image.with.fallback';
-@@ -13,11 +15,11 @@ import { useFetch } from '@gitroom/helpers/utils/custom.fetch';
- import { RenderAnalytics } from '@gitroom/frontend/components/platform-analytics/render.analytics';
- import dayjs from 'dayjs';
- import { Button } from '@gitroom/react/form/button';
+-import {
+-  isBrandMark,
+-  PlatformIcon,
+-} from '@gitroom/frontend/components/ui/platform.icon.component';
+ import { useFetch } from '@gitroom/helpers/utils/custom.fetch';
+-import { RenderAnalytics } from '@gitroom/frontend/components/platform-analytics/render.analytics';
+-import dayjs from 'dayjs';
+-import { Button } from '@gitroom/react/form/button';
 -import { useRouter } from 'next/navigation';
+-import { useToaster } from '@gitroom/react/toaster/toaster';
+ import { useT } from '@gitroom/react/translation/get.transation.service.client';
+-import useCookie from 'react-use-cookie';
+-import { SVGLine } from '@gitroom/frontend/components/launches/launches.component';
++import { Button } from '@gitroom/react/form/button';
 +import { EmptyState } from '@gitroom/frontend/components/ui/empty.state';
 +import { useAddProvider } from '@gitroom/frontend/components/launches/add.provider.component';
- import { useToaster } from '@gitroom/react/toaster/toaster';
- import { useT } from '@gitroom/react/translation/get.transation.service.client';
- import useCookie from 'react-use-cookie';
--import { SVGLine } from '@gitroom/frontend/components/launches/launches.component';
  import { LoadingComponent } from '@gitroom/frontend/components/layout/loading';
++import { CalendarContext } from '@gitroom/frontend/components/launches/calendar.context';
  import {
    suggestedFeatures,
-@@ -41,9 +43,8 @@ const useAnalyticsProviders = (enabled: boolean) => {
+   useReconnectSuggested,
+ } from '@gitroom/frontend/components/launches/reconnect.suggested';
++import { RenderAnalytics } from '@gitroom/frontend/components/platform-analytics/render.analytics';
++import { useOverview } from '@gitroom/frontend/components/platform-analytics/use.overview';
++import { AnalyticsOverview } from '@gitroom/frontend/components/platform-analytics/analytics.overview';
+ 
+ // Every provider with channel analytics, for the empty state
+ const useAnalyticsProviders = (enabled: boolean) => {
+@@ -40,295 +40,198 @@ const useAnalyticsProviders = (enabled: boolean) => {
+   });
  };
  
++// All Pages of the group first, then one Page (?page=), so the browser's back
++// button returns to the overview
  export const PlatformAnalytics = () => {
 -  const fetch = useFetch();
    const t = useT();
--  const router = useRouter();
+   const router = useRouter();
+-
+-  const [current, setCurrent] = useState(0);
+-  const [key, setKey] = useState(7);
+-  const [refresh, setRefresh] = useState(false);
+-  const [collapseMenu, setCollapseMenu] = useCookie('collapseMenu', '0');
+-  const toaster = useToaster();
++  const pageId = useSearchParams().get('page');
 +  const addChannel = useAddProvider();
- 
-   const [current, setCurrent] = useState(0);
-   const [key, setKey] = useState(7);
-@@ -51,20 +52,18 @@ export const PlatformAnalytics = () => {
-   const [collapseMenu, setCollapseMenu] = useCookie('collapseMenu', '0');
-   const toaster = useToaster();
++  const calendar = useContext(CalendarContext);
++  const [days, setDays] = useState(30);
    const reconnectSuggested = useReconnectSuggested('analytics');
 -  const load = useCallback(async () => {
 -    return (
@@ -18002,33 +19984,84 @@ index 5c331c1e..55c536da 100644
 -    refreshWhenOffline: false,
 -    fallbackData: [],
 -  });
-+  const { group } = useGroup();
+-  const sortedIntegrations = useMemo(() => {
+-    return orderBy(
+-      data,
+-      ['type', 'disabled', 'identifier'],
+-      ['desc', 'asc', 'asc']
+-    );
+-  }, [data]);
++  const { group, current } = useGroup();
 +  const { data: channels, isLoading } = useIntegrationList();
 +  const data = useMemo(
 +    () =>
 +      (channels || []).filter(
-+        (f: any) => f.analyticsDays?.length && (!group || f.customer?.id === group)
++        (f: any) =>
++          f.analyticsDays?.length && (!group || f.customer?.id === group)
 +      ),
 +    [channels, group]
 +  );
-+  useEffect(() => {
-+    setCurrent(0);
-+  }, [group]);
-   const sortedIntegrations = useMemo(() => {
-     return orderBy(
-       data,
-@@ -76,7 +75,7 @@ export const PlatformAnalytics = () => {
-     !isLoading && !sortedIntegrations.length
+   const { data: analyticsProviders } = useAnalyticsProviders(
+-    !isLoading && !sortedIntegrations.length
++    !isLoading && !data.length
    );
-   const currentIntegration = useMemo(() => {
+-  const currentIntegration = useMemo(() => {
 -    return sortedIntegrations[current];
-+    return sortedIntegrations[current] || sortedIntegrations[0];
-   }, [current, sortedIntegrations]);
-   const options = useMemo(() => {
-     if (!currentIntegration) {
-@@ -115,33 +114,34 @@ export const PlatformAnalytics = () => {
+-  }, [current, sortedIntegrations]);
+-  const options = useMemo(() => {
+-    if (!currentIntegration) {
+-      return [];
+-    }
+-    // The ranges come from the provider (analyticsDays)
+-    const days: Record<number, string> = {
+-      7: t('7_days', '7 Days'),
+-      30: t('30_days', '30 Days'),
+-      90: t('90_days', '90 Days'),
+-    };
+-    return (currentIntegration.analyticsDays as number[])
+-      .filter((p) => days[p])
+-      .map((p) => ({
+-        key: p,
+-        value: days[p],
+-      }));
+-  }, [currentIntegration]);
+-  const keys = useMemo(() => {
+-    if (!currentIntegration) {
+-      return 7;
+-    }
+-    if (options.find((p) => p.key === key)) {
+-      return key;
+-    }
+-    return options[0]?.key;
+-  }, [key, currentIntegration]);
++  const page = data.find((p: any) => p.id === pageId);
++  const options = [
++    { key: 7, value: t('7_days', '7 Days') },
++    { key: 30, value: t('30_days', '30 Days') },
++    { key: 90, value: t('90_days', '90 Days') },
++  ].filter((p) => !page || page.analyticsDays.includes(p.key));
++  // a platform can offer fewer periods than the one chosen
++  const shown = options.some((p) => p.key === days)
++    ? days
++    : options[0]?.key || 7;
++
++  // the overview says which days its numbers are from
++  const { data: overview } = useOverview({ date: shown });
++  const stored = !page && overview?.numbers;
++  const from = stored ? stored.from : dayjs().subtract(shown, 'day');
++  const to = stored ? stored.to : dayjs();
  
-   if (!sortedIntegrations.length && !isLoading) {
+   if (isLoading) {
+     return (
+-      <div className="bg-newBgColorInner p-[20px] flex flex-1 flex-col gap-[15px] transition-all items-center justify-center">
++      <div className="bg-newBgColorInner flex-1 flex items-center justify-center">
+         <LoadingComponent />
+       </div>
+     );
+   }
+ 
+-  if (!sortedIntegrations.length && !isLoading) {
++  if (!data.length) {
      return (
 -      <div className="bg-newBgColorInner p-[20px] flex flex-col gap-[15px] transition-all flex-1 justify-center items-center text-center">
 -        <div>
@@ -18088,168 +20121,291 @@ index 5c331c1e..55c536da 100644
        </div>
      );
    }
-@@ -149,18 +149,18 @@ export const PlatformAnalytics = () => {
-     <>
-       <div
-         className={clsx(
+   return (
+-    <>
+-      <div
+-        className={clsx(
 -          'bg-newBgColorInner p-[20px] mobile:p-[12px] flex flex-col gap-[15px] transition-all mobile:w-full',
 -          collapseMenu === '1' ? 'group sidebar w-[100px]' : 'w-[260px]'
-+          'bg-newBgColorInner p-[16px] mobile:px-[16px] mobile:py-[10px] flex flex-col gap-[15px] shrink-0 mobile:w-full',
-+          collapseMenu === '1' ? 'group sidebar w-[84px]' : 'w-[248px]'
-         )}
-       >
-         <div className="flex gap-[12px] flex-col">
-           <div className="flex items-center mobile:hidden">
+-        )}
+-      >
+-        <div className="flex gap-[12px] flex-col">
+-          <div className="flex items-center mobile:hidden">
 -            <h2 className="group-[.sidebar]:hidden flex-1 text-[20px] font-[500]">
-+            <h2 className="group-[.sidebar]:hidden flex-1 text-[15px] font-[700]">
-               {t('channels')}
-             </h2>
-             <div
-               onClick={() => setCollapseMenu(collapseMenu === '1' ? '0' : '1')}
+-              {t('channels')}
+-            </h2>
+-            <div
+-              onClick={() => setCollapseMenu(collapseMenu === '1' ? '0' : '1')}
 -              className="group-[.sidebar]:rotate-[180deg] group-[.sidebar]:mx-auto text-btnText bg-btnSimple rounded-[6px] w-[24px] h-[24px] flex items-center justify-center cursor-pointer select-none"
-+              className="group-[.sidebar]:rotate-[180deg] group-[.sidebar]:mx-auto text-textItemBlur hover:text-newTextColor hover:bg-btnSimple rounded-[8px] w-[28px] h-[28px] flex items-center justify-center cursor-pointer select-none"
++    <CalendarContext.Provider
++      value={{
++        ...calendar,
++        integrations: channels || [],
++        allIntegrations: channels || [],
++      }}
++    >
++      <div className="bg-newBgColorInner flex-1 min-w-0 flex flex-col gap-[16px] p-[20px] mobile:px-[16px] mobile:py-[12px]">
++        {page && (
++          <button
++            type="button"
++            onClick={() => router.push('/analytics')}
++            className="self-start h-[36px] mobile:h-[44px] -ms-[10px] px-[10px] rounded-[8px] flex items-center gap-[8px] text-[14px] font-[600] text-textItemBlur hover:text-newTextColor hover:bg-btnSimple transition-colors"
++          >
++            <svg
++              width="7"
++              height="13"
++              viewBox="0 0 7 13"
++              fill="none"
++              aria-hidden="true"
++              className="rtl:rotate-180"
              >
-               <svg
-                 xmlns="http://www.w3.org/2000/svg"
-@@ -179,14 +179,17 @@ export const PlatformAnalytics = () => {
-               </svg>
+-              <svg
+-                xmlns="http://www.w3.org/2000/svg"
+-                width="7"
+-                height="13"
+-                viewBox="0 0 7 13"
+-                fill="none"
+-              >
+-                <path
+-                  d="M6 11.5L1 6.5L6 1.5"
+-                  stroke="currentColor"
+-                  strokeWidth="1.5"
+-                  strokeLinecap="round"
+-                  strokeLinejoin="round"
+-                />
+-              </svg>
++              <path
++                d="M6 11.5L1 6.5L6 1.5"
++                stroke="currentColor"
++                strokeWidth="1.5"
++                strokeLinecap="round"
++                strokeLinejoin="round"
++              />
++            </svg>
++            {current?.name || t('all_pages', 'All Pages')}
++          </button>
++        )}
++        <div className="flex flex-wrap items-center gap-[12px]">
++          <div className="flex-1 flex items-center gap-[12px] min-w-0 mobile:basis-full">
++            {page && (
++              <ImageWithFallback
++                fallbackSrc="/no-picture.jpg"
++                src={page.picture || '/no-picture.jpg'}
++                alt=""
++                width={44}
++                height={44}
++                className="w-[44px] h-[44px] shrink-0 rounded-[12px]"
++              />
++            )}
++            <div className="min-w-0">
++              <h2 className="text-[20px] mobile:text-[17px] font-[700] tracking-[-0.01em] truncate">
++                {page?.name || current?.name || t('all_pages', 'All Pages')}
++              </h2>
++              <div className="text-[13px] text-textItemBlur">
++                {dayjs(from).format('MMM D')} -{' '}
++                {dayjs(to).format('MMM D, YYYY')}
++              </div>
              </div>
            </div>
 -          <div className="flex gap-[15px] mobile:gap-[12px] flex-col mobile:flex-row mobile:overflow-x-auto mobile:ps-[12px] mobile:pt-[6px] mobile:pb-[6px] scrollbar scrollbar-thumb-fifth scrollbar-track-newBgColor">
-+          <div className="flex gap-[2px] mobile:gap-[6px] flex-col mobile:flex-row mobile:overflow-x-auto mobile:scrollbar-none -mx-[6px] mobile:-mx-[16px] mobile:px-[16px] group-[.sidebar]:mx-0 scrollbar scrollbar-thumb-fifth scrollbar-track-newBgColor">
-             {sortedIntegrations.map((integration, index) => (
-               <div
-                 key={integration.id}
-                 onClick={() => {
-                   if (integration.refreshNeeded) {
-                     toaster.show(
+-            {sortedIntegrations.map((integration, index) => (
+-              <div
+-                key={integration.id}
+-                onClick={() => {
+-                  if (integration.refreshNeeded) {
+-                    toaster.show(
 -                      'Please reconnect the channel from the calendar',
-+                      t(
-+                        'reconnect_on_pages',
-+                        'Connect this Page again on the Pages screen first'
-+                      ),
-                       'warning'
-                     );
-                     return;
-@@ -198,15 +201,12 @@ export const PlatformAnalytics = () => {
-                   setCurrent(index);
-                 }}
+-                      'warning'
+-                    );
+-                    return;
+-                  }
+-                  setRefresh(true);
+-                  setTimeout(() => {
+-                    setRefresh(false);
+-                  }, 10);
+-                  setCurrent(index);
+-                }}
++          {!page && (
++            <button
++              type="button"
++              onClick={() => router.push('/analytics/report')}
++              className="h-[42px] mobile:h-[44px] px-[16px] rounded-[10px] bg-btnSimple text-btnText text-[14px] font-[600] whitespace-nowrap hover:brightness-95"
++            >
++              {t('report_open', 'Monthly report')}
++            </button>
++          )}
++          <div className="flex p-[3px] gap-[2px] rounded-[11px] bg-btnSimple text-[14px] font-[600] mobile:flex-1">
++            {options.map((option) => (
++              <button
++                type="button"
++                aria-pressed={shown === option.key}
++                key={option.key}
++                onClick={() => setDays(option.key)}
                  className={clsx(
 -                  'flex gap-[12px] items-center group/profile justify-center hover:bg-boxHover rounded-e-[8px] mobile:shrink-0',
 -                  currentIntegration.id !== integration.id && 'cursor-pointer',
 -                  currentIntegration.id !== integration.id &&
 -                    !isBrandMark(integration.identifier) &&
 -                    'opacity-20 hover:opacity-100'
-+                  'flex gap-[12px] items-center p-[6px] rounded-[10px] text-[14px] font-[500] group/profile mobile:shrink-0 cursor-pointer transition-colors',
-+                  currentIntegration.id === integration.id
-+                    ? 'bg-boxFocused text-textItemFocused'
-+                    : 'hover:bg-boxHover'
++                  'h-[36px] mobile:h-[38px] px-[14px] whitespace-nowrap rounded-[8px] transition-colors mobile:flex-1 mobile:px-[4px]',
++                  shown === option.key
++                    ? 'text-textItemFocused bg-newBgColorInner shadow-sm'
++                    : 'text-textItemBlur hover:text-newTextColor'
                  )}
                >
 -                {/* a brand mark can't be dimmed with its row: the avatar and
 -                    the name are instead (see isBrandMark) */}
-                 <div
-                   className={clsx(
-                     'relative rounded-full flex justify-center items-center gap-[6px]',
-@@ -240,47 +240,36 @@ export const PlatformAnalytics = () => {
-                       ↻
-                     </div>
-                   )}
+-                <div
+-                  className={clsx(
+-                    'relative rounded-full flex justify-center items-center gap-[6px]',
+-                    isBrandMark(integration.identifier)
+-                      ? 'isolate'
+-                      : integration.disabled && 'opacity-50'
+-                  )}
+-                >
+-                  {(integration.inBetweenSteps ||
+-                    integration.refreshNeeded) && (
+-                    <div className="absolute start-0 top-0 w-[39px] h-[46px] cursor-pointer">
+-                      <div className="bg-red-500 w-[15px] h-[15px] rounded-full -start-[7px] top-[5px] absolute z-[200] text-[10px] flex justify-center items-center">
+-                        !
+-                      </div>
+-                      <div className="bg-primary/60 w-[39px] h-[46px] start-0 top-0 absolute rounded-full z-[199]" />
+-                    </div>
+-                  )}
+-                  {!!suggestedFeatures('analytics', integration).length && (
+-                    <div
+-                      className="bg-amber-600 text-white font-bold w-[15px] h-[15px] rounded-full -start-[7px] top-[5px] absolute z-[200] text-[10px] flex justify-center items-center cursor-pointer"
+-                      data-tooltip-id="tooltip"
+-                      data-tooltip-content={t(
+-                        'reconnect_suggested',
+-                        'Reconnect suggested, click to see why.'
+-                      )}
+-                      onClick={(e) => {
+-                        e.stopPropagation();
+-                        reconnectSuggested(integration)();
+-                      }}
+-                    >
+-                      ↻
+-                    </div>
+-                  )}
 -                  <div className="h-full w-[4px] -ms-[12px] rounded-s-[3px] opacity-0 group-hover/profile:opacity-100 transition-opacity">
 -                    <SVGLine />
 -                  </div>
-                   <ImageWithFallback
-                     fallbackSrc={`/icons/platforms/${integration.identifier}.png`}
-                     src={integration.picture}
-                     className={clsx(
-                       'rounded-[8px]',
-                       isBrandMark(integration.identifier) &&
+-                  <ImageWithFallback
+-                    fallbackSrc={`/icons/platforms/${integration.identifier}.png`}
+-                    src={integration.picture}
+-                    className={clsx(
+-                      'rounded-[8px]',
+-                      isBrandMark(integration.identifier) &&
 -                        (currentIntegration.id !== integration.id
 -                          ? 'opacity-20 group-hover/profile:opacity-100'
 -                          : integration.disabled && 'opacity-50')
-+                        integration.disabled &&
-+                        'opacity-50'
-                     )}
-                     alt={integration.identifier}
-                     width={36}
-                     height={36}
-                   />
-                   {/* a brand mark stays above the reconnect overlay (z-[199]),
+-                    )}
+-                    alt={integration.identifier}
+-                    width={36}
+-                    height={36}
+-                  />
+-                  {/* a brand mark stays above the reconnect overlay (z-[199]),
 -                      the wrapper is isolated so it stays under the tooltips,
 -                      it hangs a little off the corner to hide less of the
 -                      picture, and in a faded row it only shows with the hover */}
-+                      the wrapper is isolated so it stays under the tooltips
-+                      and it hangs a little off the corner to hide less of the
-+                      picture */}
-                   <PlatformIcon
-                     identifier={integration.identifier}
-                     size={18.41}
-                     inactive={integration.disabled}
-                     className="absolute bottom-[5px] -end-[5px]"
-                     iconClassName="z-10 rounded-[8px] border border-fifth"
+-                  <PlatformIcon
+-                    identifier={integration.identifier}
+-                    size={18.41}
+-                    inactive={integration.disabled}
+-                    className="absolute bottom-[5px] -end-[5px]"
+-                    iconClassName="z-10 rounded-[8px] border border-fifth"
 -                    markClassName={clsx(
 -                      'z-[201] -mb-[5px] -me-[3px] bg-newBgColorInner group-hover/profile:bg-boxHover',
 -                      currentIntegration.id !== integration.id &&
 -                        'hidden group-hover/profile:flex'
 -                    )}
-+                    markClassName="z-[201] -mb-[5px] -me-[3px] bg-newBgColorInner"
-                   />
-                 </div>
-                 <div
-                   className={clsx(
+-                  />
+-                </div>
+-                <div
+-                  className={clsx(
 -                    'flex-1 whitespace-nowrap text-ellipsis overflow-hidden group-[.sidebar]:hidden mobile:hidden',
 -                    currentIntegration.id !== integration.id &&
 -                      isBrandMark(integration.identifier)
 -                      ? 'opacity-20 group-hover/profile:opacity-100'
 -                      : integration.disabled && 'opacity-50'
-+                    'flex-1 truncate group-[.sidebar]:hidden mobile:pe-[8px]',
-+                    integration.disabled && 'opacity-50'
-                   )}
-                 >
-                   {integration.name}
-@@ -295,7 +284,7 @@ export const PlatformAnalytics = () => {
-           <div className="flex-1 flex flex-col gap-[14px]">
-             <div className="flex items-center justify-between gap-[12px] mobile:flex-col mobile:items-stretch">
-               <div className="flex flex-col min-w-0">
+-                  )}
+-                >
+-                  {integration.name}
+-                </div>
+-              </div>
++                {option.value}
++              </button>
+             ))}
+           </div>
+         </div>
+-      </div>
+-      <div className="bg-newBgColorInner flex-1 min-w-0 flex-col flex p-[20px] mobile:p-[12px] gap-[12px]">
+-        {!!options.length && (
+-          <div className="flex-1 flex flex-col gap-[14px]">
+-            <div className="flex items-center justify-between gap-[12px] mobile:flex-col mobile:items-stretch">
+-              <div className="flex flex-col min-w-0">
 -                <div className="text-[18px] font-[600] truncate">
-+                <div className="text-[20px] font-[700] tracking-[-0.01em] truncate">
-                   {currentIntegration?.name}
-                 </div>
-                 <div className="text-[13px] text-textItemBlur">
-@@ -303,17 +292,18 @@ export const PlatformAnalytics = () => {
-                   {dayjs().format('MMM D, YYYY')}
-                 </div>
-               </div>
+-                  {currentIntegration?.name}
+-                </div>
+-                <div className="text-[13px] text-textItemBlur">
+-                  {dayjs().subtract(keys, 'day').format('MMM D')} -{' '}
+-                  {dayjs().format('MMM D, YYYY')}
+-                </div>
+-              </div>
 -              <div className="flex p-[4px] border border-newTableBorder rounded-[8px] text-[14px] font-[500]">
-+              <div className="flex p-[3px] gap-[2px] rounded-[11px] bg-btnSimple text-[14px] font-[600]">
-                 {options.map((option) => (
-                   <button
-                     type="button"
-+                    aria-pressed={keys === option.key}
-                     key={option.key}
-                     onClick={() => setKey(option.key)}
-                     className={clsx(
+-                {options.map((option) => (
+-                  <button
+-                    type="button"
+-                    key={option.key}
+-                    onClick={() => setKey(option.key)}
+-                    className={clsx(
 -                      'pt-[6px] pb-[5px] px-[12px] min-w-[80px] text-center rounded-[6px] mobile:flex-1 mobile:min-w-0',
-+                      'h-[36px] px-[14px] whitespace-nowrap rounded-[8px] transition-colors mobile:flex-1 mobile:px-0',
-                       keys === option.key
+-                      keys === option.key
 -                        ? 'text-textItemFocused bg-boxFocused'
 -                        : 'text-textItemBlur'
-+                        ? 'text-textItemFocused bg-newBgColorInner shadow-sm'
-+                        : 'text-textItemBlur hover:text-newTextColor'
-                     )}
-                   >
-                     {option.value}
-@@ -323,7 +313,9 @@ export const PlatformAnalytics = () => {
-             </div>
-             <div className="flex-1">
-               {!!keys && !!currentIntegration && !refresh && (
+-                    )}
+-                  >
+-                    {option.value}
+-                  </button>
+-                ))}
+-              </div>
+-            </div>
+-            <div className="flex-1">
+-              {!!keys && !!currentIntegration && !refresh && (
 -                <RenderAnalytics integration={currentIntegration} date={keys} />
-+                <RenderAnalytics
-+                  key={currentIntegration.id}
-+                  integration={currentIntegration} date={keys} />
++        {page && !!suggestedFeatures('analytics', page).length && (
++          <div className="flex flex-wrap items-center gap-x-[16px] px-[16px] py-[6px] rounded-[10px] bg-btnSimple text-[14px]">
++            <span className="flex-1 min-w-[180px] py-[6px]">
++              {t(
++                'page_numbers_missing',
++                'Some numbers of this Page need a permission it does not have yet.'
                )}
-             </div>
+-            </div>
++            </span>
++            <button
++              type="button"
++              onClick={reconnectSuggested(page)}
++              className="h-[36px] mobile:h-[44px] font-[600] text-textItemFocused hover:underline"
++            >
++              {t('page_renew', 'Renew connection')}
++            </button>
            </div>
+         )}
++        {page ? (
++          <RenderAnalytics key={page.id} integration={page} date={shown} />
++        ) : (
++          <AnalyticsOverview
++            days={shown}
++            pages={data}
++            onOpen={(id) => router.push(`/analytics?page=${id}`)}
++          />
++        )}
+       </div>
+-    </>
++    </CalendarContext.Provider>
+   );
+ };
 diff --git a/apps/frontend/src/components/platform-analytics/render.analytics.tsx b/apps/frontend/src/components/platform-analytics/render.analytics.tsx
 index 12c02f67..7845c9a0 100644
 --- a/apps/frontend/src/components/platform-analytics/render.analytics.tsx
@@ -18272,6 +20428,143 @@ index 12c02f67..7845c9a0 100644
        >
          <svg
            width="16"
+diff --git a/apps/frontend/src/components/platform-analytics/use.overview.ts b/apps/frontend/src/components/platform-analytics/use.overview.ts
+new file mode 100644
+index 00000000..00ed188d
+--- /dev/null
++++ b/apps/frontend/src/components/platform-analytics/use.overview.ts
+@@ -0,0 +1,131 @@
++import { useCallback } from 'react';
++import useSWR from 'swr';
++import { useFetch } from '@gitroom/helpers/utils/custom.fetch';
++import { useGroup } from '@gitroom/frontend/components/groups/use.group';
++import { AnalyticsMetric } from '@gitroom/frontend/components/platform-analytics/analytics.metric';
++import { useT } from '@gitroom/react/translation/get.transation.service.client';
++
++export interface Totals {
++  views: number;
++  engagement: number;
++  follows: number;
++  posts: number;
++}
++
++export interface PageTotals extends Totals {
++  id: string;
++  previous: Totals | null;
++}
++
++export interface Overview {
++  // some Pages are being asked for their numbers right now
++  collecting: boolean;
++  updated?: string;
++  pages: Array<{ id: string; name: string; picture?: string }>;
++  numbers: null | {
++    from: string;
++    to: string;
++    totals: Totals;
++    previous: Totals | null;
++    series: Array<{ date: string } & Omit<Totals, 'posts'>>;
++    pages: PageTotals[];
++  };
++}
++
++export interface BestPost {
++  id: string;
++  group: string;
++  integrationId: string;
++  content: string;
++  image: string;
++  publishDate: string;
++  releaseURL?: string;
++  views: number | null;
++  reactions: number | null;
++  comments: number | null;
++  clicks: number | null;
++}
++
++export type Period = { date: number } | { month: string };
++
++// The stored numbers of the chosen group
++const useStored = <T>(
++  path: string,
++  query: Record<string, string>,
++  refreshInterval?: (data?: T) => number
++) => {
++  const fetch = useFetch();
++  const { group } = useGroup();
++  const load = useCallback(async (url: string): Promise<T> => {
++    const response = await fetch(url);
++    if (!response.ok) {
++      throw new Error('numbers');
++    }
++    return response.json();
++  }, []);
++  const search = new URLSearchParams({
++    ...query,
++    ...(group ? { customer: group } : {}),
++  });
++  return useSWR<T>(`${path}?${search}`, load, {
++    revalidateOnFocus: false,
++    ...(refreshInterval ? { refreshInterval } : {}),
++  });
++};
++
++const asQuery = (period: Period): Record<string, string> =>
++  'month' in period
++    ? { month: period.month }
++    : { date: String(period.date) };
++
++export const useOverview = (period: Period) =>
++  useStored<Overview>('/analytics/overview', asQuery(period), (data) =>
++    data?.collecting ? 5000 : 0
++  );
++
++// while numbers arrive the lists are asked for again
++export const useBestPosts = (
++  period: Period,
++  sort: string,
++  collecting?: boolean
++) =>
++  useStored<BestPost[]>(
++    '/analytics/overview/posts',
++    { ...asQuery(period), sort },
++    () => (collecting ? 10000 : 0)
++  );
++
++export const usePostTimes = (collecting?: boolean) =>
++  useStored<Array<{ date: string; views: number; integrationId: string }>>(
++    '/analytics/overview/times',
++    {},
++    () => (collecting ? 10000 : 0)
++  );
++
++// The four numbers, in the shape the tiles and the chart take
++export const useOverviewMetrics = (numbers: Overview['numbers']) => {
++  const t = useT();
++  if (!numbers) {
++    return [];
++  }
++  const { totals, previous, series, from, to } = numbers;
++  const metric = (
++    id: keyof Totals,
++    label: string
++  ): AnalyticsMetric & { id: keyof Totals } => ({
++    id,
++    label,
++    data:
++      id === 'posts'
++        ? []
++        : series.map((day) => ({ date: day.date, total: day[id] })),
++    total: String(totals[id]),
++    ...(previous ? { previous: { total: String(previous[id]), from, to } } : {}),
++  });
++  return [
++    metric('views', t('number_views', 'Views')),
++    metric('engagement', t('number_engagement', 'Engagement')),
++    metric('follows', t('number_follows', 'New followers')),
++    metric('posts', t('number_posts', 'Posts published')),
++  ];
++};
 diff --git a/apps/frontend/src/components/plugs/plug.tsx b/apps/frontend/src/components/plugs/plug.tsx
 index 91da85c7..7641911f 100644
 --- a/apps/frontend/src/components/plugs/plug.tsx
@@ -18995,7 +21288,7 @@ index 11ad6f4c..e32958ac 100644
              <div>
                <SafeImage
 diff --git a/apps/frontend/src/components/settings/global.settings.tsx b/apps/frontend/src/components/settings/global.settings.tsx
-index e925c19a..51908dea 100644
+index e925c19a..11f18f17 100644
 --- a/apps/frontend/src/components/settings/global.settings.tsx
 +++ b/apps/frontend/src/components/settings/global.settings.tsx
 @@ -1,5 +1,6 @@
@@ -19005,21 +21298,34 @@ index e925c19a..51908dea 100644
  import React from 'react';
  import { useT } from '@gitroom/react/translation/get.transation.service.client';
  import dynamic from 'next/dynamic';
-@@ -20,13 +21,16 @@ export const GlobalSettings = () => {
+@@ -20,13 +21,28 @@ export const GlobalSettings = () => {
    const t = useT();
    return (
      <div className="flex flex-col">
 -      <h3 className="text-[20px]">{t('global_settings', 'Global Settings')}</h3>
 +      <h3 className="text-[20px] font-[700] tracking-[-0.01em]">
-+        {t('global_settings', 'Global Settings')}
++        {t('settings_account', 'Account')}
 +      </h3>
        <AuthenticationComponent />
        <MetricComponent />
        <EmailNotificationsComponent />
++      <DeleteAccountComponent />
++      <SourceCodeComponent />
++    </div>
++  );
++};
++
++// Who may change these is decided by each of them
++export const LinkSettings = () => {
++  const t = useT();
++  return (
++    <div className="flex flex-col">
++      <h3 className="text-[20px] font-[700] tracking-[-0.01em]">
++        {t('settings_links', 'Links')}
++      </h3>
        <ShortlinkPreferenceComponent />
        <AutoLinkPreviewComponent />
-       <DeleteAccountComponent />
-+      <SourceCodeComponent />
+-      <DeleteAccountComponent />
      </div>
    );
  };
@@ -20400,6 +22706,81 @@ index 07f1172a..fd064449 100644
          newChart1: 'var(--new-chart-1)',
          newChart2: 'var(--new-chart-2)',
          newChart3: 'var(--new-chart-3)',
+diff --git a/apps/orchestrator/src/activities/integrations.activity.ts b/apps/orchestrator/src/activities/integrations.activity.ts
+index 7aa92fd3..b5a8d1e1 100644
+--- a/apps/orchestrator/src/activities/integrations.activity.ts
++++ b/apps/orchestrator/src/activities/integrations.activity.ts
+@@ -1,6 +1,7 @@
+ import { Injectable } from '@nestjs/common';
+ import { Activity, ActivityMethod } from 'nestjs-temporal-core';
+ import { IntegrationService } from '@gitroom/nestjs-libraries/database/prisma/integrations/integration.service';
++import { NumbersService } from '@gitroom/nestjs-libraries/database/prisma/numbers/numbers.service';
+ import { Integration } from '@prisma/client';
+ import { RefreshIntegrationService } from '@gitroom/nestjs-libraries/integrations/refresh.integration.service';
+ 
+@@ -9,7 +10,8 @@ import { RefreshIntegrationService } from '@gitroom/nestjs-libraries/integration
+ export class IntegrationsActivity {
+   constructor(
+     private _integrationService: IntegrationService,
+-    private _refreshIntegrationService: RefreshIntegrationService
++    private _refreshIntegrationService: RefreshIntegrationService,
++    private _numbersService: NumbersService
+   ) {}
+ 
+   @ActivityMethod()
+@@ -23,6 +25,11 @@ export class IntegrationsActivity {
+     );
+   }
+ 
++  @ActivityMethod()
++  async collectNumbers(after?: string) {
++    return this._numbersService.collectBatch(after);
++  }
++
+   @ActivityMethod()
+   async encryptStoredTokens(afterId?: string) {
+     return this._integrationService.encryptStoredTokens(afterId);
+diff --git a/apps/orchestrator/src/workflows/collect.numbers.workflow.ts b/apps/orchestrator/src/workflows/collect.numbers.workflow.ts
+new file mode 100644
+index 00000000..6dca82ab
+--- /dev/null
++++ b/apps/orchestrator/src/workflows/collect.numbers.workflow.ts
+@@ -0,0 +1,26 @@
++import { continueAsNew, proxyActivities, sleep } from '@temporalio/workflow';
++import type { IntegrationsActivity } from '@gitroom/orchestrator/activities/integrations.activity';
++
++const { collectNumbers } = proxyActivities<IntegrationsActivity>({
++  startToCloseTimeout: '20 minute',
++  retry: {
++    maximumAttempts: 3,
++    backoffCoefficient: 1,
++    initialInterval: '2 minutes',
++  },
++});
++
++// Daily: the numbers of every connected Page, a few Pages an activity
++export async function collectNumbersWorkflow() {
++  try {
++    let after: string | null = null;
++    do {
++      after = await collectNumbers(after || undefined);
++    } while (after);
++  } catch (err) {
++    /** a failed day is tried again the next day **/
++  }
++
++  await sleep('1 day');
++  return await continueAsNew<typeof collectNumbersWorkflow>();
++}
+diff --git a/apps/orchestrator/src/workflows/index.ts b/apps/orchestrator/src/workflows/index.ts
+index 47b9b49a..08bb7865 100644
+--- a/apps/orchestrator/src/workflows/index.ts
++++ b/apps/orchestrator/src/workflows/index.ts
+@@ -25,3 +25,4 @@ export * from './clipping.workflow.v2';
+ export * from './encrypt.tokens.workflow';
+ export * from './automation.workflow';
+ export * from './automation.cleanup.workflow';
++export * from './collect.numbers.workflow';
 diff --git a/libraries/nestjs-libraries/src/database/prisma/autopost/autopost.service.ts b/libraries/nestjs-libraries/src/database/prisma/autopost/autopost.service.ts
 index 22a4ff9a..a20cf84a 100644
 --- a/libraries/nestjs-libraries/src/database/prisma/autopost/autopost.service.ts
@@ -20433,6 +22814,68 @@ index 22a4ff9a..a20cf84a 100644
      const structuredOutput = model.withStructuredOutput(dallePrompt);
      const { generatedTextToBeSentToDallE } =
        await ChatPromptTemplate.fromTemplate(
+diff --git a/libraries/nestjs-libraries/src/database/prisma/database.module.ts b/libraries/nestjs-libraries/src/database/prisma/database.module.ts
+index 924bedad..9ef0a602 100644
+--- a/libraries/nestjs-libraries/src/database/prisma/database.module.ts
++++ b/libraries/nestjs-libraries/src/database/prisma/database.module.ts
+@@ -45,6 +45,8 @@ import { SignatureRepository } from '@gitroom/nestjs-libraries/database/prisma/s
+ import { SignatureService } from '@gitroom/nestjs-libraries/database/prisma/signatures/signature.service';
+ import { AutopostRepository } from '@gitroom/nestjs-libraries/database/prisma/autopost/autopost.repository';
+ import { AutopostService } from '@gitroom/nestjs-libraries/database/prisma/autopost/autopost.service';
++import { NumbersRepository } from '@gitroom/nestjs-libraries/database/prisma/numbers/numbers.repository';
++import { NumbersService } from '@gitroom/nestjs-libraries/database/prisma/numbers/numbers.service';
+ import { SetsService } from '@gitroom/nestjs-libraries/database/prisma/sets/sets.service';
+ import { SetsRepository } from '@gitroom/nestjs-libraries/database/prisma/sets/sets.repository';
+ import { ThirdPartyRepository } from '@gitroom/nestjs-libraries/database/prisma/third-party/third-party.repository';
+@@ -116,6 +118,8 @@ import { AdminStatsService } from '@gitroom/nestjs-libraries/database/prisma/adm
+     XPixelProvider,
+     LinkedInPixelProvider,
+     ShortLinkService,
++    NumbersRepository,
++    NumbersService,
+     SetsService,
+     SetsRepository,
+     ThirdPartyRepository,
+diff --git a/libraries/nestjs-libraries/src/database/prisma/integrations/integration.repository.ts b/libraries/nestjs-libraries/src/database/prisma/integrations/integration.repository.ts
+index 5e8bf028..64b55187 100644
+--- a/libraries/nestjs-libraries/src/database/prisma/integrations/integration.repository.ts
++++ b/libraries/nestjs-libraries/src/database/prisma/integrations/integration.repository.ts
+@@ -23,6 +23,8 @@ export class IntegrationRepository {
+     private _exisingPlugData: PrismaRepository<'exisingPlugData'>,
+     private _customers: PrismaRepository<'customer'>,
+     private _mentions: PrismaRepository<'mentions'>,
++    private _pageDay: PrismaRepository<'pageDay'>,
++    private _postNumbers: PrismaRepository<'postNumbers'>,
+     private _encryptionService: EncryptionService
+   ) {}
+ 
+@@ -1055,7 +1057,17 @@ export class IntegrationRepository {
+     });
+   }
+ 
+-  deleteChannel(org: string, id: string) {
++  // The collected numbers go with the Page: they can be asked for again when
++  // it is connected again
++  private async deleteNumbers(integration: { organizationId: string; id?: string }) {
++    await this._pageDay.model.pageDay.deleteMany({ where: { integration } });
++    await this._postNumbers.model.postNumbers.deleteMany({
++      where: { post: { integration } },
++    });
++  }
++
++  async deleteChannel(org: string, id: string) {
++    await this.deleteNumbers({ organizationId: org, id });
+     return this._integration.model.integration.update({
+       select: {
+         id: true,
+@@ -1071,6 +1083,7 @@ export class IntegrationRepository {
+   }
+ 
+   async deleteIntegrationsForAccount(org: string) {
++    await this.deleteNumbers({ organizationId: org });
+     const hash = (value: string) =>
+       createHash('md5').update(value).digest('hex');
+ 
 diff --git a/libraries/nestjs-libraries/src/database/prisma/media/media.service.ts b/libraries/nestjs-libraries/src/database/prisma/media/media.service.ts
 index a99115f2..06a9c4a9 100644
 --- a/libraries/nestjs-libraries/src/database/prisma/media/media.service.ts
@@ -20464,6 +22907,591 @@ index a99115f2..06a9c4a9 100644
      try {
        const video = await this.validateVideoRequest(org, body);
  
+diff --git a/libraries/nestjs-libraries/src/database/prisma/numbers/numbers.repository.ts b/libraries/nestjs-libraries/src/database/prisma/numbers/numbers.repository.ts
+new file mode 100644
+index 00000000..2b68df61
+--- /dev/null
++++ b/libraries/nestjs-libraries/src/database/prisma/numbers/numbers.repository.ts
+@@ -0,0 +1,194 @@
++import { Injectable } from '@nestjs/common';
++import { PrismaRepository } from '@gitroom/nestjs-libraries/database/prisma/prisma.service';
++
++export interface DayNumbers {
++  date: string; // YYYY-MM-DD
++  views?: number;
++  engagement?: number;
++  follows?: number;
++}
++
++export interface PostTotals {
++  views?: number;
++  reactions?: number;
++  comments?: number;
++  clicks?: number;
++}
++
++export type PostSort = keyof PostTotals;
++
++@Injectable()
++export class NumbersRepository {
++  constructor(
++    private _pageDay: PrismaRepository<'pageDay'>,
++    private _postNumbers: PrismaRepository<'postNumbers'>,
++    private _integration: PrismaRepository<'integration'>,
++    private _post: PrismaRepository<'post'>
++  ) {}
++
++  // The Pages of every workspace, in batches, for the daily collection
++  pagesToCollect(providers: string[], after: string | undefined, take: number) {
++    return this._integration.model.integration.findMany({
++      where: {
++        providerIdentifier: { in: providers },
++        deletedAt: null,
++        disabled: false,
++        refreshNeeded: false,
++        inBetweenSteps: false,
++        ...(after ? { id: { gt: after } } : {}),
++      },
++      orderBy: { id: 'asc' },
++      take,
++      select: { id: true, organizationId: true },
++    });
++  }
++
++  pages(orgId: string, providers: string[], customer?: string) {
++    return this._integration.model.integration.findMany({
++      where: {
++        organizationId: orgId,
++        providerIdentifier: { in: providers },
++        deletedAt: null,
++        ...(customer ? { customerId: customer } : {}),
++      },
++      select: {
++        id: true,
++        name: true,
++        customName: true,
++        picture: true,
++        disabled: true,
++        refreshNeeded: true,
++        inBetweenSteps: true,
++      },
++    });
++  }
++
++  async lastDay(integrationId: string) {
++    return (
++      await this._pageDay.model.pageDay.findFirst({
++        where: { integrationId },
++        orderBy: { date: 'desc' },
++        select: { date: true },
++      })
++    )?.date;
++  }
++
++  // The platform corrects its last days, so a day can be saved again
++  async saveDays(integrationId: string, days: DayNumbers[]) {
++    const { count } = await this._pageDay.model.pageDay.createMany({
++      data: days.map((day) => ({ integrationId, ...day })),
++      skipDuplicates: true,
++    });
++    if (count === days.length) {
++      return;
++    }
++    for (const { date, ...numbers } of days.slice(-7)) {
++      await this._pageDay.model.pageDay.update({
++        where: { integrationId_date: { integrationId, date } },
++        data: numbers,
++      });
++    }
++  }
++
++  savePost(postId: string, totals: PostTotals) {
++    return this._postNumbers.model.postNumbers.upsert({
++      where: { postId },
++      create: { postId, ...totals },
++      update: totals,
++    });
++  }
++
++  bounds(ids: string[]) {
++    return this._pageDay.model.pageDay.groupBy({
++      by: ['integrationId'],
++      where: { integrationId: { in: ids } },
++      _min: { date: true },
++      _max: { date: true },
++    });
++  }
++
++  // after < date <= to
++  totalsByPage(ids: string[], after: string, to: string) {
++    return this._pageDay.model.pageDay.groupBy({
++      by: ['integrationId'],
++      where: { integrationId: { in: ids }, date: { gt: after, lte: to } },
++      _sum: { views: true, engagement: true, follows: true },
++    });
++  }
++
++  totalsByDay(ids: string[], after: string, to: string) {
++    return this._pageDay.model.pageDay.groupBy({
++      by: ['date'],
++      where: { integrationId: { in: ids }, date: { gt: after, lte: to } },
++      orderBy: { date: 'asc' },
++      _sum: { views: true, engagement: true, follows: true },
++    });
++  }
++
++  private published(orgId: string, ids: string[], from: Date, to?: Date) {
++    return {
++      organizationId: orgId,
++      integrationId: { in: ids },
++      state: 'PUBLISHED' as const,
++      deletedAt: null as null,
++      parentPostId: null as null,
++      publishDate: { gte: from, ...(to ? { lt: to } : {}) },
++    };
++  }
++
++  postsByPage(orgId: string, ids: string[], from: Date, to: Date) {
++    return this._post.model.post.groupBy({
++      by: ['integrationId'],
++      where: this.published(orgId, ids, from, to),
++      _count: { _all: true },
++    });
++  }
++
++  bestPosts(
++    orgId: string,
++    ids: string[],
++    from: Date,
++    to: Date,
++    sort: PostSort,
++    take: number
++  ) {
++    return this._postNumbers.model.postNumbers.findMany({
++      where: {
++        [sort]: { gt: 0 },
++        post: this.published(orgId, ids, from, to),
++      },
++      orderBy: [{ [sort]: 'desc' }, { postId: 'asc' }],
++      take,
++      select: {
++        views: true,
++        reactions: true,
++        comments: true,
++        clicks: true,
++        post: {
++          select: {
++            id: true,
++            group: true,
++            content: true,
++            image: true,
++            publishDate: true,
++            releaseURL: true,
++            integrationId: true,
++          },
++        },
++      },
++    });
++  }
++
++  // When posts went out and how many saw them, for the best days and hours
++  postTimes(orgId: string, ids: string[], from: Date, take: number) {
++    return this._postNumbers.model.postNumbers.findMany({
++      where: { views: { not: null }, post: this.published(orgId, ids, from) },
++      orderBy: { post: { publishDate: 'desc' } },
++      take,
++      select: {
++        views: true,
++        post: { select: { publishDate: true, integrationId: true } },
++      },
++    });
++  }
++}
+diff --git a/libraries/nestjs-libraries/src/database/prisma/numbers/numbers.service.ts b/libraries/nestjs-libraries/src/database/prisma/numbers/numbers.service.ts
+new file mode 100644
+index 00000000..42ff2716
+--- /dev/null
++++ b/libraries/nestjs-libraries/src/database/prisma/numbers/numbers.service.ts
+@@ -0,0 +1,379 @@
++import { Injectable } from '@nestjs/common';
++import { Organization } from '@prisma/client';
++import dayjs from 'dayjs';
++import utc from 'dayjs/plugin/utc';
++import { ioRedis } from '@gitroom/nestjs-libraries/redis/redis.service';
++import { stripHtmlValidation } from '@gitroom/helpers/utils/strip.html.validation';
++import { IntegrationManager } from '@gitroom/nestjs-libraries/integrations/integration.manager';
++import { AnalyticsData } from '@gitroom/nestjs-libraries/integrations/social/social.integrations.interface';
++import { IntegrationService } from '@gitroom/nestjs-libraries/database/prisma/integrations/integration.service';
++import { PostsService } from '@gitroom/nestjs-libraries/database/prisma/posts/posts.service';
++import {
++  DayNumbers,
++  NumbersRepository,
++  PostSort,
++  PostTotals,
++} from '@gitroom/nestjs-libraries/database/prisma/numbers/numbers.repository';
++
++dayjs.extend(utc);
++
++// Platforms whose daily numbers carry a `key`, see AnalyticsData
++const PROVIDERS = ['facebook'];
++const DAY = 'YYYY-MM-DD';
++const HOUR = 3600;
++
++const sum = (values: Array<number | null | undefined>) =>
++  values.reduce<number>((all, value) => all + (value || 0), 0);
++
++// The numbers of every Page, collected once a day and stored, so many Pages
++// open at once without asking the platform for each of them
++@Injectable()
++export class NumbersService {
++  constructor(
++    private _numbersRepository: NumbersRepository,
++    private _integrationService: IntegrationService,
++    private _integrationManager: IntegrationManager,
++    private _postsService: PostsService
++  ) {}
++
++  private stateKey(integrationId: string) {
++    return `numbers:${integrationId}`;
++  }
++
++  // One batch of the daily collection, returns where the next one starts
++  async collectBatch(after?: string, take = 5): Promise<string | null> {
++    const pages = await this._numbersRepository.pagesToCollect(
++      PROVIDERS,
++      after,
++      take
++    );
++    for (const page of pages) {
++      await this.collect(page.organizationId, page.id);
++    }
++    return pages.length === take ? pages[pages.length - 1].id : null;
++  }
++
++  // Once a day for a Page, whoever asks. The state is 'running', 'failed' or
++  // the time of the last collection.
++  async collect(orgId: string, integrationId: string) {
++    const state = this.stateKey(integrationId);
++    if (!(await ioRedis.set(state, 'running', 'EX', HOUR / 2, 'NX'))) {
++      return;
++    }
++
++    try {
++      await this.collectDays(orgId, integrationId);
++      await this.collectPosts(orgId, integrationId);
++      await ioRedis.set(state, new Date().toISOString(), 'EX', 20 * HOUR);
++    } catch (err) {
++      console.error('Collecting the numbers of a Page failed:', {
++        integrationId,
++        message: (err as Error)?.message,
++      });
++      await ioRedis.set(state, 'failed', 'EX', HOUR);
++    }
++  }
++
++  private async collectDays(orgId: string, integrationId: string) {
++    const last = await this._numbersRepository.lastDay(integrationId);
++    const days = last && dayjs.utc().diff(dayjs.utc(last), 'day') < 5 ? 7 : 90;
++
++    // refreshes the token when it has to
++    const recent = await this._integrationService.checkAnalytics(
++      { id: orgId } as Organization,
++      integrationId,
++      String(days)
++    );
++    if (!recent.length) {
++      return;
++    }
++
++    // The first time also the 90 days before, so there is a comparison
++    let earlier: AnalyticsData[] = [];
++    if (!last) {
++      const page = await this._integrationService.getIntegrationById(
++        orgId,
++        integrationId
++      );
++      earlier =
++        (await this._integrationManager
++          .getSocialIntegration(page!.providerIdentifier)
++          .analytics?.(page!.internalId, page!.token, 90, 90)
++          .catch((): AnalyticsData[] => [])) || [];
++    }
++
++    const byDate = new Map<string, DayNumbers>();
++    for (const { key, data } of [...earlier, ...recent]) {
++      if (!key) {
++        continue;
++      }
++      for (const point of data || []) {
++        const day = byDate.get(point.date) || { date: point.date };
++        day[key] = Math.round(Number(point.total) || 0);
++        byDate.set(point.date, day);
++      }
++    }
++
++    const list = [...byDate.values()].sort((a, b) =>
++      a.date.localeCompare(b.date)
++    );
++    if (list.length) {
++      await this._numbersRepository.saveDays(integrationId, list);
++    }
++  }
++
++  // Posts of the last 30 days, older ones hardly change any more
++  private async collectPosts(orgId: string, integrationId: string) {
++    const posts = await this._postsService.getPublishedPostIds(
++      orgId,
++      integrationId,
++      dayjs().subtract(30, 'day').toDate(),
++      50
++    );
++    for (const { id } of posts) {
++      const metrics = await this._postsService.checkPostAnalytics(
++        orgId,
++        id,
++        30
++      );
++      if (!Array.isArray(metrics) || !metrics.length) {
++        continue;
++      }
++      const value = (...labels: string[]) => {
++        const metric = metrics.find((p) => labels.includes(p.label));
++        const total = Number(metric?.total ?? metric?.data?.[0]?.total);
++        return metric && Number.isFinite(total) ? Math.round(total) : undefined;
++      };
++      const totals: PostTotals = {
++        // people who saw it; for a video, how often it was played
++        views: value('Impressions', 'Plays', 'Views'),
++        reactions: value('Reactions'),
++        comments: value('Comments'),
++        clicks: value('Clicks'),
++      };
++      await this._numbersRepository.savePost(id, totals);
++    }
++  }
++
++  private async pages(orgId: string, customer?: string) {
++    return this._numbersRepository.pages(orgId, PROVIDERS, customer);
++  }
++
++  // Pages that were not collected in the last day, a new one for example.
++  // Not awaited: the screen asks again while `collecting` is true.
++  private async collectMissing(
++    orgId: string,
++    pages: Awaited<ReturnType<NumbersRepository['pages']>>
++  ) {
++    const active = pages.filter(
++      (p) => !p.disabled && !p.refreshNeeded && !p.inBetweenSteps
++    );
++    if (!active.length) {
++      return { collecting: false, updated: undefined as string | undefined };
++    }
++
++    const states = await ioRedis.mget(active.map((p) => this.stateKey(p.id)));
++    const missing = active.filter((_, index) => !states[index]);
++    if (missing.length) {
++      (async () => {
++        for (const page of missing) {
++          await this.collect(orgId, page.id);
++        }
++      })().catch((err) => console.error('Collecting numbers failed:', err));
++    }
++
++    return {
++      collecting: !!missing.length || states.includes('running'),
++      // the oldest one, so the time shown is true for every Page
++      updated: states
++        .filter((p): p is string => !!p && p !== 'running' && p !== 'failed')
++        .sort()[0],
++    };
++  }
++
++  // `days` up to the last day the platform has given numbers for: a window that
++  // ends today would compare five days with seven and show a drop. Or one whole
++  // month, for the report. `after` and `before` are the days just before each
++  // period starts.
++  private async window(ids: string[], days: number, month?: string) {
++    const bounds = await this._numbersRepository.bounds(ids);
++    const last = bounds.reduce(
++      (all, p) => ((p._max.date || '') > all ? p._max.date! : all),
++      ''
++    );
++    if (!last) {
++      return undefined;
++    }
++    const first = month ? dayjs.utc(`${month}-01`) : undefined;
++    const end = first ? first.endOf('month').startOf('day') : dayjs.utc(last);
++    const from = first || end.subtract(days - 1, 'day');
++    const previousFrom = first
++      ? first.subtract(1, 'month')
++      : from.subtract(days, 'day');
++    return {
++      to: end.format(DAY),
++      after: from.subtract(1, 'day').format(DAY),
++      before: previousFrom.subtract(1, 'day').format(DAY),
++      // one Page without the earlier days would make the rest look like growth
++      comparable: bounds.every(
++        (p) => (p._min.date || '') <= previousFrom.add(1, 'day').format(DAY)
++      ),
++      from,
++      previousFrom,
++      end: end.add(1, 'day'),
++    };
++  }
++
++  // 'YYYY-MM' or nothing
++  private month(month?: string) {
++    return /^20\d\d-(0[1-9]|1[0-2])$/.test(month || '') ? month : undefined;
++  }
++
++  private days(days: number) {
++    return [7, 30, 90].includes(days) ? days : 30;
++  }
++
++  async overview(
++    orgId: string,
++    wanted: number,
++    customer?: string,
++    month?: string
++  ) {
++    const days = this.days(wanted);
++    const pages = await this.pages(orgId, customer);
++    const ids = pages.map((p) => p.id);
++    const state = await this.collectMissing(orgId, pages);
++    const window = await this.window(ids, days, this.month(month));
++    const base = {
++      ...state,
++      days,
++      pages: pages.map(({ customName, name, ...page }) => ({
++        ...page,
++        name: customName || name,
++        connected: !page.refreshNeeded && !page.disabled,
++      })),
++    };
++    if (!window) {
++      return { ...base, numbers: null };
++    }
++
++    const { after, before, to } = window;
++    const [now, earlier, series, posts, postsEarlier] = await Promise.all([
++      this._numbersRepository.totalsByPage(ids, after, to),
++      this._numbersRepository.totalsByPage(ids, before, after),
++      this._numbersRepository.totalsByDay(ids, after, to),
++      this._numbersRepository.postsByPage(
++        orgId,
++        ids,
++        window.from.toDate(),
++        window.end.toDate()
++      ),
++      this._numbersRepository.postsByPage(
++        orgId,
++        ids,
++        window.previousFrom.toDate(),
++        window.from.toDate()
++      ),
++    ]);
++
++    const total = (rows: typeof now, published: typeof posts) => ({
++      views: sum(rows.map((p) => p._sum.views)),
++      engagement: sum(rows.map((p) => p._sum.engagement)),
++      follows: sum(rows.map((p) => p._sum.follows)),
++      posts: sum(published.map((p) => p._count._all)),
++    });
++    const of = (id: string, rows: typeof now, published: typeof posts) =>
++      total(
++        rows.filter((p) => p.integrationId === id),
++        published.filter((p) => p.integrationId === id)
++      );
++
++    return {
++      ...base,
++      numbers: {
++        from: window.from.format(DAY),
++        to,
++        totals: total(now, posts),
++        previous: window.comparable ? total(earlier, postsEarlier) : null,
++        series: series.map((p) => ({
++          date: p.date,
++          views: p._sum.views || 0,
++          engagement: p._sum.engagement || 0,
++          follows: p._sum.follows || 0,
++        })),
++        pages: ids
++          .filter((id) => now.some((p) => p.integrationId === id))
++          .map((id) => ({
++            id,
++            ...of(id, now, posts),
++            previous: window.comparable
++              ? of(id, earlier, postsEarlier)
++              : null,
++          })),
++      },
++    };
++  }
++
++  async bestPosts(
++    orgId: string,
++    wanted: number,
++    sort: string,
++    customer?: string,
++    wantedMonth?: string
++  ) {
++    const by: PostSort = ['reactions', 'comments', 'clicks'].includes(sort)
++      ? (sort as PostSort)
++      : 'views';
++    const ids = (await this.pages(orgId, customer)).map((p) => p.id);
++    const month = this.month(wantedMonth);
++    const first = month && dayjs.utc(`${month}-01`);
++    const list = await this._numbersRepository.bestPosts(
++      orgId,
++      ids,
++      (first || dayjs.utc().subtract(this.days(wanted), 'day')).toDate(),
++      first ? first.add(1, 'month').toDate() : new Date(),
++      by,
++      10
++    );
++
++    return list.map(({ post, ...totals }) => {
++      let media: { path?: string; thumbnail?: string } | undefined;
++      try {
++        media = JSON.parse(post.image || '[]')?.[0];
++      } catch (err) {
++        media = undefined;
++      }
++      return {
++        ...totals,
++        id: post.id,
++        group: post.group,
++        integrationId: post.integrationId,
++        publishDate: post.publishDate,
++        releaseURL: post.releaseURL,
++        // by characters, so an emoji is never cut in half
++        content: Array.from(
++          stripHtmlValidation('normal', post.content || '', true)
++        )
++          .slice(0, 200)
++          .join(''),
++        image: media?.thumbnail || media?.path || '',
++      };
++    });
++  }
++
++  async postTimes(orgId: string, customer?: string) {
++    const ids = (await this.pages(orgId, customer)).map((p) => p.id);
++    return (
++      await this._numbersRepository.postTimes(
++        orgId,
++        ids,
++        dayjs.utc().subtract(180, 'day').toDate(),
++        2000
++      )
++    ).map(({ views, post }) => ({
++      views,
++      date: post.publishDate,
++      integrationId: post.integrationId,
++    }));
++  }
++}
 diff --git a/libraries/nestjs-libraries/src/database/prisma/posts/posts.repository.ts b/libraries/nestjs-libraries/src/database/prisma/posts/posts.repository.ts
 index 0d33484b..f854280c 100644
 --- a/libraries/nestjs-libraries/src/database/prisma/posts/posts.repository.ts
@@ -20553,10 +23581,31 @@ index 0d33484b..f854280c 100644
      await this._post.model.post.updateMany({
        where: {
 diff --git a/libraries/nestjs-libraries/src/database/prisma/posts/posts.service.ts b/libraries/nestjs-libraries/src/database/prisma/posts/posts.service.ts
-index 1d1d8122..702b497a 100644
+index 1d1d8122..8ad1b58d 100644
 --- a/libraries/nestjs-libraries/src/database/prisma/posts/posts.service.ts
 +++ b/libraries/nestjs-libraries/src/database/prisma/posts/posts.service.ts
-@@ -690,6 +690,10 @@ export class PostsService {
+@@ -433,6 +433,20 @@ export class PostsService {
+     return [];
+   }
+ 
++  getPublishedPostIds(
++    orgId: string,
++    integrationId: string,
++    since: Date,
++    take: number
++  ) {
++    return this._postRepository.getPublishedPostsByIntegration(
++      orgId,
++      integrationId,
++      since,
++      take
++    );
++  }
++
+   // The channel's latest published posts of the period with each one's
+   // metrics, for the analytics page. Loaded one after another, so a token
+   // refresh made by the first post is reused by the next ones instead of
+@@ -690,6 +704,10 @@ export class PostsService {
      });
    }
  
@@ -20567,7 +23616,7 @@ index 1d1d8122..702b497a 100644
    async getPostsList(orgId: string, query: GetPostsListDto) {
      return minifyPostsList(
        await this._postRepository.getPostsList(orgId, query)
-@@ -1097,6 +1101,45 @@ export class PostsService {
+@@ -1097,6 +1115,45 @@ export class PostsService {
        });
    }
  
@@ -20613,7 +23662,7 @@ index 1d1d8122..702b497a 100644
    async deletePost(orgId: string, group: string) {
      const post = await this._postRepository.deletePost(orgId, group);
  
-@@ -1170,32 +1213,50 @@ export class PostsService {
+@@ -1170,32 +1227,50 @@ export class PostsService {
        return;
      }
  
@@ -20690,6 +23739,56 @@ index 1d1d8122..702b497a 100644
    }
  
    /**
+diff --git a/libraries/nestjs-libraries/src/database/prisma/schema.prisma b/libraries/nestjs-libraries/src/database/prisma/schema.prisma
+index 34b846fa..839af374 100644
+--- a/libraries/nestjs-libraries/src/database/prisma/schema.prisma
++++ b/libraries/nestjs-libraries/src/database/prisma/schema.prisma
+@@ -414,6 +414,7 @@ model Integration {
+   orderItems            OrderItems[]
+   plugs                 Plugs[]
+   posts                 Post[]
++  days                  PageDay[]
+ 
+   @@unique([organizationId, internalId])
+   @@index([internalId])
+@@ -474,6 +475,29 @@ model Comments {
+   @@index([deletedAt])
+ }
+ 
++// What the platform counted on a Page in one day, collected daily
++model PageDay {
++  integrationId String
++  date          String
++  views         Int?
++  engagement    Int?
++  follows       Int?
++  integration   Integration @relation(fields: [integrationId], references: [id], onDelete: Cascade)
++
++  @@id([integrationId, date])
++}
++
++// The latest numbers of a published post
++model PostNumbers {
++  postId    String   @id
++  views     Int?
++  reactions Int?
++  comments  Int?
++  clicks    Int?
++  updatedAt DateTime @updatedAt
++  post      Post     @relation(fields: [postId], references: [id], onDelete: Cascade)
++}
++
+ model Post {
+   id                         String                    @id @default(cuid())
+   state                      State                     @default(QUEUE)
+@@ -517,6 +541,7 @@ model Post {
+   submittedForOrder          Orders?                   @relation(fields: [submittedForOrderId], references: [id])
+   submittedForOrganization   Organization?             @relation("submittedForOrg", fields: [submittedForOrganizationId], references: [id])
+   tags                       TagsPosts[]
++  numbers                    PostNumbers?
+ 
+   @@index([group])
+   @@index([batchId])
 diff --git a/libraries/nestjs-libraries/src/database/prisma/subscriptions/pricing.ts b/libraries/nestjs-libraries/src/database/prisma/subscriptions/pricing.ts
 index 133b6149..aafaa8f3 100644
 --- a/libraries/nestjs-libraries/src/database/prisma/subscriptions/pricing.ts
@@ -20866,7 +23965,7 @@ index 900e53d5..1f027471 100644
    utm: string;
  
 diff --git a/libraries/nestjs-libraries/src/integrations/social/facebook.provider.ts b/libraries/nestjs-libraries/src/integrations/social/facebook.provider.ts
-index 8bcfffaf..a2e8fcf1 100644
+index 8bcfffaf..154f1b99 100644
 --- a/libraries/nestjs-libraries/src/integrations/social/facebook.provider.ts
 +++ b/libraries/nestjs-libraries/src/integrations/social/facebook.provider.ts
 @@ -116,6 +116,16 @@ export class FacebookProvider extends SocialAbstract implements SocialProvider {
@@ -20955,8 +24054,34 @@ index 8bcfffaf..a2e8fcf1 100644
    analyticsDays() {
      return [7, 30, 90];
    }
+@@ -1292,13 +1355,20 @@ export class FacebookProvider extends SocialAbstract implements SocialProvider {
+       data?.map((d: any) => ({
+         label:
+           d.name === 'page_total_media_view_unique'
+-            ? 'Page Impressions'
++            ? 'Daily viewers'
+             : d.name === 'page_post_engagements'
+-            ? 'Posts Engagement'
++            ? 'Engagement'
+             : d.name === 'page_daily_follows'
+-            ? 'Page followers'
+-            : 'Media views',
+-        percentageChange: 5,
++            ? 'New followers'
++            : 'Views',
++        ...(d.name === 'page_media_view'
++          ? { key: 'views' as const }
++          : d.name === 'page_post_engagements'
++          ? { key: 'engagement' as const }
++          : d.name === 'page_daily_follows'
++          ? { key: 'follows' as const }
++          : {}),
++        percentageChange: 0,
+         // daily unique viewers double count when days are added
+         aggregation:
+           d.name === 'page_total_media_view_unique' ? 'average' : 'sum',
 diff --git a/libraries/nestjs-libraries/src/integrations/social/social.integrations.interface.ts b/libraries/nestjs-libraries/src/integrations/social/social.integrations.interface.ts
-index 0ac5d6e6..915881f5 100644
+index 0ac5d6e6..079ed735 100644
 --- a/libraries/nestjs-libraries/src/integrations/social/social.integrations.interface.ts
 +++ b/libraries/nestjs-libraries/src/integrations/social/social.integrations.interface.ts
 @@ -38,6 +38,12 @@ export interface IAuthenticator {
@@ -20972,6 +24097,14 @@ index 0ac5d6e6..915881f5 100644
    resolveReleaseId?(
      accessToken: string,
      releaseId: string,
+@@ -78,6 +84,7 @@ export interface AnalyticsBreakdown {
+ 
+ export interface AnalyticsData {
+   label: string;
++  key?: 'views' | 'engagement' | 'follows'; // A daily number that is stored and added up over Pages
+   data: Array<{ total: string; date: string }>;
+   percentageChange: number;
+   average?: boolean; // averaged instead of summed, and shown with a %
 diff --git a/libraries/nestjs-libraries/src/services/stripe.service.ts b/libraries/nestjs-libraries/src/services/stripe.service.ts
 index 3f6a2023..889edb6f 100644
 --- a/libraries/nestjs-libraries/src/services/stripe.service.ts
@@ -21018,6 +24151,27 @@ index 3f6a2023..889edb6f 100644
        }));
  
      const pricesList = await stripe.prices.list({
+diff --git a/libraries/nestjs-libraries/src/temporal/infinite.workflow.register.ts b/libraries/nestjs-libraries/src/temporal/infinite.workflow.register.ts
+index 84e9ccf7..d57ee53a 100644
+--- a/libraries/nestjs-libraries/src/temporal/infinite.workflow.register.ts
++++ b/libraries/nestjs-libraries/src/temporal/infinite.workflow.register.ts
+@@ -6,6 +6,16 @@ export class InfiniteWorkflowRegister implements OnModuleInit {
+   constructor(private _temporalService: TemporalService) {}
+ 
+   async onModuleInit(): Promise<void> {
++    // starting it again while it runs is refused, which is fine
++    try {
++      await this._temporalService.client
++        ?.getRawClient()
++        ?.workflow?.start('collectNumbersWorkflow', {
++          workflowId: 'collect-numbers-workflow',
++          taskQueue: 'main',
++        });
++    } catch (err) {}
++
+     if (!!process.env.RUN_CRON) {
+       try {
+         await this._temporalService.client
 diff --git a/libraries/react-shared-libraries/src/form/button.tsx b/libraries/react-shared-libraries/src/form/button.tsx
 index 2bae281b..10328935 100644
 --- a/libraries/react-shared-libraries/src/form/button.tsx
@@ -21035,6 +24189,49 @@ index 2bae281b..10328935 100644
          props?.className
        )}
      >
+diff --git a/libraries/react-shared-libraries/src/form/checkbox.tsx b/libraries/react-shared-libraries/src/form/checkbox.tsx
+index 0e7d3445..6c8d8f94 100644
+--- a/libraries/react-shared-libraries/src/form/checkbox.tsx
++++ b/libraries/react-shared-libraries/src/form/checkbox.tsx
+@@ -48,11 +48,23 @@ export const Checkbox = forwardRef<
+       <div
+         ref={ref}
+         {...disableForm ? {} : form.register(props.name!)}
++        role="checkbox"
++        aria-checked={!!val}
++        aria-label={label}
++        tabIndex={0}
++        onKeyDown={(e) => {
++          if (e.key === ' ') {
++            e.preventDefault();
++            changeStatus();
++          }
++        }}
+         onClick={changeStatus}
+         className={clsx(
+-          'cursor-pointer rounded-[4px] select-none w-[24px] h-[24px] shrink-0 justify-center items-center flex text-white',
++          'cursor-pointer rounded-[6px] select-none w-[24px] h-[24px] shrink-0 justify-center items-center flex text-white',
+           variant === 'default' || !variant
+-            ? 'bg-forth'
++            ? val
++              ? 'bg-btnPrimary'
++              : 'border-2 border-textItemBlur'
+             : 'border-customColor1 border-2 bg-customColor2',
+           className
+         )}
+@@ -75,7 +87,11 @@ export const Checkbox = forwardRef<
+           </div>
+         )}
+       </div>
+-      {!!label && <div>{label}</div>}
++      {!!label && (
++        <div onClick={changeStatus} className="cursor-pointer select-none">
++          {label}
++        </div>
++      )}
+     </div>
+   );
+ });
 diff --git a/libraries/react-shared-libraries/src/form/input.tsx b/libraries/react-shared-libraries/src/form/input.tsx
 index 7a74e828..c6c2fc71 100644
 --- a/libraries/react-shared-libraries/src/form/input.tsx

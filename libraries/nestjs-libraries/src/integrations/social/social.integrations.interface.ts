@@ -84,6 +84,7 @@ export interface AnalyticsBreakdown {
 
 export interface AnalyticsData {
   label: string;
+  key?: 'views' | 'engagement' | 'follows'; // A daily number that is stored and added up over Pages
   data: Array<{ total: string; date: string }>;
   percentageChange: number;
   average?: boolean; // averaged instead of summed, and shown with a %

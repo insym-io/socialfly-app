@@ -68,6 +68,8 @@ import {
 } from '@gitroom/frontend/components/launches/delete.published';
 import { useVariables } from '@gitroom/react/helpers/variable.context';
 import copy from 'copy-to-clipboard';
+import { useIntegrationList } from '@gitroom/frontend/components/launches/helpers/use.integration.list';
+import { useGroup } from '@gitroom/frontend/components/groups/use.group';
 import { stripHtmlValidation } from '@gitroom/helpers/utils/strip.html.validation';
 import {
   fromUtc,
@@ -1882,12 +1884,45 @@ export const DeletePost = () => {
   );
 };
 
+// what is inside a set: its Pages and the start of its text
+const setContent = (
+  set: any,
+  pages: Array<{ id: string; name: string; customer?: { id: string } }>
+) => {
+  try {
+    const { posts } = JSON.parse(set.content);
+    const ids = (posts || []).map((p: any) => p.integration?.id);
+    return {
+      pages: pages.filter((p) => ids.includes(p.id)),
+      text: stripHtmlValidation(
+        'normal',
+        posts?.[0]?.value?.[0]?.content || '',
+        true
+      ).trim(),
+    };
+  } catch (err) {
+    return { pages: [], text: '' };
+  }
+};
+
 export const SetSelectionModal: FC<{
   sets: any[];
   onSelect: (set: any) => void;
   onContinueWithoutSet: () => void;
 }> = ({ sets, onSelect, onContinueWithoutSet }) => {
   const t = useT();
+  const { data: pages } = useIntegrationList();
+  const { group } = useGroup();
+  // the sets of the group first
+  const list = useMemo(
+    () =>
+      sortBy(
+        sets.map((set) => ({ set, ...setContent(set, pages || []) })),
+        (p) =>
+          !group || p.pages.some((page) => page.customer?.id === group) ? 0 : 1
+      ),
+    [sets, pages, group]
+  );
 
   return (
     <div className="flex flex-col gap-[20px]">
@@ -1898,7 +1933,7 @@ export const SetSelectionModal: FC<{
         )}
       </p>
       <div className="flex flex-col gap-[8px] max-h-[50dvh] overflow-y-auto scrollbar scrollbar-thumb-newColColor scrollbar-track-transparent">
-        {sets.map((set) => (
+        {list.map(({ set, pages: inSet, text }) => (
           <button
             type="button"
             key={set.id}
@@ -1906,9 +1941,23 @@ export const SetSelectionModal: FC<{
             className="min-h-[48px] px-[14px] py-[10px] text-start rounded-[10px] border border-newTableBorder hover:bg-boxHover transition-colors"
           >
             <span className="block text-[15px] font-[600]">{set.name}</span>
-            {set.description && (
-              <span className="block mt-[2px] text-[14px] text-textItemBlur">
-                {set.description}
+            {!!inSet.length && (
+              <span className="block mt-[2px] text-[14px] text-textItemBlur truncate">
+                {inSet.length > 3
+                  ? t('set_pages_more', '{{pages}} and {{total}} more', {
+                      pages: inSet
+                        .slice(0, 2)
+                        .map((p) => p.name)
+                        .join(', '),
+                      total: inSet.length - 2,
+                      interpolation: { escapeValue: false },
+                    })
+                  : inSet.map((p) => p.name).join(', ')}
+              </span>
+            )}
+            {!!text && (
+              <span className="block mt-[2px] text-[14px] text-textItemBlur truncate">
+                {text}
               </span>
             )}
           </button>

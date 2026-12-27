@@ -433,6 +433,20 @@ export class PostsService {
     return [];
   }
 
+  getPublishedPostIds(
+    orgId: string,
+    integrationId: string,
+    since: Date,
+    take: number
+  ) {
+    return this._postRepository.getPublishedPostsByIntegration(
+      orgId,
+      integrationId,
+      since,
+      take
+    );
+  }
+
   // The channel's latest published posts of the period with each one's
   // metrics, for the analytics page. Loaded one after another, so a token
   // refresh made by the first post is reused by the next ones instead of

@@ -1355,13 +1355,20 @@ export class FacebookProvider extends SocialAbstract implements SocialProvider {
       data?.map((d: any) => ({
         label:
           d.name === 'page_total_media_view_unique'
-            ? 'Page Impressions'
+            ? 'Daily viewers'
             : d.name === 'page_post_engagements'
-            ? 'Posts Engagement'
+            ? 'Engagement'
             : d.name === 'page_daily_follows'
-            ? 'Page followers'
-            : 'Media views',
-        percentageChange: 5,
+            ? 'New followers'
+            : 'Views',
+        ...(d.name === 'page_media_view'
+          ? { key: 'views' as const }
+          : d.name === 'page_post_engagements'
+          ? { key: 'engagement' as const }
+          : d.name === 'page_daily_follows'
+          ? { key: 'follows' as const }
+          : {}),
+        percentageChange: 0,
         // daily unique viewers double count when days are added
         aggregation:
           d.name === 'page_total_media_view_unique' ? 'average' : 'sum',

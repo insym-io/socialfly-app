@@ -22,15 +22,27 @@ export const GlobalSettings = () => {
   return (
     <div className="flex flex-col">
       <h3 className="text-[20px] font-[700] tracking-[-0.01em]">
-        {t('global_settings', 'Global Settings')}
+        {t('settings_account', 'Account')}
       </h3>
       <AuthenticationComponent />
       <MetricComponent />
       <EmailNotificationsComponent />
-      <ShortlinkPreferenceComponent />
-      <AutoLinkPreviewComponent />
       <DeleteAccountComponent />
       <SourceCodeComponent />
+    </div>
+  );
+};
+
+// Who may change these is decided by each of them
+export const LinkSettings = () => {
+  const t = useT();
+  return (
+    <div className="flex flex-col">
+      <h3 className="text-[20px] font-[700] tracking-[-0.01em]">
+        {t('settings_links', 'Links')}
+      </h3>
+      <ShortlinkPreferenceComponent />
+      <AutoLinkPreviewComponent />
     </div>
   );
 };
