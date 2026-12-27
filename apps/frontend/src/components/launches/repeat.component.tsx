@@ -1,12 +1,14 @@
 'use client';
 
-import { FC, useMemo, useState } from 'react';
-import { Select } from '@gitroom/react/form/select';
+import { FC, Fragment, useMemo, useState } from 'react';
 import { useT } from '@gitroom/react/translation/get.transation.service.client';
 import { useClickOutside } from '@mantine/hooks';
-import { isUSCitizen } from '@gitroom/frontend/components/launches/helpers/isuscitizen.utils';
 import clsx from 'clsx';
-import { RepeatIcon, DropdownArrowIcon } from '@gitroom/frontend/components/ui/icons';
+import {
+  RepeatIcon,
+  DropdownArrowIcon,
+  CheckmarkIcon,
+} from '@gitroom/frontend/components/ui/icons';
 const getList = (t: (key: string, fallback: string) => string) => [
   {
     value: 1,
@@ -73,12 +75,13 @@ export const RepeatComponent: FC<{
     return list.find((p) => p.value === repeat)?.label;
   }, [repeat, list]);
 
+  // "do not repeat" comes first
+  const options = [
+    ...list.filter((p) => !p.value),
+    ...list.filter((p) => p.value),
+  ];
+
   if (props.list) {
-    // the radio list starts with "do not repeat", the dropdown ends with cancel
-    const options = [
-      ...list.filter((p) => !p.value),
-      ...list.filter((p) => p.value),
-    ];
     return (
       <div className="flex flex-col gap-[8px]">
         {options.map((p) => {
@@ -110,43 +113,60 @@ export const RepeatComponent: FC<{
   }
 
   return (
-    <div
-      ref={ref}
-      className={clsx(
-        'border rounded-[8px] justify-center flex items-center relative h-[44px] text-[15px] font-[600] select-none',
-        isOpen ? 'border-btnPrimary' : 'border-newTextColor/10',
-      )}
-    >
-      <div
+    <div ref={ref} className="relative select-none">
+      <button
+        type="button"
+        aria-expanded={isOpen}
         onClick={() => setIsOpen(!isOpen)}
-        className="px-[16px] justify-center flex gap-[8px] items-center h-full select-none flex-1"
+        className={clsx(
+          'h-[44px] px-[14px] rounded-[10px] border flex gap-[8px] items-center text-[14px] font-[600] whitespace-nowrap transition-colors hover:bg-boxHover',
+          isOpen ? 'border-btnPrimary' : 'border-newTableBorder'
+        )}
       >
-        <div className="cursor-pointer">
-          <RepeatIcon />
-        </div>
-        <div className="cursor-pointer">
+        <RepeatIcon />
+        <span>
           {repeat
-            ? `${t('repeat_post_every_label', 'Repeat Post Every')} ${everyLabel}`
-            : t('repeat_post_every', 'Repeat Post Every...')}
-        </div>
-        <div className="cursor-pointer">
-          <DropdownArrowIcon rotated={isOpen} />
-        </div>
-      </div>
+            ? `${t(
+                'repeat_post_every_label',
+                'Repeat Post Every'
+              )} ${everyLabel}`
+            : t('repeat', 'Repeat')}
+        </span>
+        <DropdownArrowIcon rotated={isOpen} />
+      </button>
       {isOpen && (
-        <div className="z-[300] absolute start-0 bottom-[100%] w-[240px] bg-newBgColorInner border border-newTableBorder p-[12px] menu-shadow -translate-y-[10px] flex flex-col">
-          {list.map((p) => (
-            <div
-              onClick={() => {
-                props.onChange(Number(p.value));
-                setIsOpen(false);
-              }}
-              key={p.label}
-              className="h-[40px] py-[8px] px-[20px] -mx-[12px] hover:bg-boxHover"
-            >
-              {p.label}
-            </div>
-          ))}
+        <div
+          role="menu"
+          className="z-[300] absolute start-0 bottom-[calc(100%+8px)] bg-newBgColorInner text-newTextColor border border-newTableBorder rounded-[14px] shadow-menu p-[6px] flex flex-col w-[230px]"
+        >
+          {options.map((p, index) => {
+            const selected = p.value ? repeat === p.value : !repeat;
+            return (
+              <Fragment key={p.label}>
+                {index === 1 && (
+                  <div className="border-t border-newTableBorder mt-[4px] pt-[10px] pb-[4px] px-[12px] text-[13px] text-textItemBlur">
+                    {t('repeat_post_every_label', 'Repeat Post Every')}
+                  </div>
+                )}
+                <button
+                  type="button"
+                  role="menuitemradio"
+                  aria-checked={selected}
+                  onClick={() => {
+                    props.onChange(Number(p.value));
+                    setIsOpen(false);
+                  }}
+                  className={clsx(
+                    'h-[38px] px-[12px] rounded-[8px] flex items-center justify-between gap-[12px] text-start text-[14px] hover:bg-boxHover',
+                    selected ? 'font-[600]' : 'font-[500]'
+                  )}
+                >
+                  {p.value ? p.label : t('do_not_repeat', 'Do Not Repeat')}
+                  {selected && <CheckmarkIcon className="text-btnPrimary" />}
+                </button>
+              </Fragment>
+            );
+          })}
         </div>
       )}
     </div>

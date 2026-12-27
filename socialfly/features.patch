@@ -4707,10 +4707,387 @@ index 426f1b0a..1796d5ea 100644
                  <div className="text-[15px] text-customColor26 mt-[1px] ms-[2px]">
                    <svg
 diff --git a/apps/frontend/src/components/launches/helpers/date.picker.tsx b/apps/frontend/src/components/launches/helpers/date.picker.tsx
-index 70018764..b8d2431f 100644
+index 70018764..966dc47b 100644
 --- a/apps/frontend/src/components/launches/helpers/date.picker.tsx
 +++ b/apps/frontend/src/components/launches/helpers/date.picker.tsx
-@@ -289,7 +289,7 @@ export const DatePicker: FC<{
+@@ -1,7 +1,7 @@
+ import { FC, useCallback, useState } from 'react';
+ import dayjs from 'dayjs';
+ import clsx from 'clsx';
+-import { Calendar, TimeInput } from '@mantine/dates';
++import { Calendar } from '@mantine/dates';
+ import { useClickOutside } from '@mantine/hooks';
+ import { Button } from '@gitroom/react/form/button';
+ import { isUSCitizen } from './isuscitizen.utils';
+@@ -25,6 +25,7 @@ const TimeField: FC<{
+   pad?: boolean;
+   onChange: (value: number) => void;
+ }> = ({ value, min, max, pad, onChange }) => {
++  const t = useT();
+   const [text, setText] = useState<string | null>(null);
+   const format = (num: number) =>
+     pad ? String(num).padStart(2, '0') : String(num);
+@@ -35,9 +36,15 @@ const TimeField: FC<{
+ 
+   return (
+     <div className="w-[74px] min-w-[56px] flex flex-col items-center gap-[4px] text-textItemBlur">
+-      <div onClick={step(1)} className="cursor-pointer">
++      <button
++        type="button"
++        tabIndex={-1}
++        aria-label={t('more', 'More')}
++        onClick={step(1)}
++        className="w-full h-[28px] rounded-[8px] flex items-center justify-center hover:bg-boxHover"
++      >
+         <DropdownArrowIcon rotated={true} />
+-      </div>
++      </button>
+       <input
+         value={text ?? format(value)}
+         placeholder={format(value)}
+@@ -45,6 +52,12 @@ const TimeField: FC<{
+         maxLength={2}
+         onFocus={() => setText('')}
+         onChange={(e) => setText(e.target.value.replace(/\D/g, ''))}
++        onKeyDown={(e) => {
++          if (e.key === 'Enter') {
++            e.preventDefault();
++            e.currentTarget.blur();
++          }
++        }}
+         onBlur={() => {
+           const num = parseInt(text || '', 10);
+           if (!isNaN(num)) {
+@@ -52,11 +65,17 @@ const TimeField: FC<{
+           }
+           setText(null);
+         }}
+-        className="w-full h-[52px] rounded-[10px] border border-newColColor focus:border-btnPrimary bg-newBgColorInner text-center text-[14px] text-textColor outline-none"
++        className="w-full h-[52px] rounded-[10px] border border-newColColor focus:border-btnPrimary bg-newBgColorInner text-center text-[16px] font-[600] text-textColor outline-none"
+       />
+-      <div onClick={step(-1)} className="cursor-pointer">
++      <button
++        type="button"
++        tabIndex={-1}
++        aria-label={t('less', 'Less')}
++        onClick={step(-1)}
++        className="w-full h-[28px] rounded-[8px] flex items-center justify-center hover:bg-boxHover"
++      >
+         <DropdownArrowIcon />
+-      </div>
++      </button>
+     </div>
+   );
+ };
+@@ -99,175 +118,149 @@ export const DatePickerPanel: FC<{
+     [date]
+   );
+ 
+-  if (sheet) {
+-    const twelveHours = isUSCitizen();
+-    const pm = date.hour() >= 12;
+-    return (
+-      <div className="flex flex-col">
+-        <div className="flex items-center gap-[16px] mb-[12px]">
+-          <div className="w-[55px] text-[15px] font-[600]">
+-            {t('date', 'Date')}
+-          </div>
+-          <div className="flex-1 h-[52px] px-[16px] flex items-center rounded-[10px] border border-newColColor bg-newBgColorInner text-[14px]">
+-            {date.format('ddd, D MMMM')}
+-          </div>
++  const twelveHours = isUSCitizen();
++  const pm = date.hour() >= 12;
++  return (
++    <div className="flex flex-col">
++      <div
++        className={clsx(
++          'flex items-center gap-[16px] mb-[12px]',
++          !sheet && 'hidden'
++        )}
++      >
++        <div className="w-[55px] text-[15px] font-[600]">
++          {t('date', 'Date')}
+         </div>
+-        <div className="bg-newSettings rounded-[12px] px-[16px] py-[12px] mb-[24px]">
+-          <div className="flex items-center gap-[8px] mb-[12px]">
+-            <div className="flex-1 text-[15px] font-[600]">
+-              {dayjs(month).format('MMMM, YYYY')}
+-            </div>
+-            <div
+-              onClick={() =>
+-                setMonth(dayjs(month).subtract(1, 'month').toDate())
+-              }
+-              className="w-[32px] h-[32px] flex justify-center items-center cursor-pointer text-textItemBlur"
+-            >
+-              <ChevronLeftIcon
+-                size={20}
+-                strokeWidth={1.8}
+-                className="rtl:rotate-180"
+-              />
+-            </div>
+-            <div
+-              onClick={() => setMonth(dayjs(month).add(1, 'month').toDate())}
+-              className="w-[32px] h-[32px] flex justify-center items-center cursor-pointer text-textItemBlur"
+-            >
+-              <ChevronRightIcon
+-                size={20}
+-                strokeWidth={1.8}
+-                className="rtl:rotate-180"
+-              />
+-            </div>
+-          </div>
+-          <Calendar
+-            fullWidth={true}
+-            locale={dayjs.locale()}
+-            month={month}
+-            onMonthChange={setMonth}
+-            onChange={(day) => {
+-              setMonth(day);
+-              changeDate('date')(day);
+-            }}
+-            value={toPickerDate(date)}
+-            dayClassName={(day, modifiers) =>
+-              clsx(
+-                '!w-full !max-w-[40px] !h-[40px] !leading-[40px] !rounded-[8px] !text-[14px]',
+-                modifiers.selected
+-                  ? '!bg-boxFocused !text-textItemFocused !font-[600] !outline-none'
+-                  : modifiers.outside
+-                  ? '!text-newTextColor/20 !font-[400]'
+-                  : dayjs(day).isSame(toPickerDate(newDayjs()), 'day')
+-                  ? '!text-[#7fa6ff] !font-[600]'
+-                  : '!text-textItemBlur !font-[400]'
+-              )
+-            }
+-            classNames={{
+-              calendarHeader: '!hidden',
+-              cell: '!py-[4px] !border-t-0 text-center',
+-              day: 'hover:bg-boxHover',
+-              weekday: '!text-[15px] !font-[600] !text-textItemBlur',
+-              weekdayCell: '!pb-[4px] !h-[39px]',
+-            }}
+-          />
++        <div className="flex-1 h-[52px] px-[16px] flex items-center rounded-[10px] border border-newColColor bg-newBgColorInner text-[14px]">
++          {date.format('ddd, D MMMM')}
+         </div>
+-        <div className="flex items-center gap-[16px]">
+-          <div className="w-[55px] text-[15px] font-[600]">
+-            {t('time', 'Time')}
++      </div>
++      <div
++        className={clsx(
++          sheet
++            ? 'bg-newSettings rounded-[12px] px-[16px] py-[12px] mb-[24px]'
++            : 'mb-[12px]'
++        )}
++      >
++        <div className="flex items-center gap-[8px] mb-[12px]">
++          <div className="flex-1 text-[15px] font-[600]">
++            {dayjs(month).format('MMMM YYYY')}
+           </div>
+-          <div className="flex items-center gap-[12px] min-w-0">
+-            <div className="flex rtl:flex-row-reverse items-center gap-[4px] min-w-0">
+-              {twelveHours ? (
+-                <TimeField
+-                  value={date.hour() % 12 || 12}
+-                  min={1}
+-                  max={12}
+-                  onChange={(hour) =>
+-                    changeTime((hour % 12) + (pm ? 12 : 0), date.minute())
+-                  }
+-                />
+-              ) : (
+-                <TimeField
+-                  value={date.hour()}
+-                  min={0}
+-                  max={23}
+-                  pad={true}
+-                  onChange={(hour) => changeTime(hour, date.minute())}
+-                />
+-              )}
+-              <div className="text-[14px] font-[600]">:</div>
++          <button
++            type="button"
++            aria-label={t('previous_month', 'Previous month')}
++            onClick={() => setMonth(dayjs(month).subtract(1, 'month').toDate())}
++            className="w-[32px] h-[32px] flex justify-center items-center cursor-pointer text-textItemBlur rounded-[8px] hover:bg-boxHover"
++          >
++            <ChevronLeftIcon
++              size={20}
++              strokeWidth={1.8}
++              className="rtl:rotate-180"
++            />
++          </button>
++          <button
++            type="button"
++            aria-label={t('next_month', 'Next month')}
++            onClick={() => setMonth(dayjs(month).add(1, 'month').toDate())}
++            className="w-[32px] h-[32px] flex justify-center items-center cursor-pointer text-textItemBlur rounded-[8px] hover:bg-boxHover"
++          >
++            <ChevronRightIcon
++              size={20}
++              strokeWidth={1.8}
++              className="rtl:rotate-180"
++            />
++          </button>
++        </div>
++        <Calendar
++          fullWidth={true}
++          locale={dayjs.locale()}
++          month={month}
++          onMonthChange={setMonth}
++          onChange={(day) => {
++            setMonth(day);
++            changeDate('date')(day);
++          }}
++          value={toPickerDate(date)}
++          dayClassName={(day, modifiers) =>
++            clsx(
++              '!w-full !max-w-[40px] !h-[40px] !leading-[40px] !rounded-[8px] !text-[14px]',
++              modifiers.selected
++                ? '!bg-btnPrimary !text-white !font-[600] !outline-none'
++                : modifiers.outside
++                ? '!text-newTextColor/20 !font-[400]'
++                : dayjs(day).isSame(toPickerDate(newDayjs()), 'day')
++                ? '!text-textItemFocused !font-[700]'
++                : '!text-newTextColor !font-[500]'
++            )
++          }
++          classNames={{
++            calendarHeader: '!hidden',
++            cell: '!py-[4px] !border-t-0 text-center',
++            day: 'hover:bg-boxHover',
++            weekday: '!text-[13px] !font-[500] !text-textItemBlur',
++            weekdayCell: '!pb-[4px] !h-[39px]',
++          }}
++        />
++      </div>
++      <div className="flex items-center gap-[16px]">
++        <div className="w-[55px] text-[15px] font-[600]">
++          {t('time', 'Time')}
++        </div>
++        <div className="flex items-center gap-[12px] min-w-0">
++          <div className="flex rtl:flex-row-reverse items-center gap-[4px] min-w-0">
++            {twelveHours ? (
+               <TimeField
+-                value={date.minute()}
++                value={date.hour() % 12 || 12}
++                min={1}
++                max={12}
++                onChange={(hour) =>
++                  changeTime((hour % 12) + (pm ? 12 : 0), date.minute())
++                }
++              />
++            ) : (
++              <TimeField
++                value={date.hour()}
+                 min={0}
+-                max={59}
++                max={23}
+                 pad={true}
+-                onChange={(minute) => changeTime(date.hour(), minute)}
++                onChange={(hour) => changeTime(hour, date.minute())}
+               />
+-            </div>
+-            {twelveHours && (
+-              <div className="h-[52px] flex gap-[3px] p-[4px] rounded-[8px] border border-newColColor bg-newBgColorInner">
+-                {[false, true].map((isPm) => (
+-                  <div
+-                    key={String(isPm)}
+-                    onClick={() =>
+-                      changeTime(
+-                        (date.hour() % 12) + (isPm ? 12 : 0),
+-                        date.minute()
+-                      )
+-                    }
+-                    className={clsx(
+-                      'w-[44px] h-[44px] flex justify-center items-center rounded-[6px] text-[14px] cursor-pointer select-none',
+-                      isPm === pm
+-                        ? 'bg-boxFocused text-textItemFocused'
+-                        : 'text-textItemBlur'
+-                    )}
+-                  >
+-                    {isPm ? 'pm' : 'am'}
+-                  </div>
+-                ))}
+-              </div>
+             )}
++            <div className="text-[14px] font-[600]">:</div>
++            <TimeField
++              value={date.minute()}
++              min={0}
++              max={59}
++              pad={true}
++              onChange={(minute) => changeTime(date.hour(), minute)}
++            />
+           </div>
++          {twelveHours && (
++            <div className="h-[52px] flex gap-[3px] p-[4px] rounded-[8px] border border-newColColor bg-newBgColorInner">
++              {[false, true].map((isPm) => (
++                <div
++                  key={String(isPm)}
++                  onClick={() =>
++                    changeTime(
++                      (date.hour() % 12) + (isPm ? 12 : 0),
++                      date.minute()
++                    )
++                  }
++                  className={clsx(
++                    'w-[44px] h-[44px] flex justify-center items-center rounded-[6px] text-[14px] cursor-pointer select-none',
++                    isPm === pm
++                      ? 'bg-boxFocused text-textItemFocused'
++                      : 'text-textItemBlur'
++                  )}
++                >
++                  {isPm ? 'pm' : 'am'}
++                </div>
++              ))}
++            </div>
++          )}
+         </div>
+       </div>
+-    );
+-  }
+-
+-  return (
+-    <>
+-      <Calendar
+-        onChange={changeDate('date')}
+-        value={toPickerDate(date)}
+-        dayClassName={(date, modifiers) => {
+-          if (modifiers.weekend) {
+-            return '!text-customColor28';
+-          }
+-          if (modifiers.outside) {
+-            return '!text-gray';
+-          }
+-          if (modifiers.selected) {
+-            return '!text-white !bg-seventh !outline-none';
+-          }
+-          return '!text-textColor';
+-        }}
+-        classNames={{
+-          day: 'hover:bg-seventh',
+-          calendarHeaderControl: 'text-textColor hover:bg-third',
+-          calendarHeaderLevel: 'text-textColor hover:bg-third', // cell: 'child:!text-textColor'
+-        }}
+-      />
+-      <TimeInput
+-        onChange={changeDate('time')}
+-        format={isUSCitizen() ? '12' : '24'}
+-        label="Pick time"
+-        classNames={{
+-          label: 'text-textColor py-[12px]',
+-          input:
+-            'bg-sixth h-[40px] border border-tableBorder text-textColor rounded-[4px] outline-none',
+-        }}
+-        defaultValue={toPickerDate(date)}
+-      />
+-    </>
++    </div>
+   );
+ };
+ 
+@@ -289,7 +282,7 @@ export const DatePicker: FC<{
    });
    return (
      <div
@@ -4719,7 +5096,7 @@ index 70018764..b8d2431f 100644
        onClick={onOpen || changeShow}
        ref={ref}
      >
-@@ -297,7 +297,7 @@ export const DatePicker: FC<{
+@@ -297,7 +290,7 @@ export const DatePicker: FC<{
          <CalendarIcon />
        </div>
        <div className="cursor-pointer mobile:hidden">
@@ -4728,15 +5105,21 @@ index 70018764..b8d2431f 100644
        </div>
        <div className="cursor-pointer hidden mobile:block truncate">
          {date.format(isUSCitizen() ? 'MMM D, h:mm A' : 'D MMM, HH:mm')}
-@@ -305,7 +305,7 @@ export const DatePicker: FC<{
+@@ -305,11 +298,11 @@ export const DatePicker: FC<{
        {open && (
          <div
            onClick={(e) => e.stopPropagation()}
 -          className="animate-fadeIn absolute bottom-[100%] mb-[16px] start-[50%] -translate-x-[50%] bg-sixth border border-tableBorder text-textColor rounded-[16px] z-[300] p-[16px] flex flex-col"
-+          className="animate-fadeIn absolute bottom-[100%] mb-[16px] start-[50%] -translate-x-[50%] bg-newBgColorInner border border-newTableBorder shadow-lg text-textColor rounded-[16px] z-[300] p-[16px] flex flex-col"
++          className="animate-fadeIn absolute bottom-[100%] mb-[8px] start-[50%] -translate-x-[50%] bg-newBgColorInner border border-newTableBorder shadow-menu text-textColor rounded-[16px] z-[300] p-[16px] w-[328px] flex flex-col whitespace-normal cursor-default"
          >
            <DatePickerPanel date={date} onChange={onChange} />
-           <Button className="mt-[12px]" onClick={changeShow}>
+-          <Button className="mt-[12px]" onClick={changeShow}>
+-            {t('close', 'Close')}
++          <Button className="mt-[16px]" onClick={changeShow}>
++            {t('done', 'Done')}
+           </Button>
+         </div>
+       )}
 diff --git a/apps/frontend/src/components/launches/information.component.tsx b/apps/frontend/src/components/launches/information.component.tsx
 index 2eaa8144..43c7b8fb 100644
 --- a/apps/frontend/src/components/launches/information.component.tsx
@@ -5139,10 +5522,48 @@ index 00000000..6993555a
 +  );
 +};
 diff --git a/apps/frontend/src/components/launches/repeat.component.tsx b/apps/frontend/src/components/launches/repeat.component.tsx
-index efcd1f48..e3973cb9 100644
+index efcd1f48..07643dc0 100644
 --- a/apps/frontend/src/components/launches/repeat.component.tsx
 +++ b/apps/frontend/src/components/launches/repeat.component.tsx
-@@ -95,11 +95,11 @@ export const RepeatComponent: FC<{
+@@ -1,12 +1,14 @@
+ 'use client';
+ 
+-import { FC, useMemo, useState } from 'react';
+-import { Select } from '@gitroom/react/form/select';
++import { FC, Fragment, useMemo, useState } from 'react';
+ import { useT } from '@gitroom/react/translation/get.transation.service.client';
+ import { useClickOutside } from '@mantine/hooks';
+-import { isUSCitizen } from '@gitroom/frontend/components/launches/helpers/isuscitizen.utils';
+ import clsx from 'clsx';
+-import { RepeatIcon, DropdownArrowIcon } from '@gitroom/frontend/components/ui/icons';
++import {
++  RepeatIcon,
++  DropdownArrowIcon,
++  CheckmarkIcon,
++} from '@gitroom/frontend/components/ui/icons';
+ const getList = (t: (key: string, fallback: string) => string) => [
+   {
+     value: 1,
+@@ -73,12 +75,13 @@ export const RepeatComponent: FC<{
+     return list.find((p) => p.value === repeat)?.label;
+   }, [repeat, list]);
+ 
++  // "do not repeat" comes first
++  const options = [
++    ...list.filter((p) => !p.value),
++    ...list.filter((p) => p.value),
++  ];
++
+   if (props.list) {
+-    // the radio list starts with "do not repeat", the dropdown ends with cancel
+-    const options = [
+-      ...list.filter((p) => !p.value),
+-      ...list.filter((p) => p.value),
+-    ];
+     return (
+       <div className="flex flex-col gap-[8px]">
+         {options.map((p) => {
+@@ -95,11 +98,11 @@ export const RepeatComponent: FC<{
                <div
                  className={clsx(
                    'w-[24px] h-[24px] rounded-full border-[1.5px] flex justify-center items-center',
@@ -5156,33 +5577,100 @@ index efcd1f48..e3973cb9 100644
                  )}
                </div>
              </div>
-@@ -114,7 +114,7 @@ export const RepeatComponent: FC<{
-       ref={ref}
-       className={clsx(
-         'border rounded-[8px] justify-center flex items-center relative h-[44px] text-[15px] font-[600] select-none',
+@@ -110,43 +113,60 @@ export const RepeatComponent: FC<{
+   }
+ 
+   return (
+-    <div
+-      ref={ref}
+-      className={clsx(
+-        'border rounded-[8px] justify-center flex items-center relative h-[44px] text-[15px] font-[600] select-none',
 -        isOpen ? 'border-[#1f5eff]' : 'border-newTextColor/10',
-+        isOpen ? 'border-btnPrimary' : 'border-newTextColor/10',
-       )}
-     >
-       <div
-@@ -134,7 +134,7 @@ export const RepeatComponent: FC<{
-         </div>
-       </div>
+-      )}
+-    >
+-      <div
++    <div ref={ref} className="relative select-none">
++      <button
++        type="button"
++        aria-expanded={isOpen}
+         onClick={() => setIsOpen(!isOpen)}
+-        className="px-[16px] justify-center flex gap-[8px] items-center h-full select-none flex-1"
++        className={clsx(
++          'h-[44px] px-[14px] rounded-[10px] border flex gap-[8px] items-center text-[14px] font-[600] whitespace-nowrap transition-colors hover:bg-boxHover',
++          isOpen ? 'border-btnPrimary' : 'border-newTableBorder'
++        )}
+       >
+-        <div className="cursor-pointer">
+-          <RepeatIcon />
+-        </div>
+-        <div className="cursor-pointer">
++        <RepeatIcon />
++        <span>
+           {repeat
+-            ? `${t('repeat_post_every_label', 'Repeat Post Every')} ${everyLabel}`
+-            : t('repeat_post_every', 'Repeat Post Every...')}
+-        </div>
+-        <div className="cursor-pointer">
+-          <DropdownArrowIcon rotated={isOpen} />
+-        </div>
+-      </div>
++            ? `${t(
++                'repeat_post_every_label',
++                'Repeat Post Every'
++              )} ${everyLabel}`
++            : t('repeat', 'Repeat')}
++        </span>
++        <DropdownArrowIcon rotated={isOpen} />
++      </button>
        {isOpen && (
 -        <div className="z-[300] absolute start-0 bottom-[100%] w-[240px] bg-newBgColorInner p-[12px] menu-shadow -translate-y-[10px] flex flex-col">
-+        <div className="z-[300] absolute start-0 bottom-[100%] w-[240px] bg-newBgColorInner border border-newTableBorder p-[12px] menu-shadow -translate-y-[10px] flex flex-col">
-           {list.map((p) => (
-             <div
-               onClick={() => {
-@@ -142,7 +142,7 @@ export const RepeatComponent: FC<{
-                 setIsOpen(false);
-               }}
-               key={p.label}
+-          {list.map((p) => (
+-            <div
+-              onClick={() => {
+-                props.onChange(Number(p.value));
+-                setIsOpen(false);
+-              }}
+-              key={p.label}
 -              className="h-[40px] py-[8px] px-[20px] -mx-[12px] hover:bg-newBgColor"
-+              className="h-[40px] py-[8px] px-[20px] -mx-[12px] hover:bg-boxHover"
-             >
-               {p.label}
-             </div>
+-            >
+-              {p.label}
+-            </div>
+-          ))}
++        <div
++          role="menu"
++          className="z-[300] absolute start-0 bottom-[calc(100%+8px)] bg-newBgColorInner text-newTextColor border border-newTableBorder rounded-[14px] shadow-menu p-[6px] flex flex-col w-[230px]"
++        >
++          {options.map((p, index) => {
++            const selected = p.value ? repeat === p.value : !repeat;
++            return (
++              <Fragment key={p.label}>
++                {index === 1 && (
++                  <div className="border-t border-newTableBorder mt-[4px] pt-[10px] pb-[4px] px-[12px] text-[13px] text-textItemBlur">
++                    {t('repeat_post_every_label', 'Repeat Post Every')}
++                  </div>
++                )}
++                <button
++                  type="button"
++                  role="menuitemradio"
++                  aria-checked={selected}
++                  onClick={() => {
++                    props.onChange(Number(p.value));
++                    setIsOpen(false);
++                  }}
++                  className={clsx(
++                    'h-[38px] px-[12px] rounded-[8px] flex items-center justify-between gap-[12px] text-start text-[14px] hover:bg-boxHover',
++                    selected ? 'font-[600]' : 'font-[500]'
++                  )}
++                >
++                  {p.value ? p.label : t('do_not_repeat', 'Do Not Repeat')}
++                  {selected && <CheckmarkIcon className="text-btnPrimary" />}
++                </button>
++              </Fragment>
++            );
++          })}
+         </div>
+       )}
+     </div>
 diff --git a/apps/frontend/src/components/launches/search.posts.modal.tsx b/apps/frontend/src/components/launches/search.posts.modal.tsx
 index b686e48c..dd89b352 100644
 --- a/apps/frontend/src/components/launches/search.posts.modal.tsx
@@ -5269,54 +5757,393 @@ index dc6519a6..88854119 100644
                  </div>
                  {statisticsData?.clicks?.map((p: any) => (
 diff --git a/apps/frontend/src/components/launches/tags.component.tsx b/apps/frontend/src/components/launches/tags.component.tsx
-index 5fa6ed68..a20afda3 100644
+index 5fa6ed68..b2d64106 100644
 --- a/apps/frontend/src/components/launches/tags.component.tsx
 +++ b/apps/frontend/src/components/launches/tags.component.tsx
-@@ -257,7 +257,7 @@ export const TagsComponentInner: FC<{
+@@ -5,7 +5,6 @@ import { ReactTags } from 'react-tag-autocomplete';
+ import { useFetch } from '@gitroom/helpers/utils/custom.fetch';
+ import useSWR from 'swr';
+ import { Input } from '@gitroom/react/form/input';
+-import { ColorPicker } from '@gitroom/react/form/color.picker';
+ import { Button } from '@gitroom/react/form/button';
+ import { uniqBy } from 'lodash';
+ import { useT } from '@gitroom/react/translation/get.transation.service.client';
+@@ -101,7 +100,10 @@ export const TagsComponentInner: FC<{
+       setTagValue(modify);
+       onChange({
+         target: {
+-          value: modify,
++          value: modify.map((p: any) => ({
++            label: p.name,
++            value: p.name,
++          })),
+           name,
+         },
+       });
+@@ -157,9 +159,7 @@ export const TagsComponentInner: FC<{
+         if (val) {
+           const updated = newValues.tags.find((p: any) => p.id === tag.id);
+           if (updated && tagValue.find((a) => a.id === tag.id)) {
+-            const modify = tagValue.map((a) =>
+-              a.id === tag.id ? updated : a
+-            );
++            const modify = tagValue.map((a) => (a.id === tag.id ? updated : a));
+             setTagValue(modify);
+             onChange({
+               target: {
+@@ -241,13 +241,8 @@ export const TagsComponentInner: FC<{
+             key={p.name}
+             className="min-h-[40px] flex gap-[8px] items-center cursor-pointer select-none"
+           >
+-            <div className="flex-1 flex">
+-              <span
+-                className="text-[14px] font-[600] text-[#fff] px-[12px] pt-[4px] pb-[6px] rounded-[6px] text-shadow-tags break-all"
+-                style={{ backgroundColor: p.color }}
+-              >
+-                {p.name}
+-              </span>
++            <div className="flex-1 flex min-w-0">
++              <TagChip tag={p} />
+             </div>
+             <Check
+               onChange={() => {}}
+@@ -257,7 +252,7 @@ export const TagsComponentInner: FC<{
          ))}
          <div
            onClick={addTag}
 -          className="cursor-pointer gap-[8px] flex w-full h-[44px] rounded-[8px] px-[16px] justify-center items-center bg-[#3b74ff] text-white select-none"
-+          className="cursor-pointer gap-[8px] flex w-full h-[44px] rounded-[8px] px-[16px] justify-center items-center bg-btnPrimary text-white select-none"
++          className="cursor-pointer gap-[8px] flex w-full h-[44px] rounded-[8px] px-[16px] justify-center items-center bg-btnSimple text-btnText select-none"
          >
            <PlusIcon size={20} />
            <div className="text-[15px] font-[600]">
-@@ -273,7 +273,7 @@ export const TagsComponentInner: FC<{
-       ref={ref}
-       className={clsx(
-         'border rounded-[8px] justify-center flex items-center relative h-[44px] text-[15px] font-[600] select-none',
+@@ -269,94 +264,121 @@ export const TagsComponentInner: FC<{
+   }
+ 
+   return (
+-    <div
+-      ref={ref}
+-      className={clsx(
+-        'border rounded-[8px] justify-center flex items-center relative h-[44px] text-[15px] font-[600] select-none',
 -        isOpen ? 'border-[#1f5eff]' : 'border-newTextColor/10'
-+        isOpen ? 'border-btnPrimary' : 'border-newTextColor/10'
-       )}
-     >
-       <div
-@@ -305,7 +305,7 @@ export const TagsComponentInner: FC<{
-         </div>
-       </div>
+-      )}
+-    >
+-      <div
++    <div ref={ref} className="relative select-none">
++      <button
++        type="button"
++        aria-expanded={isOpen}
+         onClick={() => setIsOpen(!isOpen)}
+-        className="px-[16px] justify-center flex gap-[8px] items-center h-full select-none flex-1"
++        className={clsx(
++          'h-[44px] px-[14px] rounded-[10px] border flex gap-[8px] items-center text-[14px] font-[600] whitespace-nowrap transition-colors hover:bg-boxHover',
++          isOpen ? 'border-btnPrimary' : 'border-newTableBorder'
++        )}
+       >
+-        <div className="cursor-pointer">
+-          <TagIcon />
+-        </div>
+-        <div className="cursor-pointer flex gap-[4px]">
+-          {tagValue.length === 0 ? (
+-            t('add_new_tag', 'Add New Tag')
+-          ) : (
+-            <>
+-              <div
+-                className="h-full flex justify-center items-center px-[8px] rounded-[4px]"
+-                style={{ backgroundColor: tagValue[0].color }}
+-              >
+-                <span className="text-shadow-tags text-[#fff]">
+-                  {tagValue[0].name}
+-                </span>
+-              </div>
+-              {tagValue.length > 1 ? <span>+{tagValue.length - 1}</span> : null}
+-            </>
+-          )}
+-        </div>
+-        <div className="cursor-pointer">
+-          <DropdownArrowIcon rotated={isOpen} />
+-        </div>
+-      </div>
++        <TagIcon />
++        {tagValue.length === 0 ? (
++          <span>{t('tags', 'Tags')}</span>
++        ) : (
++          <>
++            <TagChip tag={tagValue[0]} className="max-w-[140px]" />
++            {tagValue.length > 1 && <span>+{tagValue.length - 1}</span>}
++          </>
++        )}
++        <DropdownArrowIcon rotated={isOpen} />
++      </button>
        {isOpen && (
 -        <div className="z-[300] absolute start-0 bottom-[100%] w-[240px] bg-newBgColorInner p-[12px] menu-shadow -translate-y-[10px] flex flex-col">
-+        <div className="z-[300] absolute start-0 bottom-[100%] w-[240px] bg-newBgColorInner border border-newTableBorder p-[12px] menu-shadow -translate-y-[10px] flex flex-col">
-           {(data?.tags || []).map((p: any) => (
-             <div
-               onClick={toggleTag(p)}
-@@ -342,7 +342,7 @@ export const TagsComponentInner: FC<{
-           ))}
-           <div
+-          {(data?.tags || []).map((p: any) => (
+-            <div
+-              onClick={toggleTag(p)}
+-              key={p.name}
+-              className="min-h-[40px] py-[8px] px-[20px] -mx-[12px] flex gap-[8px] items-center group"
+-            >
+-              <Check
+-                onChange={() => {}}
+-                value={!!tagValue.find((a) => a.id === p.id)}
+-              />
+-              <div className="h-full flex items-center flex-1 break-all">
+-                <span
+-                  className="text-[#fff] px-[8px] rounded-[8px] text-shadow-tags"
+-                  style={{ backgroundColor: p.color }}
+-                >
+-                  {p.name}
+-                </span>
+-              </div>
+-              <div
+-                onClick={(e) => editTag(p, e)}
+-                className="ms-auto me-[12px] transition-opacity cursor-pointer opacity-60 hover:opacity-100"
+-              >
+-                <PencilIcon size={12} />
+-              </div>
+-              {!tagValue.find((a) => a.id === p.id) && (
+-                <div
+-                  onClick={(e) => deleteTag(p, e)}
+-                  className="transition-opacity cursor-pointer text-red-500 text-[14px] font-[600]"
+-                >
+-                  ×
+-                </div>
+-              )}
++        <div className="z-[300] absolute start-0 bottom-[calc(100%+8px)] bg-newBgColorInner text-newTextColor border border-newTableBorder rounded-[14px] shadow-menu p-[6px] flex flex-col w-[280px]">
++          {!!data?.tags?.length && (
++            <div className="flex flex-col max-h-[280px] overflow-y-auto scrollbar scrollbar-thumb-newColColor scrollbar-track-newBgColorInner">
++              {data.tags.map((p: any) => {
++                const selected = !!tagValue.find((a) => a.id === p.id);
++                return (
++                  <div
++                    key={p.id}
++                    className="flex items-center rounded-[8px] hover:bg-boxHover pe-[4px]"
++                  >
++                    <button
++                      type="button"
++                      aria-pressed={selected}
++                      onClick={toggleTag(p)}
++                      className="flex-1 min-w-0 min-h-[40px] ps-[8px] flex gap-[10px] items-center text-start"
++                    >
++                      <Check onChange={() => {}} value={selected} />
++                      <TagChip tag={p} />
++                    </button>
++                    <button
++                      type="button"
++                      aria-label={`${t('edit_tag', 'Edit Tag')}: ${p.name}`}
++                      onClick={(e) => editTag(p, e)}
++                      className="shrink-0 w-[32px] h-[32px] rounded-[8px] flex items-center justify-center text-textItemBlur hover:text-newTextColor"
++                    >
++                      <PencilIcon size={13} />
++                    </button>
++                    <button
++                      type="button"
++                      aria-label={`${t('delete_tag', 'Delete Tag')}: ${p.name}`}
++                      onClick={(e) => deleteTag(p, e)}
++                      className="shrink-0 w-[32px] h-[32px] rounded-[8px] flex items-center justify-center text-textItemBlur hover:text-bad"
++                    >
++                      <svg
++                        width="14"
++                        height="14"
++                        viewBox="0 0 24 24"
++                        fill="none"
++                        stroke="currentColor"
++                        strokeWidth="2"
++                        strokeLinecap="round"
++                      >
++                        <path d="M6 6l12 12M18 6 6 18" />
++                      </svg>
++                    </button>
++                  </div>
++                );
++              })}
+             </div>
+-          ))}
+-          <div
++          )}
++          <button
++            type="button"
              onClick={addTag}
 -            className="cursor-pointer gap-[8px] flex w-full h-[34px] rounded-[8px] mt-[12px] px-[16px] justify-center items-center bg-[#1f5eff] text-white"
-+            className="cursor-pointer gap-[8px] flex w-full h-[34px] rounded-[8px] mt-[12px] px-[16px] justify-center items-center bg-btnPrimary text-white"
++            className={clsx(
++              'h-[40px] px-[10px] rounded-[8px] flex gap-[10px] items-center text-[14px] font-[600] hover:bg-boxHover',
++              !!data?.tags?.length && 'mt-[4px]'
++            )}
            >
-             <div>
-               <PlusIcon />
-@@ -366,7 +366,7 @@ export const Check: FC<{
+-            <div>
+-              <PlusIcon />
+-            </div>
+-            <div className="text-[13px] font-[600]">
+-              {t('add_new_tag', 'Add New Tag')}
+-            </div>
+-          </div>
++            <PlusIcon />
++            {t('add_new_tag', 'Add New Tag')}
++          </button>
+         </div>
+       )}
+     </div>
+   );
+ };
+ 
++// people can pick any color: a light one gets dark text
++const isLight = (color?: string) => {
++  const [r, g, b] = (color?.match(/[0-9a-f]{2}/gi) || []).map((p) =>
++    parseInt(p, 16)
++  );
++  return r * 0.299 + g * 0.587 + b * 0.114 > 160;
++};
++
++const TagChip: FC<{
++  tag: { name?: string; value?: string; color?: string };
++  className?: string;
++}> = ({ tag, className }) => (
++  <span
++    className={clsx(
++      'min-w-0 truncate rounded-[6px] px-[8px] py-[3px] text-[13px] font-[600]',
++      className
++    )}
++    style={{
++      backgroundColor: tag.color || '#1f5eff',
++      color: isLight(tag.color) ? '#0d1320' : '#ffffff',
++    }}
++  >
++    {tag.name || tag.value}
++  </span>
++);
++
+ export const Check: FC<{
+   value: boolean;
+   onChange: (value: boolean) => void;
+@@ -365,8 +387,8 @@ export const Check: FC<{
+     <div
        onClick={() => onChange(!value)}
        className={clsx(
-         'text-[10px] font-[500] text-center flex border border-btnSimple rounded-[6px] min-w-[20px] min-h-[20px] w-[20px] h-[20px] justify-center items-center',
+-        'text-[10px] font-[500] text-center flex border border-btnSimple rounded-[6px] min-w-[20px] min-h-[20px] w-[20px] h-[20px] justify-center items-center',
 -        value && 'bg-[#1f5eff]'
-+        value && 'bg-btnPrimary'
++        'text-[10px] font-[500] text-center flex border rounded-[6px] min-w-[20px] min-h-[20px] w-[20px] h-[20px] justify-center items-center',
++        value ? 'bg-btnPrimary border-btnPrimary' : 'border-textItemBlur/60'
        )}
      >
        {value ? <CheckmarkIcon className="text-white" /> : ''}
+@@ -589,6 +611,7 @@ const ConfirmDeleteModal: FC<{
+       </p>
+       <div className="flex gap-[8px] justify-end">
+         <Button
++          secondary={true}
+           onClick={() => {
+             resolve(false);
+             close();
+@@ -601,7 +624,7 @@ const ConfirmDeleteModal: FC<{
+             resolve(true);
+             close();
+           }}
+-          className="bg-red-500 hover:bg-red-600"
++          className="!bg-[#d02c20] !text-white"
+         >
+           {t('delete', 'Delete')}
+         </Button>
+@@ -621,39 +644,88 @@ const ShowModal: FC<{
+ 
+   const { close, tag, resolve, color: theColor, id } = props;
+   const fetch = useFetch();
+-  const [color, setColor] = useState<string>(theColor || '#942828');
++  const [color, setColor] = useState<string>(theColor || tagColors[0]);
+   const [tagName, setTagName] = useState<string>(tag);
+   const save = useCallback(async () => {
+     await fetch(id ? `/posts/tags/${id}` : '/posts/tags', {
+       method: id ? 'PUT' : 'POST',
+       body: JSON.stringify({
+-        name: tagName,
++        name: tagName.trim(),
+         color,
+       }),
+     });
+-    resolve(tagName);
++    resolve(tagName.trim());
+     close();
+   }, [tagName, color, id]);
+   return (
+-    <div>
++    <div className="flex flex-col">
+       <Input
+         name="name"
+         disableForm={true}
+         label={t('tag_name', 'Name')}
+         value={tagName}
++        maxLength={40}
+         onChange={(e) => setTagName(e.target.value)}
+       />
+-      <ColorPicker
+-        onChange={(e) => setColor(e.target.value)}
+-        label={t('label_tag_color', 'Tag Color')}
+-        name="color"
+-        value={color}
+-        enabled={true}
+-        canBeCancelled={false}
+-      />
+-      <Button onClick={save} className="mt-[16px]">
++      <div className="text-[14px] mb-[8px]">
++        {t('label_tag_color', 'Tag Color')}
++      </div>
++      <div className="flex flex-wrap gap-[8px]">
++        {tagColors.map((p) => (
++          <button
++            key={p}
++            type="button"
++            aria-label={p}
++            aria-pressed={color.toLowerCase() === p}
++            onClick={() => setColor(p)}
++            className={clsx(
++              'w-[36px] h-[36px] rounded-[10px] flex items-center justify-center text-[#fff]',
++              color.toLowerCase() === p &&
++                'outline outline-2 outline-offset-2 outline-btnPrimary'
++            )}
++            style={{ backgroundColor: p }}
++          >
++            {color.toLowerCase() === p && <CheckmarkIcon />}
++          </button>
++        ))}
++        <label
++          className={clsx(
++            'relative h-[36px] px-[12px] rounded-[10px] border border-newTableBorder flex items-center gap-[8px] text-[13px] font-[600] cursor-pointer hover:bg-boxHover focus-within:border-btnPrimary',
++            !tagColors.includes(color.toLowerCase()) && '!border-btnPrimary'
++          )}
++        >
++          <span
++            className="w-[16px] h-[16px] rounded-[5px]"
++            style={{ backgroundColor: color }}
++          />
++          {t('other_color', 'Other')}
++          <input
++            type="color"
++            value={color}
++            onChange={(e) => setColor(e.target.value)}
++            className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
++          />
++        </label>
++      </div>
++      <Button
++        onClick={save}
++        disabled={!tagName.trim()}
++        className="mt-[24px] self-end mobile:self-stretch"
++      >
+         {t('save', 'Save')}
+       </Button>
+     </div>
+   );
+ };
++
++// dark enough for the white name on them
++const tagColors = [
++  '#1f5eff',
++  '#0f766e',
++  '#2c6e49',
++  '#a16207',
++  '#b4532a',
++  '#b42335',
++  '#a8326e',
++  '#7a4fa3',
++];
 diff --git a/apps/frontend/src/components/launches/time.table.tsx b/apps/frontend/src/components/launches/time.table.tsx
 index ab914ec9..38449293 100644
 --- a/apps/frontend/src/components/launches/time.table.tsx
@@ -7161,19 +7988,418 @@ index 82f313c5..bd49cc22 100644
            Back
          </button>
 diff --git a/apps/frontend/src/components/onboarding/onboarding.modal.tsx b/apps/frontend/src/components/onboarding/onboarding.modal.tsx
-index 0db84a63..3598d754 100644
+index 0db84a63..9e6cea11 100644
 --- a/apps/frontend/src/components/onboarding/onboarding.modal.tsx
 +++ b/apps/frontend/src/components/onboarding/onboarding.modal.tsx
-@@ -239,7 +239,7 @@ const OnboardingStep1: FC<{ onNext: () => void; onSkip: () => void }> = ({
-       <div className="flex justify-end pt-[24px] mt-[8px]">
-         <button
-           onClick={onNext}
+@@ -1,8 +1,10 @@
+ 'use client';
+ 
+-import React, { FC, Fragment, useCallback, useMemo, useState } from 'react';
++import React, { FC, useCallback, useMemo, useState } from 'react';
+ import { useFetch } from '@gitroom/helpers/utils/custom.fetch';
+ import useSWR from 'swr';
++import { Button } from '@gitroom/react/form/button';
++import { CheckmarkIcon } from '@gitroom/frontend/components/ui/icons';
+ import { orderBy } from 'lodash';
+ import clsx from 'clsx';
+ import SafeImage from '@gitroom/react/helpers/safe.image';
+@@ -46,86 +48,88 @@ export const OnboardingModal: FC<OnboardingModalProps> = ({ onClose }) => {
+   );
+ 
+   return (
+-    <div className="w-full min-h-full flex-1 p-[24px] flex relative">
++    <div className="w-full min-h-full flex-1 flex flex-col bg-newBgColor text-newTextColor">
+       <style>{`#support-discord {display: none}`}</style>
+-      <div className="flex flex-1 bg-newBgColorInner rounded-[20px] flex-col relative">
+-        <button
+-          className="outline-none absolute end-[20px] top-[20px] mantine-UnstyledButton-root mantine-ActionIcon-root hover:bg-tableBorder cursor-pointer mantine-Modal-close mantine-1dcetaa"
+-          type="button"
+-          onClick={modals.closeAll}
+-        >
+-          <svg
+-            viewBox="0 0 15 15"
+-            fill="none"
+-            xmlns="http://www.w3.org/2000/svg"
+-            width="16"
+-            height="16"
++      <header className="flex items-center gap-[16px] h-[72px] px-[24px] mobile:h-[60px] mobile:px-[16px]">
++        <div className="flex-1">
++          <img
++            src="/brand.svg"
++            width="36"
++            height="36"
++            alt="SocialFLy"
++            className="rounded-[10px]"
++          />
++        </div>
++        <ol className="flex gap-[6px]">
++          {steps.map((label, index) => (
++            <li
++              key={label}
++              aria-label={label}
++              aria-current={step === index + 1 ? 'step' : undefined}
++              className={clsx(
++                'w-[36px] h-[4px] rounded-full transition-colors',
++                step > index ? 'bg-btnPrimary' : 'bg-newColColor'
++              )}
++            />
++          ))}
++        </ol>
++        <div className="flex-1 flex justify-end">
++          <button
++            type="button"
++            aria-label={t('close', 'Close')}
++            onClick={modals.closeAll}
++            className="w-[40px] h-[40px] rounded-[10px] flex items-center justify-center text-textItemBlur hover:text-newTextColor hover:bg-boxHover transition-colors"
+           >
+-            <path
+-              d="M11.7816 4.03157C12.0062 3.80702 12.0062 3.44295 11.7816 3.2184C11.5571 2.99385 11.193 2.99385 10.9685 3.2184L7.50005 6.68682L4.03164 3.2184C3.80708 2.99385 3.44301 2.99385 3.21846 3.2184C2.99391 3.44295 2.99391 3.80702 3.21846 4.03157L6.68688 7.49999L3.21846 10.9684C2.99391 11.193 2.99391 11.557 3.21846 11.7816C3.44301 12.0061 3.80708 12.0061 4.03164 11.7816L7.50005 8.31316L10.9685 11.7816C11.193 12.0061 11.5571 12.0061 11.7816 11.7816C12.0062 11.557 12.0062 11.193 11.7816 10.9684L8.31322 7.49999L11.7816 4.03157Z"
+-              fill="currentColor"
+-              fillRule="evenodd"
+-              clipRule="evenodd"
+-            ></path>
+-          </svg>
+-        </button>
+-        <div className="flex-1 flex p-[32px]">
+-          <div className="flex flex-col gap-[24px] flex-1">
+-            {/* Step indicators */}
+-            <div className="flex items-center justify-center gap-[16px]">
+-              {steps.map((label, index) => (
+-                <Fragment key={label}>
+-                  {index > 0 && (
+-                    <div className="w-[40px] h-[2px] bg-boxFocused" />
+-                  )}
+-                  <div className="flex items-center gap-[8px]">
+-                    <div
+-                      className={clsx(
+-                        'w-[32px] h-[32px] rounded-full flex items-center justify-center text-[14px] font-semibold transition-colors',
+-                        step === index + 1
+-                          ? 'bg-boxFocused text-textItemFocused'
+-                          : 'bg-newTableHeader'
+-                      )}
+-                    >
+-                      {index + 1}
+-                    </div>
+-                    <span
+-                      className={clsx(
+-                        'text-[14px]',
+-                        step === index + 1 ? 'font-medium' : 'text-textColor'
+-                      )}
+-                    >
+-                      {label}
+-                    </span>
+-                  </div>
+-                </Fragment>
+-              ))}
+-            </div>
+-
+-            {/* Step content */}
+-            {step === 1 && (
+-              <OnboardingStep1
+-                onNext={() => setStep(2)}
+-                onSkip={() => setStep(2)}
+-              />
+-            )}
+-            {step === 2 && (
+-              <OnboardingStep2
+-                onBack={() => setStep(1)}
+-                onNext={onClose}
+-              />
+-            )}
+-          </div>
++            <svg
++              width="18"
++              height="18"
++              viewBox="0 0 24 24"
++              fill="none"
++              stroke="currentColor"
++              strokeWidth="2"
++              strokeLinecap="round"
++            >
++              <path d="M6 6l12 12M18 6 6 18" />
++            </svg>
++          </button>
+         </div>
+-      </div>
++      </header>
++      {step === 1 && <OnboardingStep1 onNext={() => setStep(2)} />}
++      {step === 2 && (
++        <OnboardingStep2 onBack={() => setStep(1)} onNext={onClose} />
++      )}
+     </div>
+   );
+ };
+ 
+-const OnboardingStep1: FC<{ onNext: () => void; onSkip: () => void }> = ({
+-  onNext,
+-  onSkip,
+-}) => {
++// One step: a centered column, with its buttons always in sight at the bottom
++const StepLayout: FC<{
++  title: string;
++  description: string;
++  children: React.ReactNode;
++  footer: React.ReactNode;
++}> = ({ title, description, children, footer }) => (
++  <>
++    <div className="flex-1 w-full max-w-[640px] mx-auto px-[24px] mobile:px-[16px] pt-[40px] mobile:pt-[20px] pb-[32px] flex flex-col gap-[28px]">
++      <div className="text-center">
++        <h2 className="text-[28px] mobile:text-[24px] leading-[1.2] font-[700] tracking-[-0.02em] text-balance">
++          {title}
++        </h2>
++        <p className="mt-[8px] text-[15px] leading-[1.5] text-textItemBlur text-balance">
++          {description}
++        </p>
++      </div>
++      {children}
++    </div>
++    <div className="sticky bottom-0 bg-newBgColor border-t border-newTableBorder">
++      <div className="max-w-[640px] mx-auto px-[24px] mobile:px-[16px] py-[14px] flex items-center justify-end gap-[8px]">
++        {footer}
++      </div>
++    </div>
++  </>
++);
++
++const OnboardingStep1: FC<{ onNext: () => void }> = ({ onNext }) => {
+   const fetch = useFetch();
+   const t = useT();
+ 
+@@ -158,71 +162,78 @@ const OnboardingStep1: FC<{ onNext: () => void; onSkip: () => void }> = ({
+ 
+   const { data } = useSWR('get-all-integrations-onboarding', getIntegrations);
+ 
+-  return (
+-    <div className="flex flex-col gap-[24px]">
+-      <div className="flex gap-[4px] flex-col text-center">
+-        <div className="text-[24px] font-semibold">
+-          {t('connect_your_channels', 'Connect Your Channels')}
+-        </div>
+-        <div className="text-[14px] text-customColor18">
+-          {t(
+-            'connect_social_media_to_start',
+-            'Connect your social media accounts to start scheduling posts'
+-          )}
+-        </div>
+-      </div>
++  const connected = sortedIntegrations.length;
+ 
+-      {/* Connected channels */}
+-      {sortedIntegrations.length > 0 && (
+-        <div className="bg-newTableHeader rounded-[8px] p-[16px]">
+-          <div className="text-[14px] font-medium mb-[12px]">
+-            {t('connected_channels', 'Connected Channels')} (
+-            {sortedIntegrations.length})
++  return (
++    <StepLayout
++      title={t('connect_your_channels', 'Connect Your Channels')}
++      description={t(
++        'connect_social_media_to_start',
++        'Connect your social media accounts to start scheduling posts'
++      )}
++      footer={
++        <Button
++          onClick={onNext}
++          secondary={!connected}
++          className="!h-[46px] !px-[24px] mobile:flex-1"
++        >
++          {connected
++            ? t('continue', 'Continue')
++            : t('continue_without_channels', 'Continue without channels')}
++        </Button>
++      }
++    >
++      {connected > 0 && (
++        <div>
++          <div className="text-[14px] font-[600] mb-[10px]">
++            {t('connected_channels', 'Connected Channels')} ({connected})
+           </div>
+-          <div className="flex flex-wrap gap-[12px]">
++          <div className="border border-newTableBorder rounded-[14px] divide-y divide-newTableBorder bg-newBgColorInner max-h-[300px] overflow-y-auto scrollbar scrollbar-thumb-newColColor scrollbar-track-newBgColorInner">
+             {sortedIntegrations.map((integration: any) => (
+               <div
+                 key={integration.id}
+-                className="flex items-center gap-[8px] bg-customColor47/30 rounded-[8px] px-[12px] py-[8px]"
++                className="flex items-center gap-[12px] px-[16px] h-[60px]"
+               >
+                 {/* a brand mark is bigger than this avatar: it sits next to
+-                    it, on the chip (see isBrandMark) */}
++                    it (see isBrandMark) */}
+                 <div
+                   className={clsx(
+-                    'relative',
++                    'relative shrink-0',
+                     isBrandMark(integration.identifier)
+                       ? 'flex items-center gap-[8px]'
+-                      : 'w-[28px] h-[28px]'
++                      : 'w-[34px] h-[34px]'
+                   )}
+                 >
+                   <SafeImage
+                     src={integration.picture}
+-                    className="rounded-full"
+-                    alt={integration.identifier}
+-                    width={28}
+-                    height={28}
++                    className="rounded-[9px]"
++                    alt=""
++                    width={34}
++                    height={34}
+                   />
+                   <PlatformIcon
+                     identifier={integration.identifier}
+-                    size={14}
++                    size={16}
+                     channel={integration.internalId}
+                     className={clsx(
+                       !isBrandMark(integration.identifier) &&
+-                        'absolute -bottom-[3px] -end-[3px]'
++                        'absolute -bottom-[4px] -end-[4px]'
+                     )}
+-                    iconClassName="rounded-full border border-fifth"
++                    iconClassName="rounded-full border border-newBgColorInner"
+                   />
+                 </div>
+-                <span className="text-[13px]">{integration.name}</span>
++                <span className="flex-1 min-w-0 truncate text-[14px] font-[600]">
++                  {integration.name}
++                </span>
++                <CheckmarkIcon className="text-ok" />
+               </div>
+             ))}
+           </div>
+         </div>
+       )}
+ 
+-      {/* Available platforms - using AddProviderComponent */}
+-      <div className="flex flex-col gap-[12px]">
+-        <div className="text-[14px] font-medium">
++      <div>
++        <div className="text-[14px] font-[600] mb-[10px]">
+           {t('click_channel_to_add', 'Click a channel to add it')}
+         </div>
+         {data && (
+@@ -234,34 +245,7 @@ const OnboardingStep1: FC<{ onNext: () => void; onSkip: () => void }> = ({
+           />
+         )}
+       </div>
+-
+-      {/* Action buttons */}
+-      <div className="flex justify-end pt-[24px] mt-[8px]">
+-        <button
+-          onClick={onNext}
 -          className="group flex items-center gap-[12px] bg-gradient-to-r from-[#3b74ff] to-[#5c8aff] hover:from-[#3b74ff] hover:to-[#5c8aff] text-white font-semibold px-[32px] py-[14px] rounded-[12px] text-[16px] transition-all shadow-lg shadow-purple-500/25 hover:shadow-purple-500/40"
-+          className="group flex items-center gap-[12px] bg-btnPrimary hover:brightness-110 text-white font-semibold px-[32px] py-[14px] rounded-[12px] text-[16px] transition-all shadow-lg shadow-purple-500/25 hover:shadow-purple-500/40"
-         >
-           {sortedIntegrations.length > 0
-             ? t('continue', 'Continue')
-@@ -440,7 +440,7 @@ const OnboardingStep2: FC<{ onBack: () => void; onNext: () => void }> = ({
+-        >
+-          {sortedIntegrations.length > 0
+-            ? t('continue', 'Continue')
+-            : t('continue_without_channels', 'Continue without channels')}
+-          <svg
+-            xmlns="http://www.w3.org/2000/svg"
+-            width="20"
+-            height="20"
+-            viewBox="0 0 24 24"
+-            fill="none"
+-            stroke="currentColor"
+-            strokeWidth="2"
+-            strokeLinecap="round"
+-            strokeLinejoin="round"
+-            className="group-hover:translate-x-1 transition-transform"
+-          >
+-            <path d="M5 12h14" />
+-            <path d="m12 5 7 7-7 7" />
+-          </svg>
+-        </button>
+-      </div>
+-    </div>
++    </StepLayout>
+   );
+ };
+ 
+@@ -286,7 +270,6 @@ const otherAgents = mcpClients.filter(
+ const apiTab = 'API' as const;
+ type OnboardingTab = OnboardingAgent | typeof otherTab | typeof apiTab;
+ 
+-
+ const OnboardingStep2: FC<{ onBack: () => void; onNext: () => void }> = ({
+   onBack,
+   onNext,
+@@ -346,10 +329,10 @@ const OnboardingStep2: FC<{ onBack: () => void; onNext: () => void }> = ({
+   const maskedApiKey = revealed ? apiKey : '*'.repeat(apiKey.length);
+ 
+   const chatSection = (
+-    <div className="bg-newBgColorInnerInner rounded-[12px] border border-newBorder overflow-hidden">
+-      <div className="bg-newBgColorInner px-[20px] py-[14px] border-b border-newBorder">
++    <div className="bg-newBgColorInner rounded-[14px] border border-newTableBorder overflow-hidden">
++      <div className="bg-newBgColorInner px-[20px] py-[14px] border-b border-newTableBorder">
+         <div className="text-[15px] font-[600]">{t('chat', 'Chat')}</div>
+-        <div className="text-[13px] text-customColor18 mt-[2px]">
++        <div className="text-[13px] text-textItemBlur mt-[2px]">
+           {t(
+             'chat_onboarding_description',
+             'No MCP or CLI settings needed. Paste this into the chat, the agent installs the SocialFLy CLI and asks you for your API key.'
+@@ -358,7 +341,7 @@ const OnboardingStep2: FC<{ onBack: () => void; onNext: () => void }> = ({
+       </div>
+       <div className="p-[20px] flex flex-col gap-[16px]">
+         <div className="flex flex-col gap-[8px]">
+-          <pre className="bg-newBgColorInner border border-newBorder rounded-[8px] p-[12px] text-[12px] whitespace-pre-wrap break-all overflow-x-auto leading-[1.5]">
++          <pre className="bg-newBgColorInner border border-newTableBorder rounded-[8px] p-[12px] text-[12px] whitespace-pre-wrap break-all overflow-x-auto leading-[1.5]">
+             {config}
+           </pre>
+           <div className="flex gap-[8px]">
+@@ -366,10 +349,10 @@ const OnboardingStep2: FC<{ onBack: () => void; onNext: () => void }> = ({
+           </div>
+         </div>
+         <div className="flex flex-col gap-[8px]">
+-          <div className="text-[13px] font-[600] text-customColor18">
++          <div className="text-[13px] font-[600] text-textItemBlur">
+             {t('api_key', 'API Key')}
+           </div>
+-          <pre className="bg-newBgColorInner border border-newBorder rounded-[8px] p-[12px] text-[12px] whitespace-pre-wrap break-all overflow-x-auto leading-[1.5]">
++          <pre className="bg-newBgColorInner border border-newTableBorder rounded-[8px] p-[12px] text-[12px] whitespace-pre-wrap break-all overflow-x-auto leading-[1.5]">
+             {maskedApiKey}
+           </pre>
+           <div className="flex gap-[8px]">
+@@ -389,12 +372,12 @@ const OnboardingStep2: FC<{ onBack: () => void; onNext: () => void }> = ({
+ 
+   const apiSection = (
+     <>
+-      <div className="bg-newBgColorInnerInner rounded-[12px] border border-newBorder overflow-hidden">
+-        <div className="bg-newBgColorInner px-[20px] py-[14px] border-b border-newBorder">
++      <div className="bg-newBgColorInner rounded-[14px] border border-newTableBorder overflow-hidden">
++        <div className="bg-newBgColorInner px-[20px] py-[14px] border-b border-newTableBorder">
+           <div className="text-[15px] font-[600]">
+             {t('api_key', 'API Key')}
+           </div>
+-          <div className="text-[13px] text-customColor18 mt-[2px]">
++          <div className="text-[13px] text-textItemBlur mt-[2px]">
+             {t(
+               'api_key_onboarding_description',
+               'Send it as the Authorization header on every request'
+@@ -402,7 +385,7 @@ const OnboardingStep2: FC<{ onBack: () => void; onNext: () => void }> = ({
+           </div>
+         </div>
+         <div className="p-[20px] flex flex-col gap-[8px]">
+-          <pre className="bg-newBgColorInner border border-newBorder rounded-[8px] p-[12px] text-[12px] whitespace-pre-wrap break-all overflow-x-auto leading-[1.5]">
++          <pre className="bg-newBgColorInner border border-newTableBorder rounded-[8px] p-[12px] text-[12px] whitespace-pre-wrap break-all overflow-x-auto leading-[1.5]">
+             {maskedApiKey}
+           </pre>
+           <div className="flex gap-[8px]">
+@@ -421,12 +404,12 @@ const OnboardingStep2: FC<{ onBack: () => void; onNext: () => void }> = ({
+   );
+ 
+   const connectorSection = connector && (
+-    <div className="bg-newBgColorInnerInner rounded-[12px] border border-newBorder px-[20px] py-[14px] flex items-center justify-between gap-[12px]">
++    <div className="bg-newBgColorInner rounded-[14px] border border-newTableBorder px-[20px] py-[14px] flex items-center justify-between gap-[12px]">
+       <div>
+         <div className="text-[15px] font-[600]">
+           {t('connector', 'Connector')}
+         </div>
+-        <div className="text-[13px] text-customColor18 mt-[2px]">
++        <div className="text-[13px] text-textItemBlur mt-[2px]">
+           {isSelfHosted
+             ? t(
+                 'connector_self_hosted_description',
+@@ -440,7 +423,7 @@ const OnboardingStep2: FC<{ onBack: () => void; onNext: () => void }> = ({
          </div>
        </div>
        <a
@@ -7182,42 +8408,224 @@ index 0db84a63..3598d754 100644
          href={connector.href}
          target="_blank"
        >
-@@ -474,7 +474,7 @@ const OnboardingStep2: FC<{ onBack: () => void; onNext: () => void }> = ({
+@@ -451,10 +434,10 @@ const OnboardingStep2: FC<{ onBack: () => void; onNext: () => void }> = ({
+   );
+ 
+   const mcpSection = (
+-    <div className="bg-newBgColorInnerInner rounded-[12px] border border-newBorder overflow-hidden flex flex-col">
+-      <div className="bg-newBgColorInner px-[20px] py-[14px] border-b border-newBorder">
++    <div className="bg-newBgColorInner rounded-[14px] border border-newTableBorder overflow-hidden flex flex-col">
++      <div className="bg-newBgColorInner px-[20px] py-[14px] border-b border-newTableBorder">
+         <div className="text-[15px] font-[600]">{t('mcp', 'MCP')}</div>
+-        <div className="text-[13px] text-customColor18 mt-[2px]">
++        <div className="text-[13px] text-textItemBlur mt-[2px]">
+           {t(
+             'mcp_onboarding_description',
+             'Give your agent SocialFLy tools to create, schedule and manage posts'
+@@ -463,10 +446,10 @@ const OnboardingStep2: FC<{ onBack: () => void; onNext: () => void }> = ({
+       </div>
+       <div className="p-[20px] flex flex-col gap-[16px] flex-1">
+         <div className="flex flex-col gap-[6px]">
+-          <div className="text-[13px] font-[600] text-customColor18">
++          <div className="text-[13px] font-[600] text-textItemBlur">
+             {t('auth_method', 'Authentication')}
+           </div>
+-          <div className="flex gap-[6px]">
++          <div className="flex flex-wrap gap-[6px]">
+             {(['oauth', 'apikey'] as const).map((m) => (
+               <button
+                 key={m}
+@@ -474,20 +457,23 @@ const OnboardingStep2: FC<{ onBack: () => void; onNext: () => void }> = ({
                  className={clsx(
                    'cursor-pointer px-[14px] h-[36px] text-[13px] font-[500] rounded-[8px] transition-colors',
                    auth === m
 -                    ? 'bg-[#1f5eff] text-white'
+-                    : 'bg-btnSimple text-customColor18 hover:bg-boxHover hover:text-textColor'
 +                    ? 'bg-btnPrimary text-white'
-                     : 'bg-btnSimple text-customColor18 hover:bg-boxHover hover:text-textColor'
++                    : 'bg-btnSimple text-textItemBlur hover:bg-boxHover hover:text-textColor'
                  )}
                  onClick={() => setAuth(m)}
-@@ -544,7 +544,7 @@ const OnboardingStep2: FC<{ onBack: () => void; onNext: () => void }> = ({
+               >
+                 {m === 'oauth'
+-                  ? t('sign_in_no_api_key', 'Sign in with SocialFLy (no API key)')
++                  ? t(
++                      'sign_in_no_api_key',
++                      'Sign in with SocialFLy (no API key)'
++                    )
+                   : t('api_key', 'API Key')}
+               </button>
+             ))}
+           </div>
+         </div>
+         <div className="flex flex-col gap-[8px]">
+-          <div className="text-[12px] text-customColor18 font-[500]">
++          <div className="text-[12px] text-textItemBlur font-[500]">
+             {hint}
+             {auth === 'oauth' &&
+               ` ${t(
+@@ -495,7 +481,7 @@ const OnboardingStep2: FC<{ onBack: () => void; onNext: () => void }> = ({
+                 'Your agent will open a browser window to sign in to SocialFLy.'
+               )}`}
+           </div>
+-          <pre className="bg-newBgColorInner border border-newBorder rounded-[8px] p-[12px] text-[12px] whitespace-pre-wrap break-all overflow-x-auto leading-[1.5]">
++          <pre className="bg-newBgColorInner border border-newTableBorder rounded-[8px] p-[12px] text-[12px] whitespace-pre-wrap break-all overflow-x-auto leading-[1.5]">
+             {maskedConfig}
+           </pre>
+           <div className="flex gap-[8px]">
+@@ -515,24 +501,34 @@ const OnboardingStep2: FC<{ onBack: () => void; onNext: () => void }> = ({
+     </div>
+   );
+ 
+-
+   return (
+-    <div className="flex flex-col gap-[24px] flex-1">
+-      <div className="flex gap-[4px] flex-col text-center">
+-        <div className="text-[24px] font-semibold">
+-          {t('connect_your_ai_agent', 'Connect Your AI Agent')}
+-        </div>
+-        <div className="text-[14px] text-customColor18">
+-          {t(
+-            'connect_agent_description',
+-            'Pick the agent you use and let it create and schedule posts for you'
+-          )}
+-        </div>
+-      </div>
+-
++    <StepLayout
++      title={t('connect_your_ai_agent', 'Connect Your AI Agent')}
++      description={t(
++        'agent_step_optional',
++        'Optional. Let the assistant you already use write and schedule posts here. You can do this later in Settings.'
++      )}
++      footer={
++        <>
++          <Button
++            onClick={onBack}
++            secondary={true}
++            className="!h-[46px] !px-[24px]"
++          >
++            {t('back', 'Back')}
++          </Button>
++          <Button
++            onClick={onNext}
++            className="!h-[46px] !px-[24px] mobile:flex-1"
++          >
++            {t('go_to_calendar', 'Go to the calendar')}
++          </Button>
++        </>
++      }
++    >
+       {available ? (
+-        <div className="flex flex-col gap-[16px] w-full max-w-[1100px] mx-auto">
+-          <div className="flex flex-wrap justify-center gap-[6px]">
++        <div className="flex flex-col gap-[16px]">
++          <div className="flex flex-wrap gap-[6px]">
+             {[
+               ...onboardingAgents.filter((item) => item !== 'Grok Bot'),
+               otherTab,
+@@ -544,10 +540,10 @@ const OnboardingStep2: FC<{ onBack: () => void; onNext: () => void }> = ({
                  className={clsx(
                    'cursor-pointer px-[14px] h-[36px] text-[13px] font-[500] rounded-[8px] transition-colors flex items-center gap-[8px]',
                    tab === item
 -                    ? 'bg-[#1f5eff] text-white'
 +                    ? 'bg-btnPrimary text-white'
                      : item === apiTab
-                     ? 'bg-btnSimple text-[#7fa6ff] hover:bg-boxHover hover:text-[#b9ccff]'
-                     : 'bg-btnSimple text-customColor18 hover:bg-boxHover hover:text-textColor'
-@@ -565,7 +565,7 @@ const OnboardingStep2: FC<{ onBack: () => void; onNext: () => void }> = ({
+-                    ? 'bg-btnSimple text-[#7fa6ff] hover:bg-boxHover hover:text-[#b9ccff]'
+-                    : 'bg-btnSimple text-customColor18 hover:bg-boxHover hover:text-textColor'
++                    ? 'bg-btnSimple text-textItemBlur hover:bg-boxHover hover:text-newTextColor'
++                    : 'bg-btnSimple text-textItemBlur hover:bg-boxHover hover:text-textColor'
+                 )}
+                 onClick={() => setTab(item)}
+               >
+@@ -557,7 +553,7 @@ const OnboardingStep2: FC<{ onBack: () => void; onNext: () => void }> = ({
+             ))}
+           </div>
+           {tab === otherTab && (
+-            <div className="flex flex-wrap justify-center gap-[6px]">
++            <div className="flex flex-wrap gap-[6px]">
+               {otherAgents.map((item) => (
+                 <button
+                   key={item}
+@@ -565,8 +561,8 @@ const OnboardingStep2: FC<{ onBack: () => void; onNext: () => void }> = ({
                    className={clsx(
                      'cursor-pointer px-[12px] h-[32px] text-[12px] font-[500] rounded-[8px] transition-colors flex items-center gap-[6px]',
                      otherAgent === item
 -                      ? 'bg-[#1f5eff] text-white'
+-                      : 'bg-btnSimple text-customColor18 hover:bg-boxHover hover:text-textColor'
 +                      ? 'bg-btnPrimary text-white'
-                       : 'bg-btnSimple text-customColor18 hover:bg-boxHover hover:text-textColor'
++                      : 'bg-btnSimple text-textItemBlur hover:bg-boxHover hover:text-textColor'
                    )}
                    onClick={() => setOtherAgent(item)}
-@@ -631,7 +631,7 @@ const OnboardingStep2: FC<{ onBack: () => void; onNext: () => void }> = ({
+                 >
+@@ -592,66 +588,13 @@ const OnboardingStep2: FC<{ onBack: () => void; onNext: () => void }> = ({
+           )}
          </div>
-         <button
-           onClick={onNext}
+       ) : (
+-        <div className="bg-newTableHeader rounded-[8px] p-[16px] text-[14px] text-customColor18 text-center w-full max-w-[860px] mx-auto">
++        <div className="bg-newTableHeader rounded-[8px] p-[16px] text-[14px] text-textItemBlur text-center">
+           {t(
+             'agent_access_unavailable',
+             'Agent access is not available for your current plan or role. You can set it up later under Settings > Agents / Dev.'
+           )}
+         </div>
+       )}
+-
+-      {/* Action buttons */}
+-      <div className="flex justify-between items-center pt-[8px] mt-auto w-full max-w-[1100px] mx-auto">
+-        <button
+-          onClick={onBack}
+-          className="group flex items-center gap-[8px] bg-transparent border-2 border-boxFocused font-medium px-[24px] py-[12px] rounded-[12px] text-[15px] transition-all"
+-        >
+-          <svg
+-            xmlns="http://www.w3.org/2000/svg"
+-            width="18"
+-            height="18"
+-            viewBox="0 0 24 24"
+-            fill="none"
+-            stroke="currentColor"
+-            strokeWidth="2"
+-            strokeLinecap="round"
+-            strokeLinejoin="round"
+-            className="group-hover:-translate-x-1 transition-transform"
+-          >
+-            <path d="m12 19-7-7 7-7" />
+-            <path d="M19 12H5" />
+-          </svg>
+-          {t('back', 'Back')}
+-        </button>
+-        <div className="text-[13px] text-customColor18 text-center">
+-          {t(
+-            'agent_settings_later',
+-            'More agents and full instructions are available under Settings > Agents / Dev'
+-          )}
+-        </div>
+-        <button
+-          onClick={onNext}
 -          className="group flex items-center gap-[12px] bg-gradient-to-r from-[#3b74ff] to-[#5c8aff] hover:from-[#3b74ff] hover:to-[#5c8aff] text-white font-semibold px-[32px] py-[14px] rounded-[12px] text-[16px] transition-all shadow-lg shadow-purple-500/25 hover:shadow-purple-500/40"
-+          className="group flex items-center gap-[12px] bg-btnPrimary hover:brightness-110 text-white font-semibold px-[32px] py-[14px] rounded-[12px] text-[16px] transition-all shadow-lg shadow-purple-500/25 hover:shadow-purple-500/40"
-         >
-           {t('continue_skip', 'Continue / Skip')}
-           <svg
+-        >
+-          {t('continue_skip', 'Continue / Skip')}
+-          <svg
+-            xmlns="http://www.w3.org/2000/svg"
+-            width="20"
+-            height="20"
+-            viewBox="0 0 24 24"
+-            fill="none"
+-            stroke="currentColor"
+-            strokeWidth="2"
+-            strokeLinecap="round"
+-            strokeLinejoin="round"
+-            className="group-hover:translate-x-1 transition-transform"
+-          >
+-            <path d="M5 12h14" />
+-            <path d="m12 5 7 7-7 7" />
+-          </svg>
+-        </button>
+-      </div>
+-    </div>
++    </StepLayout>
+   );
+ };
+-
 diff --git a/apps/frontend/src/components/platform-analytics/analytics.breakdowns.tsx b/apps/frontend/src/components/platform-analytics/analytics.breakdowns.tsx
 index ead446a9..54aa8c66 100644
 --- a/apps/frontend/src/components/platform-analytics/analytics.breakdowns.tsx
