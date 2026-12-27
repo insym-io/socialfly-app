@@ -330,6 +330,19 @@ cut(UI / "auth/login.tsx", r'          <div className="text-\[14px\] mt-\[32px\]
 cut(UI / "auth/register.tsx", r'          <div className="text-\[14px\] mt-\[32px\] mb-\[12px\]">\s*\{t\(\'continue_with\'.*?<div className="px-\[16px\]">\{t\(\'or\', \'or\'\)\}</div>\s*</div>\s*</div>\s*\)\}\n',
     '          <div className="flex flex-col text-[14px] mt-[32px]">\n')
 
+# The AI features need an AI key we do not have: one switch turns them off, the chat bubble and the designer go too.
+edit(UI / "layout/user.context.tsx", ("        tier: pricing[user.tier],\n", "        tier: { ...pricing[user.tier], ai: false },\n"))
+cut(UI / "new-launch/manage.modal.tsx", r"      <CopilotPopup\n.*?\n      />\n", "")
+cut(UI / "new-launch/manage.modal.tsx", r"import \{ CopilotPopup \} from '@copilotkit/react-ui';\n", "")
+cut(UI / "media/media.component.tsx",
+    r"                <div\n                  onClick=\{designMedia\}.*?\{t\('design_media', 'Design Media'\)\}\n                    </div>\n                  </div>\n                </div>\n\n", "")
+
+# "All" in the list means all: Postiz left out every post whose time has passed, the published and the failed ones.
+POSTS = Path("libraries/nestjs-libraries/src/database/prisma/posts/posts.repository.ts")
+edit(POSTS,
+     ("      stateFilter === 'published' ? 'desc' : 'asc';\n", "      stateFilter === 'published' || stateFilter === 'all' ? 'desc' : 'asc';\n"),
+     ("      ...(stateFilter === 'published'\n        ? {}\n", "      ...(stateFilter === 'published' || stateFilter === 'all'\n        ? {}\n"))
+
 # ---------------------------------------------------------------- one address at a time
 # Sign-up can stay closed while a named address (Meta's reviewer, a customer) may still open an account.
 edit(Path("apps/backend/src/services/auth/auth.service.ts"),

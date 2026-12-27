@@ -35,7 +35,7 @@ export const ContextWrapper: FC<{
   const values = user
     ? {
         ...user,
-        tier: pricing[user.tier],
+        tier: { ...pricing[user.tier], ai: false },
       }
     : ({} as any);
   return <UserContext.Provider value={values}>{children}</UserContext.Provider>;
