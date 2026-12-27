@@ -1,0 +1,714 @@
+diff --git a/apps/backend/src/api/routes/posts.controller.ts b/apps/backend/src/api/routes/posts.controller.ts
+index a14d7a50..89a13466 100644
+--- a/apps/backend/src/api/routes/posts.controller.ts
++++ b/apps/backend/src/api/routes/posts.controller.ts
+@@ -315,6 +315,14 @@ export class PostsController {
+     res.end();
+   }
+ 
++  @Delete('/:group/published')
++  deletePublishedPost(
++    @GetOrgFromRequest() org: Organization,
++    @Param('group') group: string
++  ) {
++    return this._postsService.deletePublishedPost(org.id, group);
++  }
++
+   @Delete('/:group')
+   deletePost(
+     @GetOrgFromRequest() org: Organization,
+diff --git a/apps/frontend/src/components/launches/calendar.tsx b/apps/frontend/src/components/launches/calendar.tsx
+index fc00e021..08037d52 100644
+--- a/apps/frontend/src/components/launches/calendar.tsx
++++ b/apps/frontend/src/components/launches/calendar.tsx
+@@ -61,6 +61,12 @@ import i18next from 'i18next';
+ import { AddEditModal } from '@gitroom/frontend/components/new-launch/add.edit.modal';
+ import { CreationMethodBadge } from '@gitroom/frontend/components/launches/creation.method.badge';
+ import { deleteDialog } from '@gitroom/react/helpers/delete.dialog';
++import {
++  canDeletePublished,
++  DeletePublishedBar,
++  Tick,
++  useDeletePublished,
++} from '@gitroom/frontend/components/launches/delete.published';
+ import { useVariables } from '@gitroom/react/helpers/variable.context';
+ import copy from 'copy-to-clipboard';
+ import { stripHtmlValidation } from '@gitroom/helpers/utils/strip.html.validation';
+@@ -688,7 +694,9 @@ export const MonthView = () => {
+ export const ListView = () => {
+   const t = useT();
+   const user = useUser();
+-  const { integrations, loading, listPosts, listState } = useCalendar();
++  const { integrations, loading, listPosts, listState, reloadCalendarView } =
++    useCalendar();
++  const deleter = useDeletePublished(listPosts, reloadCalendarView);
+   const emptyMessage =
+     listState === 'scheduled'
+       ? t('no_upcoming_posts', 'No upcoming posts scheduled')
+@@ -733,31 +741,53 @@ export const ListView = () => {
+   return (
+     <div className="flex flex-col gap-[10px] flex-1 relative">
+       <div className="absolute start-0 top-0 w-full h-full flex flex-col overflow-auto scrollbar scrollbar-thumb-fifth scrollbar-track-newBgColor">
++        <DeletePublishedBar state={deleter} />
+         {groupedPosts.map(([dateKey, datePosts]) => (
+           <Fragment key={dateKey}>
+             <div className="text-center text-[14px] min-h-[21px] text-textColor font-[500] mt-[10px]">
+               {newDayjs(dateKey).format(isUSCitizen() ? 'dddd, MMMM D, YYYY' : 'dddd, D MMMM YYYY')}
+             </div>
+             <div className="flex flex-col gap-[10px] mb-[20px] px-[10px]">
+-              {datePosts.map((post) => (
+-                <CalendarItem
+-                  key={post.id}
+-                  display="day"
+-                  isBeforeNow={false}
+-                  date={fromUtc(post.publishDate)}
+-                  state={post.state}
+-                  statistics={openStatistics(post.id)}
+-                  missingRelease={openMissingRelease(post.id)}
+-                  openPost={openPost(post)}
+-                  editPost={editPost(post, false)}
+-                  duplicatePost={editPost(post, true)}
+-                  copyDebugJson={user?.isSuperAdmin ? copyDebugJson(post) : undefined}
+-                  post={post}
+-                  integrations={integrations}
+-                  deletePost={deletePost(post)}
+-                  showTime={true}
+-                />
+-              ))}
++              {datePosts.map((post) => {
++                const picking =
++                  deleter.selecting && canDeletePublished(post);
++                const checked = deleter.selected.includes(post);
++                return (
++                  <div key={post.id} className="flex items-center gap-[10px]">
++                    {picking && (
++                      <button
++                        type="button"
++                        role="checkbox"
++                        aria-checked={checked}
++                        aria-label={t('select_post', 'Select post')}
++                        disabled={!!deleter.progress}
++                        className="p-[8px] -m-[8px] me-0"
++                        onClick={() => deleter.toggle(post.group)}
++                      >
++                        <Tick checked={checked} />
++                      </button>
++                    )}
++                    <div className="flex-1 min-w-0">
++                      <CalendarItem
++                        display="day"
++                        isBeforeNow={false}
++                        date={fromUtc(post.publishDate)}
++                        state={post.state}
++                        statistics={openStatistics(post.id)}
++                        missingRelease={openMissingRelease(post.id)}
++                        openPost={openPost(post)}
++                        editPost={editPost(post, false)}
++                        duplicatePost={editPost(post, true)}
++                        copyDebugJson={user?.isSuperAdmin ? copyDebugJson(post) : undefined}
++                        post={post}
++                        integrations={integrations}
++                        deletePost={deletePost(post)}
++                        showTime={true}
++                      />
++                    </div>
++                  </div>
++                );
++              })}
+             </div>
+           </Fragment>
+         ))}
+diff --git a/apps/frontend/src/components/launches/delete.published.tsx b/apps/frontend/src/components/launches/delete.published.tsx
+new file mode 100644
+index 00000000..dd2937f8
+--- /dev/null
++++ b/apps/frontend/src/components/launches/delete.published.tsx
+@@ -0,0 +1,234 @@
++'use client';
++
++import { FC, useCallback, useMemo, useState } from 'react';
++import clsx from 'clsx';
++import striptags from 'striptags';
++import { Button } from '@gitroom/react/form/button';
++import { useT } from '@gitroom/react/translation/get.transation.service.client';
++import { useFetch } from '@gitroom/helpers/utils/custom.fetch';
++import { useToaster } from '@gitroom/react/toaster/toaster';
++import { deleteDialog } from '@gitroom/react/helpers/delete.dialog';
++
++// Only posts the backend can delete on the network itself
++export const canDeletePublished = (post: any) =>
++  post.state === 'PUBLISHED' &&
++  !post.intervalInDays &&
++  !!post.releaseId &&
++  post.releaseId !== 'missing' &&
++  post.integration?.providerIdentifier === 'facebook';
++
++const textOf = (post: any) =>
++  striptags(post.content || '').replace(/&nbsp;/g, ' ').trim() || '(no text)';
++
++export const useDeletePublished = (posts: any[], reload: () => void) => {
++  const t = useT();
++  const fetch = useFetch();
++  const toaster = useToaster();
++  const [selecting, setSelecting] = useState(false);
++  const [groups, setGroups] = useState<string[]>([]);
++  const [progress, setProgress] = useState<string>();
++  const [failed, setFailed] = useState<{ text: string; error: string }[]>([]);
++
++  const deletable = useMemo(() => posts.filter(canDeletePublished), [posts]);
++  // a post that left the page (other filter, reload) is never deleted unseen
++  const selected = useMemo(
++    () => deletable.filter((post) => groups.includes(post.group)),
++    [deletable, groups]
++  );
++
++  const toggle = useCallback(
++    (group: string) =>
++      setGroups((current) =>
++        current.includes(group)
++          ? current.filter((p) => p !== group)
++          : [...current, group]
++      ),
++    []
++  );
++
++  const cancel = useCallback(() => {
++    setSelecting(false);
++    setGroups([]);
++    setFailed([]);
++  }, []);
++
++  const remove = useCallback(async () => {
++    const list = selected;
++    if (
++      !list.length ||
++      !(await deleteDialog(
++        (
++          <div className="flex flex-col gap-[12px]">
++            <div>
++              {t(
++                'delete_published_explanation',
++                'These posts are deleted from the Facebook Page itself, with their comments, reactions and statistics. This cannot be undone.'
++              )}
++            </div>
++            <div className="flex flex-col gap-[6px] max-h-[240px] overflow-y-auto text-[13px]">
++              {list.map((post) => (
++                <div key={post.group} className="flex gap-[8px]">
++                  <b className="shrink-0">{post.integration.name}</b>
++                  <span className="truncate">{textOf(post)}</span>
++                </div>
++              ))}
++            </div>
++          </div>
++        ) as any,
++        `${t('delete_from_facebook', 'Delete from Facebook')} (${list.length})`,
++        undefined,
++        undefined,
++        true
++      ))
++    ) {
++      return;
++    }
++
++    const errors: { text: string; error: string }[] = [];
++    let done = 0;
++    for (const [index, post] of list.entries()) {
++      setProgress(`${index + 1} / ${list.length}`);
++      let result: { deleted: boolean; error?: string; stop?: boolean };
++      try {
++        const response = await fetch(`/posts/${post.group}/published`, {
++          method: 'DELETE',
++        });
++        result = response.ok
++          ? await response.json()
++          : { deleted: false, stop: true, error: `Error ${response.status}` };
++      } catch (err) {
++        result = { deleted: false, stop: true, error: 'No answer' };
++      }
++
++      if (result.deleted) {
++        done++;
++        continue;
++      }
++      errors.push({ text: textOf(post), error: result.error || '' });
++      if (result.stop) {
++        const rest = list.length - index - 1;
++        if (rest) {
++          errors.push({
++            text: `${rest} ${t('more_posts', 'more')}`,
++            error: t('stopped_not_tried', 'Stopped, not tried'),
++          });
++        }
++        break;
++      }
++    }
++
++    setProgress(undefined);
++    setGroups([]);
++    setFailed(errors);
++    if (!errors.length) {
++      setSelecting(false);
++    }
++    toaster.show(
++      `${t('deleted_from_facebook', 'Deleted from Facebook')}: ${done} / ${
++        list.length
++      }`,
++      errors.length ? 'warning' : 'success'
++    );
++    reload();
++  }, [selected, reload, t]);
++
++  return {
++    selecting,
++    setSelecting,
++    deletable,
++    selected,
++    setGroups,
++    toggle,
++    cancel,
++    remove,
++    progress,
++    failed,
++  };
++};
++
++export const Tick: FC<{ checked: boolean }> = ({ checked }) => (
++  <span
++    aria-hidden={true}
++    className={clsx(
++      'shrink-0 w-[20px] h-[20px] rounded-[6px] border flex items-center justify-center text-[13px] text-white',
++      checked ? 'bg-forth border-transparent' : 'border-[#8a8a8a]'
++    )}
++  >
++    {checked ? '✓' : ''}
++  </span>
++);
++
++export const DeletePublishedBar: FC<{
++  state: ReturnType<typeof useDeletePublished>;
++}> = ({ state }) => {
++  const t = useT();
++  const { deletable, selected, selecting, progress, failed } = state;
++  if (!deletable.length && !failed.length) {
++    return null;
++  }
++  const all = selected.length === deletable.length;
++
++  return (
++    <div className="flex flex-col gap-[8px] px-[10px] pt-[4px] pb-[8px]">
++      <div className="flex flex-wrap items-center justify-end gap-[8px] min-h-[36px]">
++        {!selecting ? (
++          <Button
++            secondary={true}
++            className="!h-[36px]"
++            onClick={() => state.setSelecting(true)}
++          >
++            {t('select_posts', 'Select posts')}
++          </Button>
++        ) : (
++          <>
++            <button
++              type="button"
++              disabled={!!progress}
++              className="flex items-center gap-[8px] me-auto text-[14px]"
++              onClick={() =>
++                state.setGroups(all ? [] : deletable.map((p) => p.group))
++              }
++            >
++              <Tick checked={all && !!deletable.length} />
++              {t('select_all_on_this_page', 'Select all on this page')} (
++              {deletable.length})
++            </button>
++            <Button
++              secondary={true}
++              className="!h-[36px]"
++              disabled={!!progress}
++              onClick={state.cancel}
++            >
++              {t('cancel', 'Cancel')}
++            </Button>
++            <Button
++              className="!h-[36px] !bg-red-600"
++              disabled={!selected.length || !!progress}
++              onClick={state.remove}
++            >
++              {progress
++                ? `${t('deleting', 'Deleting')} ${progress}`
++                : `${t('delete_from_facebook', 'Delete from Facebook')} (${
++                    selected.length
++                  })`}
++            </Button>
++          </>
++        )}
++      </div>
++      {!!failed.length && (
++        <div
++          role="alert"
++          className="border border-red-500 rounded-[8px] p-[10px] text-[13px] flex flex-col gap-[4px]"
++        >
++          <b>{t('not_deleted', 'Not deleted')}</b>
++          {failed.map((item, index) => (
++            <div key={index} className="flex gap-[8px]">
++              <span className="truncate max-w-[50%] shrink-0">{item.text}</span>
++              <span>{item.error}</span>
++            </div>
++          ))}
++        </div>
++      )}
++    </div>
++  );
++};
+diff --git a/apps/frontend/src/components/new-launch/providers/continue-provider/facebook/facebook.continue.tsx b/apps/frontend/src/components/new-launch/providers/continue-provider/facebook/facebook.continue.tsx
+index 6fefbe26..315f0ccf 100644
+--- a/apps/frontend/src/components/new-launch/providers/continue-provider/facebook/facebook.continue.tsx
++++ b/apps/frontend/src/components/new-launch/providers/continue-provider/facebook/facebook.continue.tsx
+@@ -53,12 +53,23 @@ export const FacebookContinue = withContinueProvider<FacebookItem, string>({
+   getSelectionValue: (item) => item.id,
+   transformSaveData: (selection) => ({ page: selection }),
+   isSelected: (item, selection) => selection === item.id,
++  getSearchText: (item) => `${item.name} ${item.username || ''}`,
+   renderItem: (item) => (
+     <>
+-      <div>
+-        <img className="w-full" src={item.picture.data.url} alt="profile" />
++      <img
++        className="w-[40px] h-[40px] rounded-[8px] shrink-0 object-cover"
++        src={item.picture?.data?.url || '/no-picture.jpg'}
++        alt=""
++        loading="lazy"
++      />
++      <div className="min-w-0 flex-1">
++        <div className="truncate">{item.name}</div>
++        {!!item.username && (
++          <div className="truncate text-[12px] opacity-60">
++            @{item.username}
++          </div>
++        )}
+       </div>
+-      <div>{item.name}</div>
+     </>
+   ),
+ });
+diff --git a/apps/frontend/src/components/new-launch/providers/continue-provider/with-continue-provider.tsx b/apps/frontend/src/components/new-launch/providers/continue-provider/with-continue-provider.tsx
+index cf532480..7189d83c 100644
+--- a/apps/frontend/src/components/new-launch/providers/continue-provider/with-continue-provider.tsx
++++ b/apps/frontend/src/components/new-launch/providers/continue-provider/with-continue-provider.tsx
+@@ -4,6 +4,7 @@ import { FC, ReactNode, useCallback, useMemo, useState } from 'react';
+ import useSWR from 'swr';
+ import clsx from 'clsx';
+ import { Button } from '@gitroom/react/form/button';
++import { Tick } from '@gitroom/frontend/components/launches/delete.published';
+ import { useT } from '@gitroom/react/translation/get.transation.service.client';
+ import { useCustomProviderFunction } from '@gitroom/frontend/components/launches/helpers/use.custom.provider.function';
+ 
+@@ -62,6 +63,8 @@ export interface ContinueProviderConfig<TItem, TSelection> {
+   renderItem: (item: TItem, isSelected: boolean) => ReactNode;
+   isSelected: (item: TItem, selection: TSelection | null) => boolean;
+   getItemId: (item: TItem) => string;
++  // Set for long lists: compact rows with a search field, instead of a grid
++  getSearchText?: (item: TItem) => string;
+   // the provider saves several pages of one login (multiAdd)
+   multiple?: boolean;
+ }
+@@ -83,6 +86,7 @@ export function withContinueProvider<TItem, TSelection>(
+     renderItem,
+     isSelected,
+     getItemId,
++    getSearchText,
+     multiple,
+   } = config;
+ 
+@@ -175,6 +179,40 @@ export function withContinueProvider<TItem, TSelection>(
+       );
+     }, [resolvedData, existingId]);
+ 
++    const [search, setSearch] = useState('');
++    const shownData = useMemo(() => {
++      const words = search.trim().toLowerCase();
++      return words && getSearchText
++        ? filteredData.filter((item) =>
++            getSearchText(item).toLowerCase().includes(words)
++          )
++        : filteredData;
++    }, [filteredData, search]);
++
++    const selectable = useMemo(
++      () => shownData.filter((item) => !getDisabledMessage?.(item)),
++      [shownData]
++    );
++    const allSelected =
++      !!selectable.length && selectable.every((item) => itemSelected(item));
++
++    // Works on what the search shows, and never goes over the plan's limit
++    const toggleAll = useCallback(() => {
++      if (allSelected) {
++        setSelections((current) =>
++          current.filter(
++            (value) => !selectable.some((item) => isSelected(item, value))
++          )
++        );
++        return;
++      }
++      let left = maxNew === undefined ? Infinity : maxNew - newSelected;
++      const add = selectable.filter(
++        (item) => !itemSelected(item) && (!isNew(item) || left-- > 0)
++      );
++      setSelections((current) => [...current, ...add.map(getSelectionValue)]);
++    }, [allSelected, selectable, itemSelected, isNew, maxNew, newSelected]);
++
+     const hasDisabled = useMemo(
+       () => filteredData.some((item) => !!getDisabledMessage?.(item)),
+       [filteredData]
+@@ -212,7 +250,7 @@ export function withContinueProvider<TItem, TSelection>(
+             ? t(titleMultipleKey, titleMultipleDefault!)
+             : t(titleKey, titleDefault)}
+         </div>
+-        {isMultiple && !!channelQuota && (
++        {isMultiple && !!channelQuota && channelQuota.total < 10000 && (
+           <div className="flex justify-between text-[14px]">
+             <span>
+               {t(
+@@ -225,8 +263,40 @@ export function withContinueProvider<TItem, TSelection>(
+             </span>
+           </div>
+         )}
+-        <div className="grid grid-cols-3 justify-items-center select-none cursor-pointer gap-[10px]">
+-          {filteredData.map((item) => {
++        {!!getSearchText && filteredData.length > 6 && (
++          <input
++            type="search"
++            value={search}
++            onChange={(e) => setSearch(e.target.value)}
++            placeholder={t('search_pages', 'Search Pages')}
++            aria-label={t('search_pages', 'Search Pages')}
++            className="h-[42px] w-full rounded-[8px] border border-[#8a8a8a66] focus:border-forth bg-transparent px-[12px] outline-none"
++          />
++        )}
++        {!!getSearchText && isMultiple && selectable.length > 1 && (
++          <button
++            type="button"
++            className="flex items-center gap-[10px] px-[11px] text-[14px]"
++            onClick={toggleAll}
++          >
++            <Tick checked={allSelected} />
++            {t('select_all', 'Select all')} ({selectable.length})
++          </button>
++        )}
++        {!!getSearchText && !shownData.length && !isLoading && (
++          <div className="text-center py-[20px] text-[14px]">
++            {t('no_page_found', 'No Page with this name')}
++          </div>
++        )}
++        <div
++          className={clsx(
++            'select-none cursor-pointer',
++            getSearchText
++              ? 'flex flex-col gap-[6px] max-h-[50vh] overflow-y-auto scrollbar scrollbar-thumb-fifth scrollbar-track-newBgColor'
++              : 'grid grid-cols-3 justify-items-center gap-[10px]'
++          )}
++        >
++          {shownData.map((item) => {
+             const disabled = getDisabledMessage?.(item);
+             const selected = itemSelected(item);
+             const full =
+@@ -239,11 +309,19 @@ export function withContinueProvider<TItem, TSelection>(
+               <div
+                 key={getItemId(item)}
+                 className={clsx(
+-                  'flex flex-col w-full text-center gap-[10px] border border-input p-[10px] rounded-[8px]',
++                  'flex w-full gap-[10px] border border-input p-[10px] rounded-[8px]',
++                  getSearchText
++                    ? 'items-center text-start shrink-0'
++                    : 'flex-col text-center',
+                   disabled || full
+                     ? 'opacity-50 cursor-not-allowed'
++                    : getSearchText
++                    ? 'hover:border-forth'
+                     : 'hover:bg-seventh',
+-                  selected && 'bg-seventh border-primary'
++                  selected &&
++                    (getSearchText
++                      ? '!border-forth'
++                      : 'bg-seventh border-primary')
+                 )}
+                 onClick={disabled || full ? undefined : handleSelect(item)}
+                 {...(full
+@@ -257,7 +335,13 @@ export function withContinueProvider<TItem, TSelection>(
+                     }
+                   : {})}
+               >
++                {!!getSearchText && <Tick checked={selected} />}
+                 {renderItem(item, selected)}
++                {!!getSearchText && !!connectedIds && !isNew(item) && (
++                  <span className="shrink-0 text-[12px] opacity-60">
++                    {t('page_connected', 'Connected')}
++                  </span>
++                )}
+                 {!!disabled && (
+                   <div className="flex items-center justify-center gap-[6px] text-[12px]">
+                     <span>
+@@ -298,6 +382,7 @@ export function withContinueProvider<TItem, TSelection>(
+         <div className="flex gap-[10px]">
+           <Button disabled={!selections.length || isSaving} loading={isSaving} onClick={handleSave}>
+             {t('save', 'Save')}
++            {isMultiple && selections.length > 1 && ` (${selections.length})`}
+           </Button>
+           {!!onBack && hasDisabled && (
+             <Button type="button" secondary={true} onClick={onBack}>
+diff --git a/libraries/nestjs-libraries/src/database/prisma/posts/posts.repository.ts b/libraries/nestjs-libraries/src/database/prisma/posts/posts.repository.ts
+index 0d33484b..c2bb1327 100644
+--- a/libraries/nestjs-libraries/src/database/prisma/posts/posts.repository.ts
++++ b/libraries/nestjs-libraries/src/database/prisma/posts/posts.repository.ts
+@@ -625,6 +625,22 @@ export class PostsRepository {
+     return { posts, hasMore, cursor };
+   }
+ 
++  getPublishedByGroup(orgId: string, group: string) {
++    return this._post.model.post.findFirst({
++      where: {
++        organizationId: orgId,
++        group,
++        parentPostId: null,
++        deletedAt: null,
++        state: 'PUBLISHED',
++        intervalInDays: null,
++      },
++      include: {
++        integration: true,
++      },
++    });
++  }
++
+   async deletePost(orgId: string, group: string) {
+     await this._post.model.post.updateMany({
+       where: {
+diff --git a/libraries/nestjs-libraries/src/database/prisma/posts/posts.service.ts b/libraries/nestjs-libraries/src/database/prisma/posts/posts.service.ts
+index 1d1d8122..d40fbabc 100644
+--- a/libraries/nestjs-libraries/src/database/prisma/posts/posts.service.ts
++++ b/libraries/nestjs-libraries/src/database/prisma/posts/posts.service.ts
+@@ -1097,6 +1097,45 @@ export class PostsService {
+       });
+   }
+ 
++  // Deletes a published post from the social network, and only when that worked
++  // from the calendar too (kept in the database as deleted, like any other post)
++  async deletePublishedPost(
++    orgId: string,
++    group: string
++  ): Promise<{ deleted: boolean; error?: string; stop?: boolean }> {
++    const post = await this._postRepository.getPublishedByGroup(orgId, group);
++    if (!post?.releaseId || post.releaseId === 'missing') {
++      return { deleted: false, error: 'This is not a published post.' };
++    }
++
++    const provider = this._integrationManager.getSocialIntegration(
++      post.integration.providerIdentifier
++    );
++    if (!provider?.deletePublishedPost) {
++      return {
++        deleted: false,
++        error: 'Posts of this channel can only be deleted on its own site.',
++      };
++    }
++
++    if (post.integration.deletedAt || post.integration.refreshNeeded) {
++      return {
++        deleted: false,
++        error: 'Reconnect the channel first.',
++      };
++    }
++
++    const result = await provider.deletePublishedPost(
++      post.integration.token,
++      post.releaseId
++    );
++    if (result.deleted) {
++      await this.deletePost(orgId, group);
++    }
++
++    return result;
++  }
++
+   async deletePost(orgId: string, group: string) {
+     const post = await this._postRepository.deletePost(orgId, group);
+ 
+diff --git a/libraries/nestjs-libraries/src/integrations/social/facebook.provider.ts b/libraries/nestjs-libraries/src/integrations/social/facebook.provider.ts
+index 8bcfffaf..68d72df7 100644
+--- a/libraries/nestjs-libraries/src/integrations/social/facebook.provider.ts
++++ b/libraries/nestjs-libraries/src/integrations/social/facebook.provider.ts
+@@ -1242,6 +1242,58 @@ export class FacebookProvider extends SocialAbstract implements SocialProvider {
+     ];
+   }
+ 
++  async deletePublishedPost(accessToken: string, postId: string) {
++    try {
++      const { success, error } = await (
++        await fetch(
++          `https://graph.facebook.com/${META_GRAPH_API_VERSION}/${encodeURIComponent(
++            postId
++          )}?access_token=${encodeURIComponent(accessToken)}`,
++          { method: 'DELETE', signal: AbortSignal.timeout(20000) }
++        )
++      ).json();
++
++      if (success) {
++        return { deleted: true };
++      }
++
++      // 190: token rejected, 368: action blocked, the others: rate limits
++      const code = Number(error?.code);
++      if (code === 190) {
++        return {
++          deleted: false,
++          stop: true,
++          error: 'Facebook rejected the connection. Reconnect the channel.',
++        };
++      }
++      if ([4, 17, 32, 368, 613, 80001].includes(code)) {
++        return {
++          deleted: false,
++          stop: true,
++          error: 'Facebook asks to slow down. Try the rest again later.',
++        };
++      }
++      if (code === 100 && Number(error?.error_subcode) === 33) {
++        return {
++          deleted: false,
++          error:
++            'Facebook cannot find this post: it is already deleted, or this channel has no access to it.',
++        };
++      }
++      return {
++        deleted: false,
++        error: error?.message || 'Facebook did not delete this post.',
++      };
++    } catch (err) {
++      // no answer: it may or may not be deleted, so it is never reported as done
++      return {
++        deleted: false,
++        stop: true,
++        error: 'No answer from Facebook. Check the Page before trying again.',
++      };
++    }
++  }
++
+   analyticsDays() {
+     return [7, 30, 90];
+   }
+diff --git a/libraries/nestjs-libraries/src/integrations/social/social.integrations.interface.ts b/libraries/nestjs-libraries/src/integrations/social/social.integrations.interface.ts
+index 0ac5d6e6..915881f5 100644
+--- a/libraries/nestjs-libraries/src/integrations/social/social.integrations.interface.ts
++++ b/libraries/nestjs-libraries/src/integrations/social/social.integrations.interface.ts
+@@ -38,6 +38,12 @@ export interface IAuthenticator {
+     fromDate: number,
+     integration?: Integration
+   ): Promise<AnalyticsData[]>;
++  // Deletes a published post from the platform itself. `stop` means the next
++  // posts would fail too (token, block or rate limit), so the caller must stop.
++  deletePublishedPost?(
++    accessToken: string,
++    postId: string
++  ): Promise<{ deleted: boolean; error?: string; stop?: boolean }>;
+   resolveReleaseId?(
+     accessToken: string,
+     releaseId: string,

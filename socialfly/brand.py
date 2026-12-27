@@ -5,6 +5,7 @@ so upstream fixes keep merging. LICENSE and copyright notices are never touched.
 import json
 import re
 import shutil
+import subprocess
 from pathlib import Path
 
 NAME = "SocialFLy"
@@ -404,6 +405,12 @@ edit(FACEBOOK,
     }
   }
 """))
+
+# ---------------------------------------------------------------- our own features
+# Page picker as a searchable list with "Select all"; deleting published posts from Facebook itself.
+# Made with: git diff <before> <after> -- apps libraries
+if subprocess.run(["git", "apply", str(HERE / "features.patch")]).returncode:
+    raise SystemExit("features.patch no longer fits, check upstream")
 
 # ---------------------------------------------------------------- nothing left behind
 left = []

@@ -5,6 +5,7 @@ plus the output of `brand.py`, which
 
 - replaces the name, logos, colours, page titles, texts in every language, emails and addresses,
 - removes all visitor tracking (pixels, analytics, ad-click cookies, attribution, newsletter sign-up),
+- adds our own features from `features.patch` (Page picker, deleting published posts from Facebook),
 - removes links to and dependencies on the upstream company's own services (docs, CLI, connectors, browser extension,
   affiliate programme, reviews, tutorial video, testimonials and user counts).
 

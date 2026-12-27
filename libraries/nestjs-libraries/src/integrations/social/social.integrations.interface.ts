@@ -38,6 +38,12 @@ export interface IAuthenticator {
     fromDate: number,
     integration?: Integration
   ): Promise<AnalyticsData[]>;
+  // Deletes a published post from the platform itself. `stop` means the next
+  // posts would fail too (token, block or rate limit), so the caller must stop.
+  deletePublishedPost?(
+    accessToken: string,
+    postId: string
+  ): Promise<{ deleted: boolean; error?: string; stop?: boolean }>;
   resolveReleaseId?(
     accessToken: string,
     releaseId: string,

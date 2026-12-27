@@ -53,12 +53,23 @@ export const FacebookContinue = withContinueProvider<FacebookItem, string>({
   getSelectionValue: (item) => item.id,
   transformSaveData: (selection) => ({ page: selection }),
   isSelected: (item, selection) => selection === item.id,
+  getSearchText: (item) => `${item.name} ${item.username || ''}`,
   renderItem: (item) => (
     <>
-      <div>
-        <img className="w-full" src={item.picture.data.url} alt="profile" />
+      <img
+        className="w-[40px] h-[40px] rounded-[8px] shrink-0 object-cover"
+        src={item.picture?.data?.url || '/no-picture.jpg'}
+        alt=""
+        loading="lazy"
+      />
+      <div className="min-w-0 flex-1">
+        <div className="truncate">{item.name}</div>
+        {!!item.username && (
+          <div className="truncate text-[12px] opacity-60">
+            @{item.username}
+          </div>
+        )}
       </div>
-      <div>{item.name}</div>
     </>
   ),
 });

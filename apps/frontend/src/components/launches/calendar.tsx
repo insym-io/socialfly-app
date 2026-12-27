@@ -61,6 +61,12 @@ import i18next from 'i18next';
 import { AddEditModal } from '@gitroom/frontend/components/new-launch/add.edit.modal';
 import { CreationMethodBadge } from '@gitroom/frontend/components/launches/creation.method.badge';
 import { deleteDialog } from '@gitroom/react/helpers/delete.dialog';
+import {
+  canDeletePublished,
+  DeletePublishedBar,
+  Tick,
+  useDeletePublished,
+} from '@gitroom/frontend/components/launches/delete.published';
 import { useVariables } from '@gitroom/react/helpers/variable.context';
 import copy from 'copy-to-clipboard';
 import { stripHtmlValidation } from '@gitroom/helpers/utils/strip.html.validation';
@@ -688,7 +694,9 @@ export const MonthView = () => {
 export const ListView = () => {
   const t = useT();
   const user = useUser();
-  const { integrations, loading, listPosts, listState } = useCalendar();
+  const { integrations, loading, listPosts, listState, reloadCalendarView } =
+    useCalendar();
+  const deleter = useDeletePublished(listPosts, reloadCalendarView);
   const emptyMessage =
     listState === 'scheduled'
       ? t('no_upcoming_posts', 'No upcoming posts scheduled')
@@ -733,31 +741,53 @@ export const ListView = () => {
   return (
     <div className="flex flex-col gap-[10px] flex-1 relative">
       <div className="absolute start-0 top-0 w-full h-full flex flex-col overflow-auto scrollbar scrollbar-thumb-fifth scrollbar-track-newBgColor">
+        <DeletePublishedBar state={deleter} />
         {groupedPosts.map(([dateKey, datePosts]) => (
           <Fragment key={dateKey}>
             <div className="text-center text-[14px] min-h-[21px] text-textColor font-[500] mt-[10px]">
               {newDayjs(dateKey).format(isUSCitizen() ? 'dddd, MMMM D, YYYY' : 'dddd, D MMMM YYYY')}
             </div>
             <div className="flex flex-col gap-[10px] mb-[20px] px-[10px]">
-              {datePosts.map((post) => (
-                <CalendarItem
-                  key={post.id}
-                  display="day"
-                  isBeforeNow={false}
-                  date={fromUtc(post.publishDate)}
-                  state={post.state}
-                  statistics={openStatistics(post.id)}
-                  missingRelease={openMissingRelease(post.id)}
-                  openPost={openPost(post)}
-                  editPost={editPost(post, false)}
-                  duplicatePost={editPost(post, true)}
-                  copyDebugJson={user?.isSuperAdmin ? copyDebugJson(post) : undefined}
-                  post={post}
-                  integrations={integrations}
-                  deletePost={deletePost(post)}
-                  showTime={true}
-                />
-              ))}
+              {datePosts.map((post) => {
+                const picking =
+                  deleter.selecting && canDeletePublished(post);
+                const checked = deleter.selected.includes(post);
+                return (
+                  <div key={post.id} className="flex items-center gap-[10px]">
+                    {picking && (
+                      <button
+                        type="button"
+                        role="checkbox"
+                        aria-checked={checked}
+                        aria-label={t('select_post', 'Select post')}
+                        disabled={!!deleter.progress}
+                        className="p-[8px] -m-[8px] me-0"
+                        onClick={() => deleter.toggle(post.group)}
+                      >
+                        <Tick checked={checked} />
+                      </button>
+                    )}
+                    <div className="flex-1 min-w-0">
+                      <CalendarItem
+                        display="day"
+                        isBeforeNow={false}
+                        date={fromUtc(post.publishDate)}
+                        state={post.state}
+                        statistics={openStatistics(post.id)}
+                        missingRelease={openMissingRelease(post.id)}
+                        openPost={openPost(post)}
+                        editPost={editPost(post, false)}
+                        duplicatePost={editPost(post, true)}
+                        copyDebugJson={user?.isSuperAdmin ? copyDebugJson(post) : undefined}
+                        post={post}
+                        integrations={integrations}
+                        deletePost={deletePost(post)}
+                        showTime={true}
+                      />
+                    </div>
+                  </div>
+                );
+              })}
             </div>
           </Fragment>
         ))}

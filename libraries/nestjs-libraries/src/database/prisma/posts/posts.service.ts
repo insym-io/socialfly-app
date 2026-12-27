@@ -1097,6 +1097,45 @@ export class PostsService {
       });
   }
 
+  // Deletes a published post from the social network, and only when that worked
+  // from the calendar too (kept in the database as deleted, like any other post)
+  async deletePublishedPost(
+    orgId: string,
+    group: string
+  ): Promise<{ deleted: boolean; error?: string; stop?: boolean }> {
+    const post = await this._postRepository.getPublishedByGroup(orgId, group);
+    if (!post?.releaseId || post.releaseId === 'missing') {
+      return { deleted: false, error: 'This is not a published post.' };
+    }
+
+    const provider = this._integrationManager.getSocialIntegration(
+      post.integration.providerIdentifier
+    );
+    if (!provider?.deletePublishedPost) {
+      return {
+        deleted: false,
+        error: 'Posts of this channel can only be deleted on its own site.',
+      };
+    }
+
+    if (post.integration.deletedAt || post.integration.refreshNeeded) {
+      return {
+        deleted: false,
+        error: 'Reconnect the channel first.',
+      };
+    }
+
+    const result = await provider.deletePublishedPost(
+      post.integration.token,
+      post.releaseId
+    );
+    if (result.deleted) {
+      await this.deletePost(orgId, group);
+    }
+
+    return result;
+  }
+
   async deletePost(orgId: string, group: string) {
     const post = await this._postRepository.deletePost(orgId, group);
 

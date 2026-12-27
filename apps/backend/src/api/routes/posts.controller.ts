@@ -315,6 +315,14 @@ export class PostsController {
     res.end();
   }
 
+  @Delete('/:group/published')
+  deletePublishedPost(
+    @GetOrgFromRequest() org: Organization,
+    @Param('group') group: string
+  ) {
+    return this._postsService.deletePublishedPost(org.id, group);
+  }
+
   @Delete('/:group')
   deletePost(
     @GetOrgFromRequest() org: Organization,

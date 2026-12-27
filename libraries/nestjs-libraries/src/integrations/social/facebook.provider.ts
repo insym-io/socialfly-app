@@ -1242,6 +1242,58 @@ export class FacebookProvider extends SocialAbstract implements SocialProvider {
     ];
   }
 
+  async deletePublishedPost(accessToken: string, postId: string) {
+    try {
+      const { success, error } = await (
+        await fetch(
+          `https://graph.facebook.com/${META_GRAPH_API_VERSION}/${encodeURIComponent(
+            postId
+          )}?access_token=${encodeURIComponent(accessToken)}`,
+          { method: 'DELETE', signal: AbortSignal.timeout(20000) }
+        )
+      ).json();
+
+      if (success) {
+        return { deleted: true };
+      }
+
+      // 190: token rejected, 368: action blocked, the others: rate limits
+      const code = Number(error?.code);
+      if (code === 190) {
+        return {
+          deleted: false,
+          stop: true,
+          error: 'Facebook rejected the connection. Reconnect the channel.',
+        };
+      }
+      if ([4, 17, 32, 368, 613, 80001].includes(code)) {
+        return {
+          deleted: false,
+          stop: true,
+          error: 'Facebook asks to slow down. Try the rest again later.',
+        };
+      }
+      if (code === 100 && Number(error?.error_subcode) === 33) {
+        return {
+          deleted: false,
+          error:
+            'Facebook cannot find this post: it is already deleted, or this channel has no access to it.',
+        };
+      }
+      return {
+        deleted: false,
+        error: error?.message || 'Facebook did not delete this post.',
+      };
+    } catch (err) {
+      // no answer: it may or may not be deleted, so it is never reported as done
+      return {
+        deleted: false,
+        stop: true,
+        error: 'No answer from Facebook. Check the Page before trying again.',
+      };
+    }
+  }
+
   analyticsDays() {
     return [7, 30, 90];
   }

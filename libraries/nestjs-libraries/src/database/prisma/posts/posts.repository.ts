@@ -625,6 +625,22 @@ export class PostsRepository {
     return { posts, hasMore, cursor };
   }
 
+  getPublishedByGroup(orgId: string, group: string) {
+    return this._post.model.post.findFirst({
+      where: {
+        organizationId: orgId,
+        group,
+        parentPostId: null,
+        deletedAt: null,
+        state: 'PUBLISHED',
+        intervalInDays: null,
+      },
+      include: {
+        integration: true,
+      },
+    });
+  }
+
   async deletePost(orgId: string, group: string) {
     await this._post.model.post.updateMany({
       where: {

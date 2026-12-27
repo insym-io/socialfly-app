@@ -4,6 +4,7 @@ import { FC, ReactNode, useCallback, useMemo, useState } from 'react';
 import useSWR from 'swr';
 import clsx from 'clsx';
 import { Button } from '@gitroom/react/form/button';
+import { Tick } from '@gitroom/frontend/components/launches/delete.published';
 import { useT } from '@gitroom/react/translation/get.transation.service.client';
 import { useCustomProviderFunction } from '@gitroom/frontend/components/launches/helpers/use.custom.provider.function';
 
@@ -62,6 +63,8 @@ export interface ContinueProviderConfig<TItem, TSelection> {
   renderItem: (item: TItem, isSelected: boolean) => ReactNode;
   isSelected: (item: TItem, selection: TSelection | null) => boolean;
   getItemId: (item: TItem) => string;
+  // Set for long lists: compact rows with a search field, instead of a grid
+  getSearchText?: (item: TItem) => string;
   // the provider saves several pages of one login (multiAdd)
   multiple?: boolean;
 }
@@ -83,6 +86,7 @@ export function withContinueProvider<TItem, TSelection>(
     renderItem,
     isSelected,
     getItemId,
+    getSearchText,
     multiple,
   } = config;
 
@@ -175,6 +179,40 @@ export function withContinueProvider<TItem, TSelection>(
       );
     }, [resolvedData, existingId]);
 
+    const [search, setSearch] = useState('');
+    const shownData = useMemo(() => {
+      const words = search.trim().toLowerCase();
+      return words && getSearchText
+        ? filteredData.filter((item) =>
+            getSearchText(item).toLowerCase().includes(words)
+          )
+        : filteredData;
+    }, [filteredData, search]);
+
+    const selectable = useMemo(
+      () => shownData.filter((item) => !getDisabledMessage?.(item)),
+      [shownData]
+    );
+    const allSelected =
+      !!selectable.length && selectable.every((item) => itemSelected(item));
+
+    // Works on what the search shows, and never goes over the plan's limit
+    const toggleAll = useCallback(() => {
+      if (allSelected) {
+        setSelections((current) =>
+          current.filter(
+            (value) => !selectable.some((item) => isSelected(item, value))
+          )
+        );
+        return;
+      }
+      let left = maxNew === undefined ? Infinity : maxNew - newSelected;
+      const add = selectable.filter(
+        (item) => !itemSelected(item) && (!isNew(item) || left-- > 0)
+      );
+      setSelections((current) => [...current, ...add.map(getSelectionValue)]);
+    }, [allSelected, selectable, itemSelected, isNew, maxNew, newSelected]);
+
     const hasDisabled = useMemo(
       () => filteredData.some((item) => !!getDisabledMessage?.(item)),
       [filteredData]
@@ -212,7 +250,7 @@ export function withContinueProvider<TItem, TSelection>(
             ? t(titleMultipleKey, titleMultipleDefault!)
             : t(titleKey, titleDefault)}
         </div>
-        {isMultiple && !!channelQuota && (
+        {isMultiple && !!channelQuota && channelQuota.total < 10000 && (
           <div className="flex justify-between text-[14px]">
             <span>
               {t(
@@ -225,8 +263,40 @@ export function withContinueProvider<TItem, TSelection>(
             </span>
           </div>
         )}
-        <div className="grid grid-cols-3 justify-items-center select-none cursor-pointer gap-[10px]">
-          {filteredData.map((item) => {
+        {!!getSearchText && filteredData.length > 6 && (
+          <input
+            type="search"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder={t('search_pages', 'Search Pages')}
+            aria-label={t('search_pages', 'Search Pages')}
+            className="h-[42px] w-full rounded-[8px] border border-[#8a8a8a66] focus:border-forth bg-transparent px-[12px] outline-none"
+          />
+        )}
+        {!!getSearchText && isMultiple && selectable.length > 1 && (
+          <button
+            type="button"
+            className="flex items-center gap-[10px] px-[11px] text-[14px]"
+            onClick={toggleAll}
+          >
+            <Tick checked={allSelected} />
+            {t('select_all', 'Select all')} ({selectable.length})
+          </button>
+        )}
+        {!!getSearchText && !shownData.length && !isLoading && (
+          <div className="text-center py-[20px] text-[14px]">
+            {t('no_page_found', 'No Page with this name')}
+          </div>
+        )}
+        <div
+          className={clsx(
+            'select-none cursor-pointer',
+            getSearchText
+              ? 'flex flex-col gap-[6px] max-h-[50vh] overflow-y-auto scrollbar scrollbar-thumb-fifth scrollbar-track-newBgColor'
+              : 'grid grid-cols-3 justify-items-center gap-[10px]'
+          )}
+        >
+          {shownData.map((item) => {
             const disabled = getDisabledMessage?.(item);
             const selected = itemSelected(item);
             const full =
@@ -239,11 +309,19 @@ export function withContinueProvider<TItem, TSelection>(
               <div
                 key={getItemId(item)}
                 className={clsx(
-                  'flex flex-col w-full text-center gap-[10px] border border-input p-[10px] rounded-[8px]',
+                  'flex w-full gap-[10px] border border-input p-[10px] rounded-[8px]',
+                  getSearchText
+                    ? 'items-center text-start shrink-0'
+                    : 'flex-col text-center',
                   disabled || full
                     ? 'opacity-50 cursor-not-allowed'
+                    : getSearchText
+                    ? 'hover:border-forth'
                     : 'hover:bg-seventh',
-                  selected && 'bg-seventh border-primary'
+                  selected &&
+                    (getSearchText
+                      ? '!border-forth'
+                      : 'bg-seventh border-primary')
                 )}
                 onClick={disabled || full ? undefined : handleSelect(item)}
                 {...(full
@@ -257,7 +335,13 @@ export function withContinueProvider<TItem, TSelection>(
                     }
                   : {})}
               >
+                {!!getSearchText && <Tick checked={selected} />}
                 {renderItem(item, selected)}
+                {!!getSearchText && !!connectedIds && !isNew(item) && (
+                  <span className="shrink-0 text-[12px] opacity-60">
+                    {t('page_connected', 'Connected')}
+                  </span>
+                )}
                 {!!disabled && (
                   <div className="flex items-center justify-center gap-[6px] text-[12px]">
                     <span>
@@ -298,6 +382,7 @@ export function withContinueProvider<TItem, TSelection>(
         <div className="flex gap-[10px]">
           <Button disabled={!selections.length || isSaving} loading={isSaving} onClick={handleSave}>
             {t('save', 'Save')}
+            {isMultiple && selections.length > 1 && ` (${selections.length})`}
           </Button>
           {!!onBack && hasDisabled && (
             <Button type="button" secondary={true} onClick={onBack}>
