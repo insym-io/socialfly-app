@@ -46,6 +46,10 @@ export const CalendarContext = createContext({
   integrations: [] as (Integrations & {
     refreshNeeded?: boolean;
   })[],
+  // every Page of the workspace, also outside the chosen group
+  allIntegrations: [] as (Integrations & {
+    refreshNeeded?: boolean;
+  })[],
   trendings: [] as string[],
   posts: [] as Array<
     Post & {
@@ -66,7 +70,6 @@ export const CalendarContext = createContext({
     startDate: string;
     endDate: string;
     display: 'week' | 'month' | 'day' | 'list';
-    customer: string | null;
   }) => {
     /** empty **/
   },
@@ -173,7 +176,15 @@ export const useNow = (unit: 'minute' | 'hour' = 'minute') => {
 export const CalendarWeekProvider: FC<{
   children: ReactNode;
   integrations: Integrations[];
-}> = ({ children, integrations }) => {
+  group?: string;
+}> = ({ children, integrations: allIntegrations, group = '' }) => {
+  const integrations = useMemo(
+    () =>
+      group
+        ? allIntegrations.filter((p) => p.customer?.id === group)
+        : allIntegrations,
+    [allIntegrations, group]
+  );
   const fetch = useFetch();
   const [internalData, setInternalData] = useState([] as any[]);
   const [trendings] = useState<string[]>([]);
@@ -192,7 +203,6 @@ export const CalendarWeekProvider: FC<{
   // Initialize with current date range based on URL params or defaults
   const initStartDate = searchParams.get('startDate');
   const initEndDate = searchParams.get('endDate');
-  const initCustomer = searchParams.get('customer');
 
   const initialRange =
     initStartDate && initEndDate
@@ -207,16 +217,19 @@ export const CalendarWeekProvider: FC<{
     setListPage(0);
   }, []);
 
-  const [filters, setFilters] = useState({
+  const [period, setPeriod] = useState({
     startDate: initialRange.startDate,
     endDate: initialRange.endDate,
-    customer: initCustomer || null,
     display,
   });
+  const filters = useMemo(
+    () => ({ ...period, customer: group || null }),
+    [period, group]
+  );
 
   useEffect(() => {
     setSelectedChannels(null);
-  }, [filters.customer]);
+  }, [group]);
 
   const params = useMemo(() => {
     return new URLSearchParams({
@@ -318,10 +331,9 @@ export const CalendarWeekProvider: FC<{
       startDate: string;
       endDate: string;
       display: 'week' | 'month' | 'day' | 'list';
-      customer: string | null;
     }) => {
       setDisplaySaved(newFilters.display);
-      setFilters(newFilters);
+      setPeriod(newFilters);
       setInternalData([]);
 
       // Reset page when switching to list view
@@ -333,8 +345,7 @@ export const CalendarWeekProvider: FC<{
         `startDate=${newFilters.startDate}`,
         `endDate=${newFilters.endDate}`,
         `display=${newFilters.display}`,
-        newFilters.customer ? `customer=${newFilters.customer}` : ``,
-      ].filter((f) => f);
+      ];
       window.history.replaceState(null, '', `/launches?${path.join('&')}`);
     },
     []
@@ -411,6 +422,7 @@ export const CalendarWeekProvider: FC<{
         postDates,
         loading,
         integrations,
+        allIntegrations,
         setFilters: setFiltersWrapper,
         changeDate,
         comments,

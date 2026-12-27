@@ -357,6 +357,60 @@ export class PostsRepository {
     return result;
   }
 
+  // When each channel publishes next: { [channel id]: date }
+  async nextPosts(orgId: string): Promise<Record<string, string>> {
+    const now = dayjs.utc();
+    const where = {
+      organizationId: orgId,
+      deletedAt: null as Date | null,
+      parentPostId: null as string | null,
+      integration: { deletedAt: null as Date | null },
+    };
+    const [planned, repeating] = await Promise.all([
+      this._post.model.post.groupBy({
+        by: ['integrationId'],
+        where: {
+          ...where,
+          state: State.QUEUE,
+          intervalInDays: null,
+          publishDate: { gte: now.toDate() },
+        },
+        _min: { publishDate: true },
+      }),
+      this._post.model.post.findMany({
+        where: {
+          ...where,
+          state: { in: [State.QUEUE, State.PUBLISHED] },
+          intervalInDays: { gte: 1 },
+        },
+        select: { integrationId: true, publishDate: true, intervalInDays: true },
+      }),
+    ]);
+
+    const next: Record<string, string> = {};
+    const add = (id: string, date: Date) => {
+      const value = date.toISOString();
+      if (!next[id] || value < next[id]) {
+        next[id] = value;
+      }
+    };
+    for (const row of planned) {
+      add(row.integrationId, row._min.publishDate!);
+    }
+    for (const row of repeating) {
+      const first = dayjs.utc(row.publishDate);
+      const times = Math.max(
+        0,
+        Math.ceil(now.diff(first, 'day', true) / row.intervalInDays!)
+      );
+      add(
+        row.integrationId,
+        first.add(times * row.intervalInDays!, 'day').toDate()
+      );
+    }
+    return next;
+  }
+
   async getPostsList(orgId: string, query: GetPostsListDto) {
     const page = query.page || 0;
     const limit = query.limit || 20;

@@ -1000,7 +1000,13 @@ export const Calendar = () => {
 const useAddPost = (getDate: dayjs.Dayjs, randomHour?: boolean) => {
   const t = useT();
   const modal = useModals();
-  const { integrations, sets, signature, reloadCalendarView } = useCalendar();
+  const {
+    integrations: groupPages,
+    allIntegrations,
+    sets,
+    signature,
+    reloadCalendarView,
+  } = useCalendar();
   return useCallback(async () => {
     const set: any = !sets.length
       ? undefined
@@ -1030,6 +1036,8 @@ const useAddPost = (getDate: dayjs.Dayjs, randomHour?: boolean) => {
         });
 
     if (set === 'exit') return;
+    // a set can hold Pages of another group
+    const integrations = set ? allIntegrations : groupPages;
 
     modal.openModal({
       id: 'add-edit-modal',
@@ -1074,7 +1082,7 @@ const useAddPost = (getDate: dayjs.Dayjs, randomHour?: boolean) => {
       ),
       size: '80%',
     });
-  }, [integrations, getDate, sets, signature]);
+  }, [groupPages, allIntegrations, getDate, sets, signature]);
 };
 
 export const CalendarColumn: FC<{

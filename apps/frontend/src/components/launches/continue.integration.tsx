@@ -9,6 +9,7 @@ import { useFetch } from '@gitroom/helpers/utils/custom.fetch';
 import { continueProviderList } from '@gitroom/frontend/components/new-launch/providers/continue-provider/list';
 import { IntegrationContext } from '@gitroom/frontend/components/launches/helpers/use.integration';
 import { newDayjs } from '@gitroom/frontend/components/layout/set.timezone';
+import { connectReturn } from '@gitroom/frontend/components/launches/helpers/use.connect.result';
 import { useVariables } from '@gitroom/react/helpers/variable.context';
 import { ToolTip } from '@gitroom/frontend/components/layout/top.tip';
 import {
@@ -205,7 +206,7 @@ export const ContinueIntegration: FC<{
 
       if (data.status === HttpStatusCode.NotAcceptable) {
         const { msg, returnURL } = await data.json();
-        navigateOrShow(`/launches?msg=${msg}`, returnURL, () => {
+        navigateOrShow(`${connectReturn()}?msg=${msg}`, returnURL, () => {
           setErrorMessage(msg);
           setError(true);
         });
@@ -283,7 +284,9 @@ export const ContinueIntegration: FC<{
       }
 
       navigateOrShow(
-        `/launches?added=${provider}&msg=Channel Updated${
+        `${
+          onboarding ? '/launches' : connectReturn()
+        }?added=${provider}&msg=Channel Updated${
           onboarding ? '&onboarding=true' : ''
         }`,
         returnURL,
@@ -367,7 +370,9 @@ export const ContinueIntegration: FC<{
           return;
         }
         navigateOrShow(
-          `/launches?added=${provider}&msg=${
+          `${
+            twoStepState.onboarding ? '/launches' : connectReturn()
+          }?added=${provider}&msg=${
             failed?.length
               ? encodeURIComponent(
                   `${data.pages.length - failed.length} of ${
@@ -676,7 +681,7 @@ export const ContinueIntegration: FC<{
                     navigateOrShow(
                       twoStepState.returnURL
                         ? `/launches?failed=${provider}&msg=Channel setup cancelled`
-                        : '/launches',
+                        : connectReturn(),
                       twoStepState.returnURL,
                       // onBack is only given when there is somewhere to go
                       () => undefined

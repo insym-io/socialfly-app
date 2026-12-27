@@ -690,6 +690,10 @@ export class PostsService {
     });
   }
 
+  nextPosts(orgId: string) {
+    return this._postRepository.nextPosts(orgId);
+  }
+
   async getPostsList(orgId: string, query: GetPostsListDto) {
     return minifyPostsList(
       await this._postRepository.getPostsList(orgId, query)

@@ -53,9 +53,9 @@ export const useReconnect = () => {
 
   return useCallback(
     (channel: ReconnectChannel) => async () => {
-      // credentials and extension channels reconnect from the calendar
+      // credentials and extension channels reconnect from the Pages screen
       if (channel.isCustomFields || channel.isChromeExtension) {
-        router.push('/launches');
+        router.push('/pages');
         return;
       }
       if (!channel.internalId) {

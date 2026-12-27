@@ -4,7 +4,6 @@ import { useCalendar, ListStateFilter } from '@gitroom/frontend/components/launc
 import clsx from 'clsx';
 import dayjs from 'dayjs';
 import { FC, useCallback, useState } from 'react';
-import { SelectCustomer } from '@gitroom/frontend/components/launches/select.customer';
 import { SelectChannels } from '@gitroom/frontend/components/launches/select.channels';
 import { useT } from '@gitroom/react/translation/get.transation.service.client';
 import i18next from 'i18next';
@@ -18,6 +17,7 @@ import {
 } from '@gitroom/frontend/components/ui/icons';
 import { isUSCitizen } from '@gitroom/frontend/components/launches/helpers/isuscitizen.utils';
 import { useModals } from '@gitroom/frontend/components/layout/new-modal';
+import { NewPost } from '@gitroom/frontend/components/launches/new.post';
 import { SearchPostsModal } from '@gitroom/frontend/components/launches/search.posts.modal';
 
 // Helper function to get start and end dates based on display type
@@ -153,7 +153,6 @@ export const Filters = () => {
       startDate: currentRange.startDate,
       endDate: currentRange.endDate,
       display: calendar.display as 'day' | 'week' | 'month',
-      customer: calendar.customer,
     });
   }, [calendar]);
 
@@ -171,7 +170,6 @@ export const Filters = () => {
       startDate: range.startDate,
       endDate: range.endDate,
       display: 'day',
-      customer: calendar.customer,
     });
   }, [calendar]);
 
@@ -189,7 +187,6 @@ export const Filters = () => {
       startDate: range.startDate,
       endDate: range.endDate,
       display: 'week',
-      customer: calendar.customer,
     });
   }, [calendar]);
 
@@ -207,7 +204,6 @@ export const Filters = () => {
       startDate: range.startDate,
       endDate: range.endDate,
       display: 'month',
-      customer: calendar.customer,
     });
   }, [calendar]);
 
@@ -221,24 +217,8 @@ export const Filters = () => {
       startDate: range.startDate,
       endDate: range.endDate,
       display: 'list',
-      customer: calendar.customer,
     });
   }, [calendar]);
-
-  const setCustomer = useCallback(
-    (customer: string) => {
-      if (calendar.customer === customer) {
-        return; // No need to set the same customer
-      }
-      calendar.setFilters({
-        startDate: calendar.startDate,
-        endDate: calendar.endDate,
-        display: calendar.display as 'day' | 'week' | 'month',
-        customer: customer,
-      });
-    },
-    [calendar]
-  );
 
   const next = useCallback(() => {
     const currentStart = newDayjs(calendar.startDate);
@@ -266,7 +246,6 @@ export const Filters = () => {
       startDate: range.startDate,
       endDate: range.endDate,
       display: calendar.display as 'day' | 'week' | 'month',
-      customer: calendar.customer,
     });
   }, [calendar]);
 
@@ -296,7 +275,6 @@ export const Filters = () => {
       startDate: range.startDate,
       endDate: range.endDate,
       display: calendar.display as 'day' | 'week' | 'month',
-      customer: calendar.customer,
     });
   }, [calendar]);
 
@@ -309,7 +287,11 @@ export const Filters = () => {
       closeOnClickOutside: true,
       closeOnEscape: true,
       withCloseButton: true,
-      children: <SearchPostsModal calendar={calendar} />,
+      children: (
+        <SearchPostsModal
+          calendar={{ ...calendar, integrations: calendar.allIntegrations }}
+        />
+      ),
       size: '80%',
     });
   }, [modal, t, calendar]);
@@ -397,11 +379,6 @@ export const Filters = () => {
       )}
       {/* phones get a single filter button that opens the filters sheet */}
       <div className="contents mobile:hidden">
-        <SelectCustomer
-          customer={calendar.customer as string}
-          onChange={(customer: string) => setCustomer(customer)}
-          integrations={calendar.integrations}
-        />
         <SelectChannels />
       </div>
       <button
@@ -430,6 +407,7 @@ export const Filters = () => {
       <div className="mobile:order-1 mobile:flex-1 mobile:min-w-0">
         <Segments value={calendar.display} options={views} />
       </div>
+      <NewPost />
       {filtersOpen && (
         <BottomSheet
           title={t('select_channels', 'Select Channels')}
@@ -439,12 +417,6 @@ export const Filters = () => {
             onClick: () => setFiltersOpen(false),
           }}
         >
-          <SelectCustomer
-            list={true}
-            customer={calendar.customer as string}
-            onChange={(customer: string) => setCustomer(customer)}
-            integrations={calendar.integrations}
-          />
           <SelectChannels list={true} />
         </BottomSheet>
       )}

@@ -11,24 +11,37 @@ import { ModalWrapperComponent } from '@gitroom/frontend/components/new-launch/m
 export const NewPost = () => {
   const fetch = useFetch();
   const modal = useModals();
-  const { integrations, reloadCalendarView, sets } = useCalendar();
+  const {
+    integrations: groupPages,
+    allIntegrations,
+    reloadCalendarView,
+    sets,
+  } = useCalendar();
   const t = useT();
 
   const createAPost = useCallback(async () => {
-    const date = (await (await fetch('/posts/find-slot')).json()).date;
+    const date = (
+      await (
+        await fetch(
+          // the posting times of the one Page there is to choose
+          groupPages.length === 1
+            ? `/posts/find-slot/${groupPages[0].id}`
+            : '/posts/find-slot'
+        )
+      ).json()
+    ).date;
 
     const set: any = !sets.length
       ? undefined
       : await new Promise((resolve) => {
           modal.openModal({
-            title: t('select_set', 'Select a Set'),
+            title: t('set_choose', 'Start from a set'),
+            size: '440px',
             closeOnClickOutside: true,
+            askClose: false,
             closeOnEscape: true,
-            withCloseButton: false,
+            withCloseButton: true,
             onClose: () => resolve('exit'),
-            classNames: {
-              modal: 'text-textColor',
-            },
             children: (
               <SetSelectionModal
                 sets={sets}
@@ -46,6 +59,8 @@ export const NewPost = () => {
         });
 
     if (set === 'exit') return;
+    // a set can hold Pages of another group
+    const integrations = set ? allIntegrations : groupPages;
 
     modal.openModal({
       id: 'add-edit-modal',
@@ -73,11 +88,13 @@ export const NewPost = () => {
       size: '80%',
       title: ``,
     });
-  }, [integrations, sets]);
+  }, [groupPages, allIntegrations, sets]);
   return (
     <button
+      type="button"
       onClick={createAPost}
-      className="text-white flex-1 px-[16px] group-[.sidebar]:px-0 h-[44px] shrink-0 rounded-[10px] bg-btnPrimary hover:brightness-110 transition-[filter] flex justify-center items-center gap-[8px]"
+      aria-label={t('channel_new_post', 'New post')}
+      className="text-white px-[16px] h-[42px] shrink-0 rounded-[10px] bg-btnPrimary hover:brightness-110 transition-[filter] flex justify-center items-center gap-[8px] mobile:fixed mobile:z-[130] mobile:end-[16px] mobile:bottom-[calc(81px+env(safe-area-inset-bottom))] mobile:w-[56px] mobile:h-[56px] mobile:px-0 mobile:rounded-full mobile:shadow-menu"
     >
       <svg
         xmlns="http://www.w3.org/2000/svg"
@@ -95,8 +112,8 @@ export const NewPost = () => {
           strokeLinejoin="round"
         />
       </svg>
-      <div className="text-[14px] font-[600] whitespace-nowrap group-[.sidebar]:hidden">
-        {t('create_new_post', 'Create Post')}
+      <div className="text-[14px] font-[600] whitespace-nowrap mobile:hidden">
+        {t('channel_new_post', 'New post')}
       </div>
     </button>
   );

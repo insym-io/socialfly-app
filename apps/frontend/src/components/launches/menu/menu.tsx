@@ -26,6 +26,7 @@ import { Integration } from '@prisma/client';
 import { SettingsModal } from '@gitroom/frontend/components/launches/settings.modal';
 import { CustomVariables } from '@gitroom/frontend/components/launches/add.provider.component';
 import { useRouter } from 'next/navigation';
+import { extrasEnabled } from '@gitroom/nestjs-libraries/database/prisma/subscriptions/pricing';
 import { useVariables } from '@gitroom/react/helpers/variable.context';
 import { useT } from '@gitroom/react/translation/get.transation.service.client';
 import {
@@ -372,12 +373,8 @@ export const Menu: FC<{
       closeOnClickOutside: true,
       children: (
         <CustomerModal
-          // @ts-ignore
-          integration={findIntegration}
-          onClose={() => {
-            mutate();
-            toast.show(t('group_saved', 'Group saved'), 'success');
-          }}
+          integrations={[findIntegration as any]}
+          onClose={mutate}
         />
       ),
     });
@@ -510,7 +507,7 @@ export const Menu: FC<{
       {show && (
         <>
           <div
-            className="hidden mobile:block fixed inset-0 z-[99] bg-black/50"
+            className="hidden mobile:block fixed inset-0 z-[149] bg-black/50"
             onClick={(e) => {
               e.stopPropagation();
               setShow(false);
@@ -521,7 +518,7 @@ export const Menu: FC<{
             role="menu"
             onClick={(e) => e.stopPropagation()}
             style={{ left: show.x, top: show.y }}
-            className="fixed z-[100] p-[6px] min-w-[240px] flex flex-col rounded-[14px] border border-newTableBorder bg-newBgColorInner text-newTextColor shadow-menu text-nowrap mobile:!inset-x-0 mobile:!top-auto mobile:bottom-0 mobile:rounded-b-none mobile:p-[12px] mobile:pb-[calc(12px+env(safe-area-inset-bottom))]"
+            className="fixed z-[150] p-[6px] min-w-[240px] flex flex-col rounded-[14px] border border-newTableBorder bg-newBgColorInner text-newTextColor shadow-menu text-nowrap mobile:!inset-x-0 mobile:!top-auto mobile:bottom-0 mobile:rounded-b-none mobile:p-[12px] mobile:pb-[calc(12px+env(safe-area-inset-bottom))]"
           >
             <div className="hidden mobile:block px-[12px] pt-[4px] pb-[8px] text-[16px] font-[700] truncate">
               {findIntegration?.name}
@@ -539,7 +536,7 @@ export const Menu: FC<{
               !findIntegration.customFields &&
               item(
                 RECONNECT,
-                t('reconnect_channel', 'Reconnect channel'),
+                t('connect_again', 'Connect again'),
                 refreshChannel(findIntegration!)
               )}
             {!!suggestedFeatures('calendar', findIntegration).length &&
@@ -595,7 +592,8 @@ export const Menu: FC<{
               t('group_move', 'Move to a group'),
               addToCustomer
             )}
-            {item(
+            {/* only the public API asks for it */}
+            {extrasEnabled && item(
               'M9 9h10v10a2 2 0 0 1-2 2H9a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2zM15 9V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2',
               t('copy_id', 'Copy Channel ID'),
               copyChannelId(findIntegration)

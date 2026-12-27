@@ -1,8 +1,20 @@
 diff --git a/apps/backend/src/api/routes/posts.controller.ts b/apps/backend/src/api/routes/posts.controller.ts
-index a14d7a50..0c85d251 100644
+index a14d7a50..183d0ad0 100644
 --- a/apps/backend/src/api/routes/posts.controller.ts
 +++ b/apps/backend/src/api/routes/posts.controller.ts
-@@ -279,7 +279,10 @@ export class PostsController {
+@@ -154,6 +154,11 @@ export class PostsController {
+     return this._postsService.getPostsMinified(org.id, query);
+   }
+ 
++  @Get('/next')
++  nextPosts(@GetOrgFromRequest() org: Organization) {
++    return this._postsService.nextPosts(org.id);
++  }
++
+   @Get('/find-slot')
+   async findSlot(@GetOrgFromRequest() org: Organization) {
+     return { date: await this._postsService.findFreeDateTime(org.id) };
+@@ -279,7 +284,10 @@ export class PostsController {
    }
  
    @Post('/generator/draft')
@@ -14,7 +26,7 @@ index a14d7a50..0c85d251 100644
    generatePostsDraft(
      @GetOrgFromRequest() org: Organization,
      @Body() body: CreateGeneratedPostsDto
-@@ -288,7 +291,10 @@ export class PostsController {
+@@ -288,7 +296,10 @@ export class PostsController {
    }
  
    @Post('/generator')
@@ -26,7 +38,7 @@ index a14d7a50..0c85d251 100644
    async generatePosts(
      @GetOrgFromRequest() org: Organization,
      @Body() body: GeneratorDto,
-@@ -315,6 +321,14 @@ export class PostsController {
+@@ -315,6 +326,14 @@ export class PostsController {
      res.end();
    }
  
@@ -296,6 +308,22 @@ index a2ba0e5c..54f5f289 100644
      </div>
    );
  }
+diff --git a/apps/frontend/src/app/(app)/(site)/pages/page.tsx b/apps/frontend/src/app/(app)/(site)/pages/page.tsx
+new file mode 100644
+index 00000000..030272cf
+--- /dev/null
++++ b/apps/frontend/src/app/(app)/(site)/pages/page.tsx
+@@ -0,0 +1,10 @@
++export const dynamic = 'force-dynamic';
++import { PagesComponent } from '@gitroom/frontend/components/pages/pages.component';
++import { Metadata } from 'next';
++export const metadata: Metadata = {
++  title: 'SocialFLy Pages',
++  description: '',
++};
++export default async function Index() {
++  return <PagesComponent />;
++}
 diff --git a/apps/frontend/src/app/(app)/auth/layout.tsx b/apps/frontend/src/app/(app)/auth/layout.tsx
 index 14ed1043..52b1d6fd 100644
 --- a/apps/frontend/src/app/(app)/auth/layout.tsx
@@ -4820,6 +4848,320 @@ index 832c1207..96d217a0 100644
              >
                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polyline points="3 6 5 6 21 6" /><path d="M19 6v14a2 2 0 01-2 2H7a2 2 0 01-2-2V6m3 0V4a2 2 0 012-2h4a2 2 0 012 2v2" /></svg>
                {t('delete_app', 'Delete App')}
+diff --git a/apps/frontend/src/components/groups/group.switcher.tsx b/apps/frontend/src/components/groups/group.switcher.tsx
+new file mode 100644
+index 00000000..effeb16a
+--- /dev/null
++++ b/apps/frontend/src/components/groups/group.switcher.tsx
+@@ -0,0 +1,166 @@
++'use client';
++
++import React, { FC, useCallback, useEffect, useRef, useState } from 'react';
++import clsx from 'clsx';
++import { usePathname } from 'next/navigation';
++import { useClickOutside } from '@mantine/hooks';
++import { useT } from '@gitroom/react/translation/get.transation.service.client';
++import { Title } from '@gitroom/frontend/components/layout/title';
++import { useGroup } from '@gitroom/frontend/components/groups/use.group';
++import {
++  CheckmarkIcon,
++  ChevronDownIcon,
++} from '@gitroom/frontend/components/ui/icons';
++
++// the screens that show the Pages of one group
++const screens = ['/launches', '/analytics', '/pages'];
++
++const GroupSwitcher: FC = () => {
++  const t = useT();
++  const { group, current, groups, setGroup } = useGroup();
++  const [open, setOpen] = useState(false);
++  const [search, setSearch] = useState('');
++  const button = useRef<HTMLButtonElement>(null);
++  const close = useCallback(() => {
++    setOpen(false);
++    setSearch('');
++  }, []);
++  const ref = useClickOutside<HTMLDivElement>(close);
++
++  // the chosen one has the focus, so the arrows start from it
++  useEffect(() => {
++    if (open) {
++      ref.current
++        ?.querySelector<HTMLElement>('input, [aria-checked="true"]')
++        ?.focus();
++    }
++  }, [open]);
++
++  const choose = (id: string) => () => {
++    setGroup(id);
++    close();
++    button.current?.focus();
++  };
++
++  const keys = (e: React.KeyboardEvent) => {
++    if (!open) {
++      return;
++    }
++    if (e.key === 'Escape') {
++      e.stopPropagation();
++      close();
++      button.current?.focus();
++      return;
++    }
++    if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') {
++      return;
++    }
++    e.preventDefault();
++    const items = Array.from(
++      ref.current?.querySelectorAll<HTMLElement>('[role="menuitemradio"]') || []
++    );
++    const now = items.indexOf(document.activeElement as HTMLElement);
++    items[
++      now < 0
++        ? 0
++        : (now + (e.key === 'ArrowDown' ? 1 : -1) + items.length) % items.length
++    ]?.focus();
++  };
++
++  const all = t('all_groups', 'All groups');
++  const options = [
++    ...(search ? [] : [{ id: '', name: all, total: undefined }]),
++    ...groups.filter((p) =>
++      p.name.toLowerCase().includes(search.trim().toLowerCase())
++    ),
++  ];
++
++  return (
++    <div className="relative min-w-0 select-none" ref={ref} onKeyDown={keys}>
++      <button
++        ref={button}
++        type="button"
++        aria-haspopup="menu"
++        aria-expanded={open}
++        aria-label={t('group_switcher', 'Group: {{name}}', {
++          name: current?.name || all,
++          interpolation: { escapeValue: false },
++        })}
++        onClick={() => (open ? close() : setOpen(true))}
++        className={clsx(
++          'max-w-full h-[40px] mobile:h-[44px] ps-[14px] pe-[10px] rounded-[10px] flex items-center gap-[8px] text-[14px] font-[600] tracking-normal transition-colors',
++          current
++            ? 'bg-boxFocused text-textItemFocused'
++            : 'bg-btnSimple text-btnText hover:brightness-95'
++        )}
++      >
++        <span className="truncate max-w-[220px]">{current?.name || all}</span>
++        <ChevronDownIcon size={16} rotated={open} className="shrink-0" />
++      </button>
++      {open && (
++        <div
++          role="menu"
++          aria-label={t('channel_groups', 'Groups')}
++          className="fixed mobile:start-[16px] mt-[8px] z-[500] w-[280px] max-h-[min(420px,70vh)] p-[6px] flex flex-col gap-[2px] overflow-y-auto rounded-[14px] border border-newTableBorder bg-newBgColorInner text-newTextColor shadow-menu scrollbar scrollbar-thumb-newColColor scrollbar-track-newBgColorInner"
++        >
++          {groups.length > 8 && (
++            <input
++              value={search}
++              onChange={(e) => setSearch(e.target.value)}
++              placeholder={t('group_search', 'Find a group')}
++              aria-label={t('group_search', 'Find a group')}
++              className="shrink-0 h-[44px] mb-[4px] px-[12px] rounded-[10px] border border-newTableBorder bg-newBgColorInner text-[15px] font-[500] tracking-normal outline-none focus:border-btnPrimary"
++            />
++          )}
++          {options.map((p) => (
++            <button
++              type="button"
++              role="menuitemradio"
++              aria-checked={group === p.id}
++              key={p.id}
++              onClick={choose(p.id)}
++              className={clsx(
++                'shrink-0 h-[44px] px-[12px] rounded-[10px] flex items-center gap-[12px] text-start text-[14px] tracking-normal outline-none',
++                group === p.id
++                  ? 'font-[600] bg-boxFocused text-textItemFocused'
++                  : 'font-[500] hover:bg-boxHover focus-visible:bg-boxHover'
++              )}
++            >
++              <span className="flex-1 min-w-0 truncate">{p.name}</span>
++              {group === p.id ? (
++                <CheckmarkIcon className="shrink-0" />
++              ) : (
++                <span className="text-[13px] tabular-nums text-textItemBlur">
++                  {p.total}
++                </span>
++              )}
++            </button>
++          ))}
++          {!options.length && (
++            <div className="px-[12px] py-[10px] text-[14px] font-[500] tracking-normal text-textItemBlur">
++              {t('group_none_found', 'No group has this name')}
++            </div>
++          )}
++        </div>
++      )}
++    </div>
++  );
++};
++
++// The name of the screen, and whose Pages it shows. On phones the group takes
++// the place of the name, which the menu at the bottom already says.
++export const TitleAndGroup: FC = () => {
++  const path = usePathname();
++  const { groups } = useGroup();
++  if (!groups.length || !screens.some((p) => path.indexOf(p) === 0)) {
++    return <Title />;
++  }
++  return (
++    <div className="flex items-center gap-[16px] min-w-0">
++      <div className="shrink-0 mobile:sr-only">
++        <Title />
++      </div>
++      <GroupSwitcher />
++    </div>
++  );
++};
+diff --git a/apps/frontend/src/components/groups/rename.group.tsx b/apps/frontend/src/components/groups/rename.group.tsx
+new file mode 100644
+index 00000000..495ac3d9
+--- /dev/null
++++ b/apps/frontend/src/components/groups/rename.group.tsx
+@@ -0,0 +1,61 @@
++'use client';
++
++import { FC, FormEvent, useState } from 'react';
++import { useFetch } from '@gitroom/helpers/utils/custom.fetch';
++import { useToaster } from '@gitroom/react/toaster/toaster';
++import { useT } from '@gitroom/react/translation/get.transation.service.client';
++import { Input } from '@gitroom/react/form/input';
++import { Button } from '@gitroom/react/form/button';
++
++export const RenameGroup: FC<{
++  id: string;
++  name: string;
++  close: () => void;
++  onSave: () => void;
++}> = ({ id, name, close, onSave }) => {
++  const t = useT();
++  const fetch = useFetch();
++  const toaster = useToaster();
++  const [value, setValue] = useState(name);
++
++  const save = async (e: FormEvent) => {
++    e.preventDefault();
++    const response = await fetch(`/integrations/customers/${id}`, {
++      method: 'PUT',
++      body: JSON.stringify({ name: value.trim() }),
++    });
++    if (!response.ok) {
++      const { message } = await response.json().catch(() => ({} as any));
++      toaster.show(
++        (Array.isArray(message) ? message[0] : message) ||
++          t('could_not_save_group', 'Could not save the group.'),
++        'warning'
++      );
++      return;
++    }
++    toaster.show(t('group_saved', 'Group saved'), 'success');
++    onSave();
++    close();
++  };
++
++  return (
++    <form onSubmit={save} className="w-full flex flex-col gap-[20px]">
++      <Input
++        name="name"
++        disableForm={true}
++        label={t('group_name', 'Group name')}
++        value={value}
++        onChange={(e) => setValue(e.target.value)}
++      />
++      <div className="flex justify-end">
++        <Button
++          type="submit"
++          className="!h-[44px] mobile:w-full"
++          disabled={!value.trim()}
++        >
++          {t('save', 'Save')}
++        </Button>
++      </div>
++    </form>
++  );
++};
+diff --git a/apps/frontend/src/components/groups/use.group.ts b/apps/frontend/src/components/groups/use.group.ts
+new file mode 100644
+index 00000000..af14cd69
+--- /dev/null
++++ b/apps/frontend/src/components/groups/use.group.ts
+@@ -0,0 +1,69 @@
++'use client';
++
++import { useCallback, useMemo } from 'react';
++import { create } from 'zustand';
++import { sortBy } from 'lodash';
++import { useUser } from '@gitroom/frontend/components/layout/user.context';
++import { useIntegrationList } from '@gitroom/frontend/components/launches/helpers/use.integration.list';
++
++// The group chosen in the top bar, by workspace: the calendar, the statistics
++// and the Pages screen all follow it, and it is still there tomorrow.
++const useSavedGroups = create<Record<string, string>>(() => ({}));
++const key = (workspace: string) => `group-${workspace}`;
++const read = (workspace: string) => {
++  try {
++    return localStorage.getItem(key(workspace)) || '';
++  } catch {
++    return '';
++  }
++};
++
++export interface PageGroup {
++  id: string;
++  name: string;
++  total: number;
++}
++
++export const useGroup = () => {
++  const workspace = useUser()?.orgId || '';
++  const saved = useSavedGroups((state) => state[workspace]);
++  const { data: integrations } = useIntegrationList();
++
++  const groups = useMemo(() => {
++    const all = new Map<string, PageGroup>();
++    for (const { customer } of integrations || []) {
++      if (!customer?.id) {
++        continue;
++      }
++      const group = all.get(customer.id);
++      if (group) {
++        group.total++;
++      } else {
++        all.set(customer.id, {
++          id: customer.id,
++          name: customer.name || '',
++          total: 1,
++        });
++      }
++    }
++    return sortBy([...all.values()], (p) => p.name.toLowerCase());
++  }, [integrations]);
++
++  // a group whose last Page left is no longer a choice
++  const chosen = saved ?? read(workspace);
++  const current = groups.find((p) => p.id === chosen);
++
++  const setGroup = useCallback(
++    (id: string) => {
++      try {
++        localStorage.setItem(key(workspace), id);
++      } catch {
++        // the choice then lasts until the page is closed
++      }
++      useSavedGroups.setState({ [workspace]: id });
++    },
++    [workspace]
++  );
++
++  return { group: current?.id || '', current, groups, setGroup };
++};
 diff --git a/apps/frontend/src/components/launches/add.provider.component.tsx b/apps/frontend/src/components/launches/add.provider.component.tsx
 index 5a62ed7d..8d1e71c9 100644
 --- a/apps/frontend/src/components/launches/add.provider.component.tsx
@@ -5025,10 +5367,43 @@ index 1f65ed87..5e0a297a 100644
                      run.status === 'FAILED' && 'text-red-400',
                      (run.status === 'SKIPPED' || run.status === 'QUEUED') &&
 diff --git a/apps/frontend/src/components/launches/calendar.context.tsx b/apps/frontend/src/components/launches/calendar.context.tsx
-index 6c4b43c5..e99bb56a 100644
+index 6c4b43c5..b982d844 100644
 --- a/apps/frontend/src/components/launches/calendar.context.tsx
 +++ b/apps/frontend/src/components/launches/calendar.context.tsx
-@@ -178,14 +178,7 @@ export const CalendarWeekProvider: FC<{
+@@ -46,6 +46,10 @@ export const CalendarContext = createContext({
+   integrations: [] as (Integrations & {
+     refreshNeeded?: boolean;
+   })[],
++  // every Page of the workspace, also outside the chosen group
++  allIntegrations: [] as (Integrations & {
++    refreshNeeded?: boolean;
++  })[],
+   trendings: [] as string[],
+   posts: [] as Array<
+     Post & {
+@@ -66,7 +70,6 @@ export const CalendarContext = createContext({
+     startDate: string;
+     endDate: string;
+     display: 'week' | 'month' | 'day' | 'list';
+-    customer: string | null;
+   }) => {
+     /** empty **/
+   },
+@@ -173,19 +176,20 @@ export const useNow = (unit: 'minute' | 'hour' = 'minute') => {
+ export const CalendarWeekProvider: FC<{
+   children: ReactNode;
+   integrations: Integrations[];
+-}> = ({ children, integrations }) => {
++  group?: string;
++}> = ({ children, integrations: allIntegrations, group = '' }) => {
++  const integrations = useMemo(
++    () =>
++      group
++        ? allIntegrations.filter((p) => p.customer?.id === group)
++        : allIntegrations,
++    [allIntegrations, group]
++  );
+   const fetch = useFetch();
    const [internalData, setInternalData] = useState([] as any[]);
    const [trendings] = useState<string[]>([]);
    const searchParams = useSearchParams();
@@ -5044,8 +5419,69 @@ index 6c4b43c5..e99bb56a 100644
    const display = searchParams.get('display') || displaySaved;
  
    // List view state
+@@ -199,7 +203,6 @@ export const CalendarWeekProvider: FC<{
+   // Initialize with current date range based on URL params or defaults
+   const initStartDate = searchParams.get('startDate');
+   const initEndDate = searchParams.get('endDate');
+-  const initCustomer = searchParams.get('customer');
+ 
+   const initialRange =
+     initStartDate && initEndDate
+@@ -214,16 +217,19 @@ export const CalendarWeekProvider: FC<{
+     setListPage(0);
+   }, []);
+ 
+-  const [filters, setFilters] = useState({
++  const [period, setPeriod] = useState({
+     startDate: initialRange.startDate,
+     endDate: initialRange.endDate,
+-    customer: initCustomer || null,
+     display,
+   });
++  const filters = useMemo(
++    () => ({ ...period, customer: group || null }),
++    [period, group]
++  );
+ 
+   useEffect(() => {
+     setSelectedChannels(null);
+-  }, [filters.customer]);
++  }, [group]);
+ 
+   const params = useMemo(() => {
+     return new URLSearchParams({
+@@ -325,10 +331,9 @@ export const CalendarWeekProvider: FC<{
+       startDate: string;
+       endDate: string;
+       display: 'week' | 'month' | 'day' | 'list';
+-      customer: string | null;
+     }) => {
+       setDisplaySaved(newFilters.display);
+-      setFilters(newFilters);
++      setPeriod(newFilters);
+       setInternalData([]);
+ 
+       // Reset page when switching to list view
+@@ -340,8 +345,7 @@ export const CalendarWeekProvider: FC<{
+         `startDate=${newFilters.startDate}`,
+         `endDate=${newFilters.endDate}`,
+         `display=${newFilters.display}`,
+-        newFilters.customer ? `customer=${newFilters.customer}` : ``,
+-      ].filter((f) => f);
++      ];
+       window.history.replaceState(null, '', `/launches?${path.join('&')}`);
+     },
+     []
+@@ -418,6 +422,7 @@ export const CalendarWeekProvider: FC<{
+         postDates,
+         loading,
+         integrations,
++        allIntegrations,
+         setFilters: setFiltersWrapper,
+         changeDate,
+         comments,
 diff --git a/apps/frontend/src/components/launches/calendar.tsx b/apps/frontend/src/components/launches/calendar.tsx
-index fc00e021..5fa4b4a8 100644
+index fc00e021..14fea73e 100644
 --- a/apps/frontend/src/components/launches/calendar.tsx
 +++ b/apps/frontend/src/components/launches/calendar.tsx
 @@ -5,7 +5,9 @@ import React, {
@@ -5647,7 +6083,7 @@ index fc00e021..5fa4b4a8 100644
              </div>
            </Fragment>
          ))}
-@@ -782,6 +996,87 @@ export const Calendar = () => {
+@@ -782,6 +996,95 @@ export const Calendar = () => {
      </>
    );
  };
@@ -5655,7 +6091,13 @@ index fc00e021..5fa4b4a8 100644
 +const useAddPost = (getDate: dayjs.Dayjs, randomHour?: boolean) => {
 +  const t = useT();
 +  const modal = useModals();
-+  const { integrations, sets, signature, reloadCalendarView } = useCalendar();
++  const {
++    integrations: groupPages,
++    allIntegrations,
++    sets,
++    signature,
++    reloadCalendarView,
++  } = useCalendar();
 +  return useCallback(async () => {
 +    const set: any = !sets.length
 +      ? undefined
@@ -5685,6 +6127,8 @@ index fc00e021..5fa4b4a8 100644
 +        });
 +
 +    if (set === 'exit') return;
++    // a set can hold Pages of another group
++    const integrations = set ? allIntegrations : groupPages;
 +
 +    modal.openModal({
 +      id: 'add-edit-modal',
@@ -5729,13 +6173,13 @@ index fc00e021..5fa4b4a8 100644
 +      ),
 +      size: '80%',
 +    });
-+  }, [integrations, getDate, sets, signature]);
++  }, [groupPages, allIntegrations, getDate, sets, signature]);
 +};
 +
  export const CalendarColumn: FC<{
    getDate: dayjs.Dayjs;
    randomHour?: boolean;
-@@ -797,8 +1092,6 @@ export const CalendarColumn: FC<{
+@@ -797,8 +1100,6 @@ export const CalendarColumn: FC<{
      changeDate,
      display,
      reloadCalendarView,
@@ -5744,7 +6188,7 @@ index fc00e021..5fa4b4a8 100644
      loading,
      currentHour,
    } = useCalendar();
-@@ -942,105 +1235,29 @@ export const CalendarColumn: FC<{
+@@ -942,105 +1243,29 @@ export const CalendarColumn: FC<{
      }),
    }), [posts, isBeforeNow]);
  
@@ -5862,7 +6306,7 @@ index fc00e021..5fa4b4a8 100644
              )}
            >
              {getDate.date()}
-@@ -1049,160 +1266,95 @@ export const CalendarColumn: FC<{
+@@ -1049,160 +1274,95 @@ export const CalendarColumn: FC<{
        )}
        <div
          className={clsx(
@@ -6074,6 +6518,13 @@ index fc00e021..5fa4b4a8 100644
 -                          alt={selectedIntegrations.identifier}
 -                          width={32}
 -                          height={32}
+-                        />
+-                        <PlatformIcon
+-                          identifier={selectedIntegrations.identifier}
+-                          size={20}
+-                          className="absolute z-10 -bottom-[5px] -end-[5px]"
+-                          iconClassName="rounded-[8px] border border-fifth"
+-                          markClassName="bg-newBgColorInner hidden group-hover/day:flex"
 +                          key={channel.id}
 +                          src={channel.picture || '/no-picture.jpg'}
 +                          className="rounded-full border-2 border-newBgColorInner w-[24px] h-[24px]"
@@ -6081,13 +6532,6 @@ index fc00e021..5fa4b4a8 100644
 +                          width={24}
 +                          height={24}
                          />
--                        <PlatformIcon
--                          identifier={selectedIntegrations.identifier}
--                          size={20}
--                          className="absolute z-10 -bottom-[5px] -end-[5px]"
--                          iconClassName="rounded-[8px] border border-fifth"
--                          markClassName="bg-newBgColorInner hidden group-hover/day:flex"
--                        />
 -                      </div>
 -                    </div>
 -                  ))}
@@ -6105,7 +6549,7 @@ index fc00e021..5fa4b4a8 100644
        </div>
      </div>
    );
-@@ -1220,7 +1372,6 @@ export const CalendarItem: FC<{
+@@ -1220,7 +1380,6 @@ export const CalendarItem: FC<{
    integrations: Integrations[];
    state: State;
    display: 'day' | 'week' | 'month';
@@ -6113,7 +6557,7 @@ index fc00e021..5fa4b4a8 100644
    post: Post & {
      integration: Integration;
      tags: {
-@@ -1240,14 +1391,12 @@ export const CalendarItem: FC<{
+@@ -1240,14 +1399,12 @@ export const CalendarItem: FC<{
      state,
      display,
      deletePost,
@@ -6128,7 +6572,7 @@ index fc00e021..5fa4b4a8 100644
    const reconnectSuggested = useReconnectSuggested('calendar');
    const channel = integrations.find((p) => p.id === post.integration?.id);
    const canReconnect = !!suggestedFeatures('calendar', channel).length;
-@@ -1272,49 +1421,133 @@ export const CalendarItem: FC<{
+@@ -1272,49 +1429,133 @@ export const CalendarItem: FC<{
      }),
      []
    );
@@ -6295,7 +6739,7 @@ index fc00e021..5fa4b4a8 100644
            )}
            data-tooltip-id="tooltip"
            data-tooltip-class-name="!max-w-[400px] break-words"
-@@ -1329,12 +1562,48 @@ export const CalendarItem: FC<{
+@@ -1329,12 +1570,48 @@ export const CalendarItem: FC<{
                : '')
            }
            onClick={
@@ -6346,7 +6790,7 @@ index fc00e021..5fa4b4a8 100644
        {showCreationMethodBadge && (
          <div className="absolute -bottom-[4px] -right-[4px] z-10">
            <CreationMethodBadge
-@@ -1343,170 +1612,81 @@ export const CalendarItem: FC<{
+@@ -1343,170 +1620,81 @@ export const CalendarItem: FC<{
            />
          </div>
        )}
@@ -6580,7 +7024,7 @@ index fc00e021..5fa4b4a8 100644
      </div>
    );
  });
-@@ -1581,6 +1761,22 @@ const CopyDebug = () => {
+@@ -1581,6 +1769,22 @@ const CopyDebug = () => {
      </svg>
    );
  };
@@ -6603,7 +7047,7 @@ index fc00e021..5fa4b4a8 100644
  const Duplicate = () => {
    const t = useT();
    return (
-@@ -1686,36 +1882,33 @@ export const SetSelectionModal: FC<{
+@@ -1686,36 +1890,33 @@ export const SetSelectionModal: FC<{
    const t = useT();
  
    return (
@@ -7078,11 +7522,14 @@ index 1e86a6ec..fed9c0c9 100644
    );
  };
 diff --git a/apps/frontend/src/components/launches/continue.integration.tsx b/apps/frontend/src/components/launches/continue.integration.tsx
-index 65fcd57a..3a2a1aee 100644
+index 65fcd57a..22d1262f 100644
 --- a/apps/frontend/src/components/launches/continue.integration.tsx
 +++ b/apps/frontend/src/components/launches/continue.integration.tsx
-@@ -11,7 +11,13 @@ import { IntegrationContext } from '@gitroom/frontend/components/launches/helper
+@@ -9,9 +9,16 @@ import { useFetch } from '@gitroom/helpers/utils/custom.fetch';
+ import { continueProviderList } from '@gitroom/frontend/components/new-launch/providers/continue-provider/list';
+ import { IntegrationContext } from '@gitroom/frontend/components/launches/helpers/use.integration';
  import { newDayjs } from '@gitroom/frontend/components/layout/set.timezone';
++import { connectReturn } from '@gitroom/frontend/components/launches/helpers/use.connect.result';
  import { useVariables } from '@gitroom/react/helpers/variable.context';
  import { ToolTip } from '@gitroom/frontend/components/layout/top.tip';
 -import { Row } from '@gitroom/frontend/components/launches/connect.link';
@@ -7096,7 +7543,7 @@ index 65fcd57a..3a2a1aee 100644
  import useSWR from 'swr';
  
  interface TwoStepState {
-@@ -24,7 +30,8 @@ interface TwoStepState {
+@@ -24,7 +31,8 @@ interface TwoStepState {
  }
  
  interface SuccessState {
@@ -7106,7 +7553,7 @@ index 65fcd57a..3a2a1aee 100644
  }
  
  // This browser did not ask for the connection: where the channel goes
-@@ -65,6 +72,7 @@ export const ContinueIntegration: FC<{
+@@ -65,6 +73,7 @@ export const ContinueIntegration: FC<{
    const { extensionId, backendUrl } = useVariables();
    const [error, setError] = useState(false);
    const [errorMessage, setErrorMessage] = useState<string | null>(null);
@@ -7114,7 +7561,7 @@ index 65fcd57a..3a2a1aee 100644
    const [errorReturnURL, setErrorReturnURL] = useState<string | null>(null);
    const [twoStepState, setTwoStepState] = useState<TwoStepState | null>(null);
    const [successState, setSuccessState] = useState<SuccessState | null>(null);
-@@ -76,7 +84,7 @@ export const ContinueIntegration: FC<{
+@@ -76,7 +85,7 @@ export const ContinueIntegration: FC<{
  
    // Helper to handle navigation - redirects if logged or returnURL exists, otherwise shows inline
    const navigateOrShow = useCallback(
@@ -7123,7 +7570,7 @@ index 65fcd57a..3a2a1aee 100644
        if (returnURL) {
          // If returnURL exists, always redirect to it with the path params
          const params = path.includes('?') ? path.split('?')[1] : '';
-@@ -87,8 +95,8 @@ export const ContinueIntegration: FC<{
+@@ -87,8 +96,8 @@ export const ContinueIntegration: FC<{
          // If logged in without returnURL, use normal navigation
          push(path);
        } else {
@@ -7134,7 +7581,7 @@ index 65fcd57a..3a2a1aee 100644
        }
      },
      [logged, push]
-@@ -187,14 +195,20 @@ export const ContinueIntegration: FC<{
+@@ -187,14 +196,20 @@ export const ContinueIntegration: FC<{
          navigateOrShow(
            `/launches?precondition=true`,
            returnURL,
@@ -7150,14 +7597,14 @@ index 65fcd57a..3a2a1aee 100644
        if (data.status === HttpStatusCode.NotAcceptable) {
          const { msg, returnURL } = await data.json();
 -        navigateOrShow(`/launches?msg=${msg}`, returnURL, msg);
-+        navigateOrShow(`/launches?msg=${msg}`, returnURL, () => {
++        navigateOrShow(`${connectReturn()}?msg=${msg}`, returnURL, () => {
 +          setErrorMessage(msg);
 +          setError(true);
 +        });
          return;
        }
  
-@@ -205,7 +219,7 @@ export const ContinueIntegration: FC<{
+@@ -205,7 +220,7 @@ export const ContinueIntegration: FC<{
          const errorData = await data.json().catch(() => ({}));
          const message =
            errorData.message || errorData.msg || 'Could not add provider';
@@ -7166,7 +7613,14 @@ index 65fcd57a..3a2a1aee 100644
          if (errorData.returnURL) {
            setErrorReturnURL(
              failedReturnURL(errorData.returnURL, provider, message)
-@@ -273,9 +287,9 @@ export const ContinueIntegration: FC<{
+@@ -269,13 +284,15 @@ export const ContinueIntegration: FC<{
+       }
+ 
+       navigateOrShow(
+-        `/launches?added=${provider}&msg=Channel Updated${
++        `${
++          onboarding ? '/launches' : connectReturn()
++        }?added=${provider}&msg=Channel Updated${
            onboarding ? '&onboarding=true' : ''
          }`,
          returnURL,
@@ -7178,7 +7632,7 @@ index 65fcd57a..3a2a1aee 100644
    }, []);
  
    useEffect(() => {
-@@ -329,7 +343,7 @@ export const ContinueIntegration: FC<{
+@@ -329,7 +346,7 @@ export const ContinueIntegration: FC<{
            const errorData = await response.json().catch(() => ({}));
            const message =
              errorData.message || 'Failed to save channel configuration';
@@ -7187,7 +7641,18 @@ index 65fcd57a..3a2a1aee 100644
            if (twoStepState.returnURL) {
              setErrorReturnURL(
                failedReturnURL(twoStepState.returnURL, provider, message)
-@@ -365,7 +379,18 @@ export const ContinueIntegration: FC<{
+@@ -353,7 +370,9 @@ export const ContinueIntegration: FC<{
+           return;
+         }
+         navigateOrShow(
+-          `/launches?added=${provider}&msg=${
++          `${
++            twoStepState.onboarding ? '/launches' : connectReturn()
++          }?added=${provider}&msg=${
+             failed?.length
+               ? encodeURIComponent(
+                   `${data.pages.length - failed.length} of ${
+@@ -365,7 +384,18 @@ export const ContinueIntegration: FC<{
              twoStepState.onboarding ? '&onboarding=true' : ''
            }`,
            twoStepState.returnURL,
@@ -7207,7 +7672,7 @@ index 65fcd57a..3a2a1aee 100644
          );
        } finally {
          setIsSaving(false);
-@@ -429,42 +454,39 @@ export const ContinueIntegration: FC<{
+@@ -429,42 +459,39 @@ export const ContinueIntegration: FC<{
      };
      return names[provider] || provider;
    }, [provider]);
@@ -7278,7 +7743,7 @@ index 65fcd57a..3a2a1aee 100644
        </div>
      );
    }
-@@ -477,113 +499,112 @@ export const ContinueIntegration: FC<{
+@@ -477,113 +504,112 @@ export const ContinueIntegration: FC<{
        interpolation: { escapeValue: false },
      };
      return (
@@ -7488,7 +7953,7 @@ index 65fcd57a..3a2a1aee 100644
        </div>
      );
    }
-@@ -591,111 +612,91 @@ export const ContinueIntegration: FC<{
+@@ -591,111 +617,91 @@ export const ContinueIntegration: FC<{
    // Show the two-step selection UI
    if (twoStepState && Provider) {
      return (
@@ -7579,7 +8044,7 @@ index 65fcd57a..3a2a1aee 100644
 +                    navigateOrShow(
 +                      twoStepState.returnURL
 +                        ? `/launches?failed=${provider}&msg=Channel setup cancelled`
-+                        : '/launches',
++                        : connectReturn(),
 +                      twoStepState.returnURL,
 +                      // onBack is only given when there is somewhere to go
 +                      () => undefined
@@ -7758,11 +8223,100 @@ index dbe19271..5a0996f4 100644
    );
  };
 diff --git a/apps/frontend/src/components/launches/customer.modal.tsx b/apps/frontend/src/components/launches/customer.modal.tsx
-index 591a719b..983bdeb8 100644
+index 591a719b..89c9af13 100644
 --- a/apps/frontend/src/components/launches/customer.modal.tsx
 +++ b/apps/frontend/src/components/launches/customer.modal.tsx
-@@ -48,35 +48,48 @@ export const CustomerModal: FC<{
+@@ -1,82 +1,130 @@
+ 'use client';
+ 
+-import React, { FC, useCallback, useEffect, useState } from 'react';
++import React, { FC, useCallback, useState } from 'react';
++import { useToaster } from '@gitroom/react/toaster/toaster';
+ import { useModals } from '@gitroom/frontend/components/layout/new-modal';
+ import { Integration } from '@prisma/client';
+ import useSWR from 'swr';
++import clsx from 'clsx';
+ import { useFetch } from '@gitroom/helpers/utils/custom.fetch';
+ import { Button } from '@gitroom/react/form/button';
+ import { useT } from '@gitroom/react/translation/get.transation.service.client';
++type Channel = Integration & { customer?: { id: string; name: string } };
++
+ export const CustomerModal: FC<{
+-  integration: Integration & {
+-    customer?: {
+-      id: string;
+-      name: string;
+-    };
+-  };
++  // the Pages that move together
++  integrations: Channel[];
+   onClose: () => void;
+ }> = (props) => {
+   const t = useT();
+-
+   const fetch = useFetch();
+-  const { onClose, integration } = props;
++  const toaster = useToaster();
++  const { onClose, integrations } = props;
++  const same = integrations.every(
++    (p) => p.customer?.id === integrations[0]?.customer?.id
++  );
+   const [customer, setCustomer] = useState(
+-    integration.customer?.name || undefined
++    (same && integrations[0]?.customer?.name) || ''
    );
++  const [saving, setSaving] = useState(false);
+   const modal = useModals();
+   const loadCustomers = useCallback(async () => {
+     return (await fetch('/integrations/customers')).json();
+   }, []);
+-  const removeFromCustomer = useCallback(async () => {
+-    saveCustomer(true);
+-  }, []);
+-  const saveCustomer = useCallback(
+-    async (removeCustomer?: boolean) => {
+-      if (!customer) {
+-        return;
+-      }
+-      await fetch(`/integrations/${integration.id}/customer-name`, {
++  const saveCustomer = async (name: string) => {
++    setSaving(true);
++    let failed = 0;
++    // one after the other: the first one creates a new group, the rest join it
++    for (const { id } of integrations) {
++      const saved = await fetch(`/integrations/${id}/customer-name`, {
+         method: 'PUT',
+-        body: JSON.stringify({
+-          name: removeCustomer ? '' : customer,
+-        }),
+-      });
+-      modal.closeAll();
++        body: JSON.stringify({ name }),
++      }).catch(() => null);
++      failed += saved?.ok ? 0 : 1;
++    }
++    setSaving(false);
++    if (failed) {
++      toaster.show(
++        t(
++          'group_move_failed',
++          '{{failed}} of {{total}} Pages could not be moved. Try again.',
++          { failed, total: integrations.length }
++        ),
++        'warning'
++      );
++    }
++    if (failed < integrations.length) {
+       onClose();
+-    },
+-    [customer]
+-  );
++    }
++    if (!failed) {
++      toaster.show(t('group_saved', 'Group saved'), 'success');
++      modal.closeAll();
++    }
++  };
    const { data } = useSWR('/customers', loadCustomers);
    return (
 -    <div className="relative w-full">
@@ -7773,48 +8327,76 @@ index 591a719b..983bdeb8 100644
 +      className="w-full flex flex-col gap-[20px]"
 +      onSubmit={(e) => {
 +        e.preventDefault();
-+        saveCustomer();
++        if (customer.trim() && !saving) {
++          saveCustomer(customer.trim());
++        }
 +      }}
 +    >
++      {!!data?.length && (
++        <div
++          role="group"
++          aria-label={t('channel_groups', 'Groups')}
++          className="flex flex-wrap gap-[8px] max-h-[200px] overflow-y-auto"
++        >
++          {data.map((p: any) => (
++            <button
++              type="button"
++              key={p.id}
++              aria-pressed={customer === p.name}
++              onClick={() => setCustomer(p.name)}
++              className={clsx(
++                'max-w-full h-[40px] mobile:h-[44px] px-[14px] rounded-[10px] text-[14px] font-[600] truncate transition-colors',
++                customer === p.name
++                  ? 'bg-boxFocused text-textItemFocused'
++                  : 'bg-btnSimple text-btnText hover:brightness-95'
++              )}
++            >
++              {p.name}
++            </button>
++          ))}
++        </div>
++      )}
 +      <div className="flex flex-col gap-[6px]">
 +        <label htmlFor="customer-name" className="text-[14px] font-[600]">
 +          {t('group_name', 'Group name')}
          </label>
          <input
            id="customer-name"
-           list="customer-name-options"
-           value={customer ?? ''}
+-          list="customer-name-options"
+-          value={customer ?? ''}
++          value={customer}
            onChange={(e) => setCustomer(e.target.value)}
 -          placeholder={t('start_typing', 'Start typing...')}
-+          autoFocus={true}
++          autoFocus={!data?.length}
            autoComplete="off"
 -          className="bg-newBgColorInner h-[42px] border-newTableBorder border rounded-[8px] text-textColor placeholder-textColor px-[16px] text-[14px] outline-none"
 +          className="h-[46px] px-[14px] rounded-[10px] border border-newTableBorder bg-newBgColorInner text-[15px] outline-none focus:border-btnPrimary"
          />
+-        <datalist id="customer-name-options">
+-          {(data?.map((p: any) => p.name) || []).map((name: string) => (
+-            <option key={name} value={name} />
+-          ))}
+-        </datalist>
 +        <div className="text-[13px] leading-[1.5] text-textItemBlur">
 +          {t(
-+            'group_name_text',
-+            'Choose a group you have or type a new name. Pages in a group are shown together in the calendar.'
++            'group_name_text_2',
++            'Choose a group you have or type a new name. You can then see the calendar and the statistics of one group at a time.'
 +          )}
 +        </div>
-         <datalist id="customer-name-options">
-           {(data?.map((p: any) => p.name) || []).map((name: string) => (
-             <option key={name} value={name} />
-           ))}
-         </datalist>
        </div>
 -
 -      <div className="my-[16px] flex gap-[10px]">
 -        <Button onClick={() => saveCustomer()}>{t('save', 'Save')}</Button>
-+      <div className="flex justify-end gap-[10px] mobile:flex-col-reverse">
-         {!!integration?.customer?.name && (
+-        {!!integration?.customer?.name && (
 -          <Button className="bg-red-700" onClick={removeFromCustomer}>
 -            {t('remove_from_customer', 'Remove from customer')}
-+          <Button secondary={true} className="!h-[44px]" onClick={removeFromCustomer}>
++      <div className="flex justify-end gap-[10px] mobile:flex-col-reverse">
++        {integrations.some((p) => p.customer?.name) && (
++          <Button secondary={true} className="!h-[44px]" disabled={saving} onClick={() => saveCustomer('')}>
 +            {t('group_remove', 'Remove from group')}
            </Button>
          )}
-+        <Button type="submit" className="!h-[44px]" disabled={!customer?.trim()}>
++        <Button type="submit" className="!h-[44px]" loading={saving} disabled={saving || !customer.trim()}>
 +          {t('save', 'Save')}
 +        </Button>
        </div>
@@ -8063,16 +8645,16 @@ index 00000000..5d843857
 +  );
 +};
 diff --git a/apps/frontend/src/components/launches/filters.tsx b/apps/frontend/src/components/launches/filters.tsx
-index 53361304..93d0402c 100644
+index 53361304..468bdb98 100644
 --- a/apps/frontend/src/components/launches/filters.tsx
 +++ b/apps/frontend/src/components/launches/filters.tsx
-@@ -3,14 +3,20 @@
+@@ -3,15 +3,21 @@
  import { useCalendar, ListStateFilter } from '@gitroom/frontend/components/launches/calendar.context';
  import clsx from 'clsx';
  import dayjs from 'dayjs';
 -import { useCallback, useState } from 'react';
+-import { SelectCustomer } from '@gitroom/frontend/components/launches/select.customer';
 +import { FC, useCallback, useState } from 'react';
- import { SelectCustomer } from '@gitroom/frontend/components/launches/select.customer';
  import { SelectChannels } from '@gitroom/frontend/components/launches/select.channels';
  import { useT } from '@gitroom/react/translation/get.transation.service.client';
  import i18next from 'i18next';
@@ -8087,8 +8669,10 @@ index 53361304..93d0402c 100644
 +} from '@gitroom/frontend/components/ui/icons';
 +import { isUSCitizen } from '@gitroom/frontend/components/launches/helpers/isuscitizen.utils';
  import { useModals } from '@gitroom/frontend/components/layout/new-modal';
++import { NewPost } from '@gitroom/frontend/components/launches/new.post';
  import { SearchPostsModal } from '@gitroom/frontend/components/launches/search.posts.modal';
  
+ // Helper function to get start and end dates based on display type
 @@ -45,6 +51,48 @@ function getDateRange(
    }
  }
@@ -8179,7 +8763,43 @@ index 53361304..93d0402c 100644
        default:
          return '';
      }
-@@ -162,20 +225,6 @@ export const Filters = () => {
+@@ -90,7 +153,6 @@ export const Filters = () => {
+       startDate: currentRange.startDate,
+       endDate: currentRange.endDate,
+       display: calendar.display as 'day' | 'week' | 'month',
+-      customer: calendar.customer,
+     });
+   }, [calendar]);
+ 
+@@ -108,7 +170,6 @@ export const Filters = () => {
+       startDate: range.startDate,
+       endDate: range.endDate,
+       display: 'day',
+-      customer: calendar.customer,
+     });
+   }, [calendar]);
+ 
+@@ -126,7 +187,6 @@ export const Filters = () => {
+       startDate: range.startDate,
+       endDate: range.endDate,
+       display: 'week',
+-      customer: calendar.customer,
+     });
+   }, [calendar]);
+ 
+@@ -144,7 +204,6 @@ export const Filters = () => {
+       startDate: range.startDate,
+       endDate: range.endDate,
+       display: 'month',
+-      customer: calendar.customer,
+     });
+   }, [calendar]);
+ 
+@@ -158,39 +217,9 @@ export const Filters = () => {
+       startDate: range.startDate,
+       endDate: range.endDate,
+       display: 'list',
+-      customer: calendar.customer,
      });
    }, [calendar]);
  
@@ -8197,10 +8817,37 @@ index 53361304..93d0402c 100644
 -    });
 -  }, [calendar]);
 -
-   const setCustomer = useCallback(
-     (customer: string) => {
-       if (calendar.customer === customer) {
-@@ -251,19 +300,6 @@ export const Filters = () => {
+-  const setCustomer = useCallback(
+-    (customer: string) => {
+-      if (calendar.customer === customer) {
+-        return; // No need to set the same customer
+-      }
+-      calendar.setFilters({
+-        startDate: calendar.startDate,
+-        endDate: calendar.endDate,
+-        display: calendar.display as 'day' | 'week' | 'month',
+-        customer: customer,
+-      });
+-    },
+-    [calendar]
+-  );
+-
+   const next = useCallback(() => {
+     const currentStart = newDayjs(calendar.startDate);
+     let nextStart: dayjs.Dayjs;
+@@ -217,7 +246,6 @@ export const Filters = () => {
+       startDate: range.startDate,
+       endDate: range.endDate,
+       display: calendar.display as 'day' | 'week' | 'month',
+-      customer: calendar.customer,
+     });
+   }, [calendar]);
+ 
+@@ -247,23 +275,9 @@ export const Filters = () => {
+       startDate: range.startDate,
+       endDate: range.endDate,
+       display: calendar.display as 'day' | 'week' | 'month',
+-      customer: calendar.customer,
      });
    }, [calendar]);
  
@@ -8220,7 +8867,20 @@ index 53361304..93d0402c 100644
    const isListView = calendar.display === 'list';
  
    const openSearch = useCallback(() => {
-@@ -305,153 +341,58 @@ export const Filters = () => {
+@@ -273,7 +287,11 @@ export const Filters = () => {
+       closeOnClickOutside: true,
+       closeOnEscape: true,
+       withCloseButton: true,
+-      children: <SearchPostsModal calendar={calendar} />,
++      children: (
++        <SearchPostsModal
++          calendar={{ ...calendar, integrations: calendar.allIntegrations }}
++        />
++      ),
+       size: '80%',
+     });
+   }, [modal, t, calendar]);
+@@ -305,282 +323,91 @@ export const Filters = () => {
      }
    }, [calendar]);
  
@@ -8423,8 +9083,12 @@ index 53361304..93d0402c 100644
          </div>
        )}
        {/* phones get a single filter button that opens the filters sheet */}
-@@ -463,123 +404,31 @@ export const Filters = () => {
-         />
+       <div className="contents mobile:hidden">
+-        <SelectCustomer
+-          customer={calendar.customer as string}
+-          onChange={(customer: string) => setCustomer(customer)}
+-          integrations={calendar.integrations}
+-        />
          <SelectChannels />
        </div>
 -      <div
@@ -8558,8 +9222,23 @@ index 53361304..93d0402c 100644
 +      <div className="mobile:order-1 mobile:flex-1 mobile:min-w-0">
 +        <Segments value={calendar.display} options={views} />
        </div>
++      <NewPost />
        {filtersOpen && (
          <BottomSheet
+           title={t('select_channels', 'Select Channels')}
+@@ -590,12 +417,6 @@ export const Filters = () => {
+             onClick: () => setFiltersOpen(false),
+           }}
+         >
+-          <SelectCustomer
+-            list={true}
+-            customer={calendar.customer as string}
+-            onChange={(customer: string) => setCustomer(customer)}
+-            integrations={calendar.integrations}
+-          />
+           <SelectChannels list={true} />
+         </BottomSheet>
+       )}
 diff --git a/apps/frontend/src/components/launches/general.preview.component.tsx b/apps/frontend/src/components/launches/general.preview.component.tsx
 index 426f1b0a..1796d5ea 100644
 --- a/apps/frontend/src/components/launches/general.preview.component.tsx
@@ -9475,6 +10154,62 @@ index 4a9aaa2c..0638c419 100644
      </div>
    );
  };
+diff --git a/apps/frontend/src/components/launches/helpers/use.connect.result.ts b/apps/frontend/src/components/launches/helpers/use.connect.result.ts
+new file mode 100644
+index 00000000..6b9565a0
+--- /dev/null
++++ b/apps/frontend/src/components/launches/helpers/use.connect.result.ts
+@@ -0,0 +1,50 @@
++'use client';
++
++import { useEffect } from 'react';
++import { useSearchParams } from 'next/navigation';
++import { useToaster } from '@gitroom/react/toaster/toaster';
++import { useFireEvents } from '@gitroom/helpers/utils/use.fire.events';
++import { useT } from '@gitroom/react/translation/get.transation.service.client';
++
++const key = 'connect-return';
++
++// the screen that gets the answer of a connection: the one it started from
++export const connectReturn = () => {
++  try {
++    return sessionStorage.getItem(key) || '/launches';
++  } catch {
++    return '/launches';
++  }
++};
++
++// Shows the answer of a connection that came back to this screen, and closes
++// the window when it was opened by another one
++export const useConnectResult = (screen: '/launches' | '/pages') => {
++  const search = useSearchParams();
++  const toast = useToaster();
++  const fireEvents = useFireEvents();
++  const t = useT();
++
++  useEffect(() => {
++    try {
++      sessionStorage.setItem(key, screen);
++    } catch {
++      // it then comes back to the calendar
++    }
++    const msg = search.get('msg');
++    if (msg) {
++      toast.show(msg, 'success');
++      window.opener?.postMessage({ msg, success: false }, '*');
++    }
++    if (search.get('added')) {
++      fireEvents('channel_added');
++      window.opener?.postMessage(
++        { msg: t('channel_added', 'Channel added'), success: true },
++        '*'
++      );
++    }
++    if (window.opener) {
++      window.close();
++    }
++  }, []);
++};
 diff --git a/apps/frontend/src/components/launches/information.component.tsx b/apps/frontend/src/components/launches/information.component.tsx
 index 2eaa8144..43c7b8fb 100644
 --- a/apps/frontend/src/components/launches/information.component.tsx
@@ -9567,50 +10302,262 @@ index 2eaa8144..43c7b8fb 100644
                    (!isPicture && !totalChars)) &&
                    'mt-[12px]'
 diff --git a/apps/frontend/src/components/launches/launches.component.tsx b/apps/frontend/src/components/launches/launches.component.tsx
-index 12b77a66..caf44903 100644
+index 12b77a66..a002b0c4 100644
 --- a/apps/frontend/src/components/launches/launches.component.tsx
 +++ b/apps/frontend/src/components/launches/launches.component.tsx
-@@ -6,7 +6,7 @@ import {
-   useExtensionConnect,
- } from '@gitroom/frontend/components/launches/add.provider.component';
- import { FC, useCallback, useEffect, useMemo, useState } from 'react';
+@@ -1,49 +1,23 @@
+ 'use client';
+ 
+-import {
+-  AddProviderButton,
+-  CustomVariables,
+-  useExtensionConnect,
+-} from '@gitroom/frontend/components/launches/add.provider.component';
+-import { FC, useCallback, useEffect, useMemo, useState } from 'react';
 -import { capitalize, groupBy, orderBy } from 'lodash';
-+import { groupBy, orderBy } from 'lodash';
++import { AddProviderButton } from '@gitroom/frontend/components/launches/add.provider.component';
++import { useMemo } from 'react';
++import Link from 'next/link';
++import { orderBy } from 'lodash';
  import { CalendarWeekProvider } from '@gitroom/frontend/components/launches/calendar.context';
  import { Filters } from '@gitroom/frontend/components/launches/filters';
- import { useFetch } from '@gitroom/helpers/utils/custom.fetch';
-@@ -24,11 +24,13 @@ import {
- import { useToaster } from '@gitroom/react/toaster/toaster';
- import { useFireEvents } from '@gitroom/helpers/utils/use.fire.events';
+-import { useFetch } from '@gitroom/helpers/utils/custom.fetch';
+ import { LoadingComponent } from '@gitroom/frontend/components/layout/loading';
+-import clsx from 'clsx';
+-import { useUser } from '../layout/user.context';
+-import { Menu } from '@gitroom/frontend/components/launches/menu/menu';
+-import { useRouter, useSearchParams } from 'next/navigation';
+-import { Integration } from '@prisma/client';
+-import ImageWithFallback from '@gitroom/react/helpers/image.with.fallback';
+-import {
+-  isBrandMark,
+-  PlatformIcon,
+-} from '@gitroom/frontend/components/ui/platform.icon.component';
+-import { useToaster } from '@gitroom/react/toaster/toaster';
+-import { useFireEvents } from '@gitroom/helpers/utils/use.fire.events';
  import { Calendar } from './calendar';
+-import { useDrag, useDrop } from 'react-dnd';
 +import { EmptyState } from '@gitroom/frontend/components/ui/empty.state';
- import { useDrag, useDrop } from 'react-dnd';
  import { DNDProvider } from '@gitroom/frontend/components/launches/helpers/dnd.provider';
- import { GeneratorComponent } from './generator/generator';
- import { useVariables } from '@gitroom/react/helpers/variable.context';
- import { NewPost } from '@gitroom/frontend/components/launches/new.post';
-+import { planName } from '@gitroom/nestjs-libraries/database/prisma/subscriptions/pricing';
+-import { GeneratorComponent } from './generator/generator';
+-import { useVariables } from '@gitroom/react/helpers/variable.context';
+-import { NewPost } from '@gitroom/frontend/components/launches/new.post';
  import { useT } from '@gitroom/react/translation/get.transation.service.client';
- import {
-   ReconnectFeature,
-@@ -270,49 +272,50 @@ export const MenuGroupComponent: FC<
-   }));
+-import {
+-  ReconnectFeature,
+-  suggestedFeatures,
+-  useReconnectSuggested,
+-} from '@gitroom/frontend/components/launches/reconnect.suggested';
+ import { useIntegrationList } from '@gitroom/frontend/components/launches/helpers/use.integration.list';
+-import useCookie from 'react-use-cookie';
++import { useConnectResult } from '@gitroom/frontend/components/launches/helpers/use.connect.result';
++import { useGroup } from '@gitroom/frontend/components/groups/use.group';
+ import { Onboarding } from '@gitroom/frontend/components/onboarding/onboarding';
+ import { ChannelsAfterPayment } from '@gitroom/frontend/components/layout/check.payment';
+ import { HubspotInstalled } from '@gitroom/frontend/components/launches/hubspot.installed';
+ import { ReviewAskBanner } from '@gitroom/frontend/components/launches/review.ask.banner';
+-import { useModals } from '@gitroom/frontend/components/layout/new-modal';
+-import { Input } from '@gitroom/react/form/input';
+-import { Button } from '@gitroom/react/form/button';
+ 
+ export const SVGLine = () => {
    return (
-     <div
+@@ -90,454 +64,13 @@ export const SVGLine = () => {
+     </svg>
+   );
+ };
+-interface MenuComponentInterface {
+-  refreshChannel: (
+-    integration: Integration & {
+-      identifier: string;
+-    }
+-  ) => () => void;
+-  collapsed: boolean;
+-  continueIntegration: (integration: Integration) => () => void;
+-  totalNonDisabledChannels: number;
+-  mutate: (shouldReload?: boolean) => void;
+-  update: (shouldReload: boolean) => void;
+-}
+-export const OpenClose: FC<{
+-  isOpen: boolean;
+-}> = (props) => {
+-  const { isOpen } = props;
+-  return (
+-    <svg
+-      width="11"
+-      height="6"
+-      viewBox="0 0 22 12"
+-      fill="none"
+-      xmlns="http://www.w3.org/2000/svg"
+-      className={clsx(
+-        'rotate-180 transition-all',
+-        isOpen ? 'rotate-180' : 'rotate-90'
+-      )}
+-    >
+-      <path
+-        d="M21.9245 11.3823C21.8489 11.5651 21.7207 11.7213 21.5563 11.8312C21.3919 11.9411 21.1986 11.9998 21.0008 11.9998H1.00079C0.802892 12 0.609399 11.9414 0.444805 11.8315C0.280212 11.7217 0.151917 11.5654 0.076165 11.3826C0.000412494 11.1998 -0.0193921 10.9986 0.0192583 10.8045C0.0579087 10.6104 0.153276 10.4322 0.293288 10.2923L10.2933 0.29231C10.3862 0.199333 10.4964 0.125575 10.6178 0.0752506C10.7392 0.0249263 10.8694 -0.000976562 11.0008 -0.000976562C11.1322 -0.000976562 11.2623 0.0249263 11.3837 0.0752506C11.5051 0.125575 11.6154 0.199333 11.7083 0.29231L21.7083 10.2923C21.8481 10.4322 21.9433 10.6105 21.9818 10.8045C22.0202 10.9985 22.0003 11.1996 21.9245 11.3823Z"
+-        fill="currentColor"
+-      />
+-    </svg>
+-  );
+-};
+-const EditGroupNameModal: FC<{
+-  name: string;
+-  id: string;
+-  close: () => void;
+-  resolve: (value: string) => void;
+-}> = (props) => {
+-  const t = useT();
+-  const { close, name, id, resolve } = props;
+-  const fetch = useFetch();
+-  const toaster = useToaster();
+-  const [groupName, setGroupName] = useState<string>(name);
+-  const save = useCallback(async () => {
+-    const response = await fetch(`/integrations/customers/${id}`, {
+-      method: 'PUT',
+-      body: JSON.stringify({ name: groupName }),
+-    });
+-    if (!response.ok) {
+-      const { message } = await response.json().catch(() => ({} as any));
+-      toaster.show(
+-        (Array.isArray(message) ? message[0] : message) ||
+-          t('could_not_save_group', 'Could not save the group.'),
+-        'warning'
+-      );
+-      return;
+-    }
+-    resolve(groupName);
+-    close();
+-  }, [groupName, id]);
+-  return (
+-    <div>
+-      <Input
+-        name="name"
+-        disableForm={true}
+-        label={t('group_name', 'Name')}
+-        value={groupName}
+-        onChange={(e) => setGroupName(e.target.value)}
+-      />
+-      <Button onClick={save} className="mt-[16px]">
+-        {t('save', 'Save')}
+-      </Button>
+-    </div>
+-  );
+-};
+-
+-const EditPencil = () => {
+-  return (
+-    <svg
+-      xmlns="http://www.w3.org/2000/svg"
+-      width="14"
+-      height="14"
+-      viewBox="0 0 24 24"
+-      fill="none"
+-    >
+-      <path
+-        d="M17 3a2.828 2.828 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z"
+-        stroke="currentColor"
+-        strokeWidth="2"
+-        strokeLinecap="round"
+-        strokeLinejoin="round"
+-      />
+-    </svg>
+-  );
+-};
+ 
+-export const MenuGroupComponent: FC<
+-  MenuComponentInterface & {
+-    changeItemGroup: (id: string, group: string) => void;
+-    group: {
+-      id: string;
+-      name: string;
+-      values: Array<
+-        Integration & {
+-          identifier: string;
+-          changeProfilePicture: boolean;
+-          changeNickName: boolean;
+-        }
+-      >;
+-    };
+-  }
+-> = (props) => {
+-  const {
+-    group,
+-    mutate,
+-    update,
+-    continueIntegration,
+-    totalNonDisabledChannels,
+-    refreshChannel,
+-    changeItemGroup,
+-    collapsed,
+-  } = props;
+-  const t = useT();
+-  const modals = useModals();
+-  const toaster = useToaster();
+-  const [isOpen, setIsOpen] = useState(
+-    !!+(localStorage.getItem(group.name + '_isOpen') || '1')
+-  );
+-  const editGroupName = useCallback(
+-    async (e: any) => {
+-      e.stopPropagation();
+-      const val: string | undefined = await new Promise((resolve) => {
+-        modals.openModal({
+-          title: t('edit_group_name', 'Edit group name'),
+-          onClose: () => resolve(undefined),
+-          children: (close) => (
+-            <EditGroupNameModal
+-              name={group.name}
+-              id={group.id}
+-              close={close}
+-              resolve={resolve}
+-            />
+-          ),
+-        });
+-      });
+-      if (!val) {
+-        return;
+-      }
+-      await mutate();
+-      toaster.show(t('group_updated', 'Group Updated'), 'success');
+-    },
+-    [group.name, group.id, mutate, modals, t]
+-  );
+-  const changeOpenClose = useCallback(
+-    (e: any) => {
+-      setIsOpen(!isOpen);
+-      localStorage.setItem(group.name + '_isOpen', isOpen ? '0' : '1');
+-      e.stopPropagation();
+-    },
+-    [isOpen]
+-  );
+-  const [collectedProps, drop] = useDrop(() => ({
+-    accept: 'menu',
+-    drop: (
+-      item: {
+-        id: string;
+-      },
+-      monitor
+-    ) => {
+-      changeItemGroup(item.id, group.id);
+-    },
+-    collect: (monitor) => ({
+-      isOver: !!monitor.isOver(),
+-    }),
+-  }));
+-  return (
+-    <div
 -      className="gap-[16px] flex flex-col relative"
-+      className="gap-[4px] flex flex-col relative"
-       // @ts-ignore
-       ref={drop}
-     >
-       {collectedProps.isOver && (
-         <div className="absolute start-0 top-0 w-full h-full pointer-events-none">
-           <div className="w-full h-full start-0 top-0 relative">
+-      // @ts-ignore
+-      ref={drop}
+-    >
+-      {collectedProps.isOver && (
+-        <div className="absolute start-0 top-0 w-full h-full pointer-events-none">
+-          <div className="w-full h-full start-0 top-0 relative">
 -            <div className="bg-white/30 w-full h-full p-[8px] box-content rounded-md" />
-+            <div className="bg-btnPrimary/20 w-full h-full p-[8px] box-content rounded-[10px]" />
-           </div>
-         </div>
-       )}
-       {!!group.name && (
+-          </div>
+-        </div>
+-      )}
+-      {!!group.name && (
 -        <div
 -          className="flex items-center gap-[5px] cursor-pointer group"
 -          onClick={changeOpenClose}
@@ -9620,75 +10567,389 @@ index 12b77a66..caf44903 100644
 -          </div>
 -          <div
 -            className="line-clamp-1"
-+        <div className="flex items-center h-[32px] text-[13px] font-[600] text-textItemBlur">
-+          <button
-+            type="button"
-+            aria-expanded={isOpen}
-+            onClick={changeOpenClose}
-+            className="flex-1 min-w-0 h-full flex items-center gap-[6px] text-start rounded-[8px] hover:text-newTextColor"
-             {...(collapsed
-               ? {
-+                  'aria-label': group.name,
-                   'data-tooltip-id': 'tooltip',
-                   'data-tooltip-content': group.name,
-                 }
-               : {})}
-           >
+-            {...(collapsed
+-              ? {
+-                  'data-tooltip-id': 'tooltip',
+-                  'data-tooltip-content': group.name,
+-                }
+-              : {})}
+-          >
 -            {group.name}
 -          </div>
-+            <OpenClose isOpen={isOpen} />
-+            <span className="line-clamp-1">{group.name}</span>
-+          </button>
-           {!collapsed && (
+-          {!collapsed && (
 -            <div
 -              className="hidden group-hover:block hover:opacity-70"
-+            <button
-+              type="button"
-+              aria-label={t('edit_group_name', 'Edit group name')}
-               onClick={editGroupName}
-+              className="w-[32px] h-[32px] shrink-0 flex items-center justify-center rounded-[8px] hover:text-newTextColor hover:bg-boxHover"
-             >
-               <EditPencil />
+-              onClick={editGroupName}
+-            >
+-              <EditPencil />
 -            </div>
-+            </button>
-           )}
-         </div>
-       )}
-       <div
-         className={clsx(
+-          )}
+-        </div>
+-      )}
+-      <div
+-        className={clsx(
 -          'gap-[12px] flex flex-col relative',
-+          'gap-[2px] flex flex-col relative -mx-[6px] group-[.sidebar]:mx-0',
-           !isOpen && 'hidden'
-         )}
-       >
-@@ -380,7 +383,7 @@ export const MenuComponent: FC<
-           }
-         : {})}
-       className={clsx(
+-          !isOpen && 'hidden'
+-        )}
+-      >
+-        {group.values.map((integration) => (
+-          <MenuComponent
+-            collapsed={collapsed}
+-            key={integration.id}
+-            integration={integration}
+-            mutate={mutate}
+-            continueIntegration={continueIntegration}
+-            update={update}
+-            refreshChannel={refreshChannel}
+-            totalNonDisabledChannels={totalNonDisabledChannels}
+-          />
+-        ))}
+-      </div>
+-    </div>
+-  );
+-};
+-export const MenuComponent: FC<
+-  MenuComponentInterface & {
+-    integration: Integration & {
+-      identifier: string;
+-      changeProfilePicture: boolean;
+-      changeNickName: boolean;
+-      refreshNeeded?: boolean;
+-      missingFeatures?: ReconnectFeature[];
+-    };
+-  }
+-> = (props) => {
+-  const {
+-    totalNonDisabledChannels,
+-    continueIntegration,
+-    refreshChannel,
+-    mutate,
+-    update,
+-    integration,
+-    collapsed,
+-  } = props;
+-  const user = useUser();
+-  const t = useT();
+-  const reconnectSuggested = useReconnectSuggested('calendar');
+-  const [collected, drag, dragPreview] = useDrag(() => ({
+-    type: 'menu',
+-    item: {
+-      id: integration.id,
+-    },
+-  }));
+-  return (
+-    <div
+-      // @ts-ignore
+-      ref={dragPreview}
+-      {...(integration.refreshNeeded && {
+-        onClick: refreshChannel(integration),
+-        'data-tooltip-id': 'tooltip',
+-        'data-tooltip-content': t(
+-          'channel_disconnected_click_to_reconnect',
+-          'Channel disconnected, click to reconnect.'
+-        ),
+-      })}
+-      {...(collapsed
+-        ? {
+-            'data-tooltip-id': 'tooltip',
+-            'data-tooltip-content': integration.name,
+-          }
+-        : {})}
+-      className={clsx(
 -        'flex gap-[12px] items-center bg-newBgColorInner hover:bg-boxHover group/profile transition-all rounded-e-[8px]',
-+        'flex gap-[12px] items-center p-[6px] mobile:py-[8px] rounded-[10px] hover:bg-boxHover group/profile transition-colors text-[14px] font-[500]',
-         integration.refreshNeeded && 'cursor-pointer'
-       )}
-     >
-@@ -392,9 +395,6 @@ export const MenuComponent: FC<
-             : integration.disabled && 'opacity-50'
-         )}
-       >
+-        integration.refreshNeeded && 'cursor-pointer'
+-      )}
+-    >
+-      <div
+-        className={clsx(
+-          'relative gap-[6px] flex justify-center items-center',
+-          isBrandMark(integration.identifier)
+-            ? 'isolate'
+-            : integration.disabled && 'opacity-50'
+-        )}
+-      >
 -        <div className="h-full w-[4px] -ms-[12px] rounded-s-[3px] opacity-0 group-hover/profile:opacity-100 transition-opacity">
 -          <SVGLine />
 -        </div>
-         {(integration.inBetweenSteps || integration.refreshNeeded) && (
-           <div
-             className="absolute start-0 top-0 w-[39px] h-[46px] cursor-pointer"
-@@ -503,7 +503,6 @@ export const LaunchesComponent = () => {
-   const [reload, setReload] = useState(false);
-   const [collapseMenu, setCollapseMenu] = useCookie('collapseMenu', '0');
-   const [channelsOpen, setChannelsOpen] = useState(false);
+-        {(integration.inBetweenSteps || integration.refreshNeeded) && (
+-          <div
+-            className="absolute start-0 top-0 w-[39px] h-[46px] cursor-pointer"
+-            onClick={
+-              integration.refreshNeeded
+-                ? undefined
+-                : continueIntegration(integration)
+-            }
+-          >
+-            <div className="bg-red-500 w-[15px] h-[15px] rounded-full -start-[7px] top-[5px] absolute z-[200] text-[10px] flex justify-center items-center">
+-              !
+-            </div>
+-            <div className="bg-primary/60 w-[39px] h-[46px] start-0 top-0 absolute rounded-full z-[199]" />
+-          </div>
+-        )}
+-        {!!suggestedFeatures('calendar', integration).length && (
+-          <div
+-            className="bg-amber-600 text-white font-bold w-[15px] h-[15px] rounded-full -start-[7px] top-[5px] absolute z-[200] text-[10px] flex justify-center items-center cursor-pointer"
+-            data-tooltip-id="tooltip"
+-            data-tooltip-content={t(
+-              'reconnect_suggested',
+-              'Reconnect suggested, click to see why.'
+-            )}
+-            onClick={reconnectSuggested(integration)}
+-          >
+-            ↻
+-          </div>
+-        )}
+-        <ImageWithFallback
+-          fallbackSrc={'/no-picture.jpg'}
+-          src={integration.picture || '/no-picture.jpg'}
+-          className={clsx(
+-            'rounded-[8px] min-w-[36px] min-h-[36px]',
+-            isBrandMark(integration.identifier) &&
+-              integration.disabled &&
+-              'opacity-50'
+-          )}
+-          alt={integration.identifier}
+-          width={36}
+-          height={36}
+-        />
+-        {/* a brand mark stays above the reconnect overlay (z-[199]), the
+-            wrapper is isolated so it stays under the tooltips, and it hangs a
+-            little off the corner to hide less of the picture */}
+-        <PlatformIcon
+-          identifier={integration.identifier}
+-          size={18.41}
+-          inactive={integration.disabled}
+-          channel={
+-            integration.refreshNeeded || integration.inBetweenSteps
+-              ? undefined
+-              : integration.internalId
+-          }
+-          className="absolute bottom-[5px] -end-[5px]"
+-          iconClassName="z-10 rounded-[8px] border border-fifth"
+-          markClassName="z-[201] -mb-[5px] -me-[3px] transition-all bg-newBgColorInner group-hover/profile:bg-boxHover"
+-        />
+-      </div>
+-      <div
+-        // @ts-ignore
+-        ref={drag}
+-        {...(integration.disabled &&
+-        totalNonDisabledChannels === user?.totalChannels
+-          ? {
+-              'data-tooltip-id': 'tooltip',
+-              'data-tooltip-content': t(
+-                'channel_disabled_upgrade_plan',
+-                'This channel is disabled, please upgrade your plan to enable it.'
+-              ),
+-            }
+-          : {})}
+-        role="Handle"
+-        className={clsx(
+-          'group-[.sidebar]:hidden flex-1 whitespace-nowrap text-ellipsis overflow-hidden cursor-move',
+-          integration.disabled && 'opacity-50'
+-        )}
+-      >
+-        {integration.name}
+-      </div>
+-      <Menu
+-        canChangeProfilePicture={integration.changeProfilePicture}
+-        canChangeNickName={integration.changeNickName}
+-        refreshChannel={refreshChannel}
+-        mutate={mutate}
+-        onChange={update}
+-        id={integration.id}
+-        canEnable={
+-          user?.totalChannels! > totalNonDisabledChannels &&
+-          integration.disabled
+-        }
+-        canDisable={!integration.disabled}
+-      />
+-    </div>
+-  );
+-};
+ export const LaunchesComponent = () => {
+-  const fetch = useFetch();
+-  const user = useUser();
+-  const { billingEnabled } = useVariables();
+-  const router = useRouter();
+-  const search = useSearchParams();
+-  const toast = useToaster();
+-  const fireEvents = useFireEvents();
+   const t = useT();
+-  const modal = useModals();
+-  const [reload, setReload] = useState(false);
+-  const [collapseMenu, setCollapseMenu] = useCookie('collapseMenu', '0');
+-  const [channelsOpen, setChannelsOpen] = useState(false);
 -  const [mode] = useCookie('mode', 'dark');
++  const { group } = useGroup();
    const { isLoading, data: integrations, mutate } = useIntegrationList();
++  useConnectResult('/launches');
  
-   const totalNonDisabledChannels = useMemo(() => {
-@@ -672,174 +671,167 @@ export const LaunchesComponent = () => {
+-  const totalNonDisabledChannels = useMemo(() => {
+-    return (
+-      integrations?.filter((integration: any) => !integration.disabled)
+-        ?.length || 0
+-    );
+-  }, [integrations]);
+-  const changeItemGroup = useCallback(
+-    async (id: string, group: string) => {
+-      mutate(
+-        integrations.map((integration: any) => {
+-          if (integration.id === id) {
+-            return {
+-              ...integration,
+-              customer: {
+-                id: group,
+-              },
+-            };
+-          }
+-          return integration;
+-        }),
+-        false
+-      );
+-      await fetch(`/integrations/${id}/group`, {
+-        method: 'PUT',
+-        body: JSON.stringify({
+-          group,
+-        }),
+-      });
+-      mutate();
+-    },
+-    [integrations]
+-  );
+   const sortedIntegrations = useMemo(() => {
+     return orderBy(
+       integrations,
+@@ -545,120 +78,11 @@ export const LaunchesComponent = () => {
+       ['desc', 'asc', 'asc']
+     );
+   }, [integrations]);
+-  const menuIntegrations = useMemo(() => {
+-    return orderBy(
+-      Object.values(
+-        groupBy(sortedIntegrations, (o) => o?.customer?.id || '')
+-      ).map((p) => ({
+-        name: (p[0].customer?.name || '') as string,
+-        id: (p[0].customer?.id || '') as string,
+-        isEmpty: p.length === 0,
+-        values: orderBy(
+-          p,
+-          ['type', 'disabled', 'identifier'],
+-          ['desc', 'asc', 'asc']
+-        ),
+-      })),
+-      ['isEmpty', 'name'],
+-      ['desc', 'asc']
+-    );
+-  }, [sortedIntegrations]);
+-  const update = useCallback(async (shouldReload: boolean) => {
+-    if (shouldReload) {
+-      setReload(true);
+-    }
+-    await mutate();
+-    if (shouldReload) {
+-      setReload(false);
+-    }
+-  }, []);
+-  const continueIntegration = useCallback(
+-    (integration: any) => async () => {
+-      router.push(
+-        `/launches?added=${integration.identifier}&continue=${integration.id}`
+-      );
+-    },
+-    []
++  const disconnected = sortedIntegrations.filter(
++    (p) => p.refreshNeeded && !p.disabled && (!group || p.customer?.id === group)
+   );
+-  const extensionConnect = useExtensionConnect();
+-  const refreshChannel = useCallback(
+-    (
+-        integration: Integration & {
+-          identifier: string;
+-          isCustomFields?: boolean;
+-          isChromeExtension?: boolean;
+-          customFields?: any[];
+-        }
+-      ) =>
+-      async () => {
+-        // Custom-fields providers (Bluesky, etc.) have no OAuth URL to redirect
+-        // to: reconnect by re-entering the credentials, like the menu does.
+-        if (integration.isCustomFields) {
+-          modal.openModal({
+-            title: t('custom_url', 'Custom URL'),
+-            withCloseButton: false,
+-            classNames: {
+-              modal: 'md',
+-            },
+-            children: (
+-              <CustomVariables
+-                identifier={integration.identifier}
+-                gotoUrl={(url: string) => router.push(url)}
+-                variables={integration.customFields || []}
+-              />
+-            ),
+-          });
+-          return;
+-        }
+-
+-        if (integration.isChromeExtension) {
+-          await extensionConnect(integration.identifier, {
+-            refresh: integration.internalId,
+-          });
+-          return;
+-        }
+ 
+-        const { url } = await (
+-          await fetch(
+-            `/integrations/social/${integration.identifier}?refresh=${integration.internalId}`,
+-            {
+-              method: 'GET',
+-            }
+-          )
+-        ).json();
+-        window.location.href = url;
+-      },
+-    []
+-  );
+-  useEffect(() => {
+-    if (typeof window === 'undefined') {
+-      return;
+-    }
+-    if (search.get('msg')) {
+-      toast.show(search.get('msg')!, 'success');
+-      window?.opener?.postMessage(
+-        {
+-          msg: search.get('msg')!,
+-          success: false,
+-        },
+-        '*'
+-      );
+-    }
+-    if (search.get('added')) {
+-      fireEvents('channel_added');
+-      window?.opener?.postMessage(
+-        {
+-          msg: t('channel_added', 'Channel added'),
+-          success: true,
+-        },
+-        '*'
+-      );
+-    }
+-    if (window.opener) {
+-      window.close();
+-    }
+-  }, []);
+-  if (isLoading || reload) {
++  if (isLoading) {
+     return (
+       <div className="bg-newBgColorInner p-[20px] flex flex-1 flex-col gap-[15px] transition-all items-center justify-center">
+         <LoadingComponent />
+@@ -666,180 +90,63 @@ export const LaunchesComponent = () => {
+     );
+   }
+ 
+-  // @ts-ignore
+   return (
+     <DNDProvider>
        <Onboarding />
        <ChannelsAfterPayment integrations={integrations} />
        <HubspotInstalled />
@@ -9708,6 +10969,11 @@ index 12b77a66..caf44903 100644
 -            channelsOpen
 -              ? 'mobile:fixed mobile:inset-x-0 mobile:bottom-0 mobile:z-[150] mobile:w-full mobile:max-h-[80vh] mobile:rounded-t-[16px] mobile:overflow-hidden'
 -              : 'mobile:hidden'
+-          )}
+-        >
+-          <div
+-            className={clsx(
+-              'bg-newBgColorInner p-[20px] flex flex-col gap-[15px] transition-all absolute start-0 top-0 w-full h-full mobile:static mobile:h-auto mobile:max-h-[80vh] mobile:pb-[80px] overflow-x-hidden overflow-y-auto scrollbar scrollbar-thumb-fifth scrollbar-track-newBgColor'
 +      {!sortedIntegrations.length ? (
 +        <div className="bg-newBgColorInner flex-1 flex">
 +          <EmptyState
@@ -9715,30 +10981,6 @@ index 12b77a66..caf44903 100644
 +            text={t(
 +              'connect_first_channel_text',
 +              'Then plan your posts on the calendar, and they go out by themselves.'
-+            )}
-+          >
-+            <AddProviderButton primary={true} update={() => update(true)} />
-+          </EmptyState>
-+        </div>
-+      ) : (
-+        <CalendarWeekProvider integrations={sortedIntegrations}>
-+          {channelsOpen && (
-+            <div
-+              className="hidden mobile:block fixed inset-0 bg-newBackdrop opacity-60 z-[149]"
-+              onClick={() => setChannelsOpen(false)}
-+            />
-           )}
--        >
-           <div
-             className={clsx(
--              'bg-newBgColorInner p-[20px] flex flex-col gap-[15px] transition-all absolute start-0 top-0 w-full h-full mobile:static mobile:h-auto mobile:max-h-[80vh] mobile:pb-[80px] overflow-x-hidden overflow-y-auto scrollbar scrollbar-thumb-fifth scrollbar-track-newBgColor'
-+              'flex relative flex-col',
-+              collapseMenu === '1' && !channelsOpen
-+                ? 'group sidebar w-[84px]'
-+                : 'w-[248px]',
-+              channelsOpen
-+                ? 'mobile:fixed mobile:inset-x-0 mobile:bottom-0 mobile:z-[150] mobile:w-full mobile:max-h-[80vh] mobile:rounded-t-[16px] mobile:overflow-hidden'
-+                : 'mobile:hidden'
              )}
            >
 -            <div className="flex items-center">
@@ -9755,21 +10997,7 @@ index 12b77a66..caf44903 100644
 -                  height="12"
 -                  viewBox="0 0 12 12"
 -                  fill="none"
-+            <div
-+              className={clsx(
-+                'bg-newBgColorInner p-[16px] flex flex-col gap-[16px] transition-all absolute start-0 top-0 w-full h-full mobile:static mobile:h-auto mobile:max-h-[80vh] mobile:pb-[24px] overflow-x-hidden overflow-y-auto scrollbar scrollbar-thumb-fifth scrollbar-track-newBgColor'
-+              )}
-+            >
-+              <div className="flex items-center">
-+                <h2 className="group-[.sidebar]:hidden flex-1 text-[15px] mobile:text-[18px] font-[700]">
-+                  {t('channels')}
-+                </h2>
-+                <button
-+                  type="button"
-+                  aria-label={t('close', 'Close')}
-+                  onClick={() => setChannelsOpen(false)}
-+                  className="hidden mobile:flex text-btnText bg-btnSimple rounded-[10px] w-[36px] h-[36px] items-center justify-center cursor-pointer select-none"
-                 >
+-                >
 -                  <path
 -                    d="M1 1L11 11M11 1L1 11"
 -                    stroke="currentColor"
@@ -9778,41 +11006,29 @@ index 12b77a66..caf44903 100644
 -                  />
 -                </svg>
 -              </div>
--              <div
++            <AddProviderButton primary={true} update={() => mutate()} />
++          </EmptyState>
++        </div>
++      ) : (
++        <CalendarWeekProvider integrations={sortedIntegrations} group={group}>
++          <div className="bg-newBgColorInner flex-1 min-w-0 flex-col flex p-[20px] mobile:px-[16px] mobile:pt-[12px] mobile:pb-[84px] gap-[16px] mobile:gap-[12px] mobile:min-h-[440px]">
++            <ReviewAskBanner />
++            {!!disconnected.length && (
+               <div
 -                onClick={() =>
 -                  setCollapseMenu(collapseMenu === '1' ? '0' : '1')
 -                }
 -                className="group-[.sidebar]:rotate-[180deg] group-[.sidebar]:mx-auto mobile:hidden text-btnText bg-btnSimple rounded-[6px] w-[24px] h-[24px] flex items-center justify-center cursor-pointer select-none"
--              >
++                role="status"
++                className="flex flex-wrap items-center gap-x-[16px] gap-y-[4px] px-[16px] py-[10px] mobile:pb-0 rounded-[10px] bg-btnSimple text-[14px] leading-[1.5]"
+               >
 -                <svg
 -                  xmlns="http://www.w3.org/2000/svg"
 -                  width="7"
 -                  height="13"
 -                  viewBox="0 0 7 13"
 -                  fill="none"
-+                  <svg
-+                    xmlns="http://www.w3.org/2000/svg"
-+                    width="12"
-+                    height="12"
-+                    viewBox="0 0 12 12"
-+                    fill="none"
-+                  >
-+                    <path
-+                      d="M1 1L11 11M11 1L1 11"
-+                      stroke="currentColor"
-+                      strokeWidth="1.5"
-+                      strokeLinecap="round"
-+                    />
-+                  </svg>
-+                </button>
-+                <button
-+                  type="button"
-+                  aria-label={t('channels')}
-+                  onClick={() =>
-+                    setCollapseMenu(collapseMenu === '1' ? '0' : '1')
-+                  }
-+                  className="group-[.sidebar]:rotate-[180deg] group-[.sidebar]:mx-auto mobile:hidden text-textItemBlur hover:text-newTextColor hover:bg-btnSimple rounded-[8px] w-[28px] h-[28px] flex items-center justify-center cursor-pointer select-none"
-                 >
+-                >
 -                  <path
 -                    d="M6 11.5L1 6.5L6 1.5"
 -                    stroke="currentColor"
@@ -9830,23 +11046,7 @@ index 12b77a66..caf44903 100644
 -                {sortedIntegrations?.length > 0 &&
 -                  user?.tier?.ai &&
 -                  billingEnabled && <GeneratorComponent />}
-+                  <svg
-+                    xmlns="http://www.w3.org/2000/svg"
-+                    width="7"
-+                    height="13"
-+                    viewBox="0 0 7 13"
-+                    fill="none"
-+                  >
-+                    <path
-+                      d="M6 11.5L1 6.5L6 1.5"
-+                      stroke="currentColor"
-+                      strokeWidth="1.5"
-+                      strokeLinecap="round"
-+                      strokeLinejoin="round"
-+                    />
-+                  </svg>
-+                </button>
-               </div>
+-              </div>
 -            </div>
 -            <div className="gap-[32px] flex flex-col select-none flex-1">
 -              {sortedIntegrations.length === 0 &&
@@ -9858,7 +11058,15 @@ index 12b77a66..caf44903 100644
 -                          mode === 'dark'
 -                            ? '/no-channels.svg'
 -                            : '/no-channels-colors.svg'
--                        }
++                <span className="flex-1 min-w-[220px]">
++                  {disconnected.length === 1
++                    ? t(
++                        'page_disconnected',
++                        '{{name}} is disconnected. Its posts cannot go out.',
++                        {
++                          name: disconnected[0].name,
++                          interpolation: { escapeValue: false },
+                         }
 -                        alt="No channels"
 -                        className="mx-auto min-w-[100%]"
 -                      />
@@ -9893,15 +11101,7 @@ index 12b77a66..caf44903 100644
 -                {process.env.NEXT_PUBLIC_VERSION
 -                  ? process.env.NEXT_PUBLIC_VERSION
 -                  : ''}
-+              <div className="flex flex-col gap-[8px] group-[.sidebar]:mx-auto group-[.sidebar]:w-[44px]">
-+                <div className="flex gap-[8px] group-[.sidebar]:flex-col mobile:hidden">
-+                  {sortedIntegrations?.length > 0 && <NewPost />}
-+                  {sortedIntegrations?.length > 0 &&
-+                    user?.tier?.ai &&
-+                    billingEnabled && <GeneratorComponent />}
-+                </div>
-+                <AddProviderButton update={() => update(true)} />
-               </div>
+-              </div>
 -            </div>
 -          </div>
 -        </div>
@@ -9921,30 +11121,13 @@ index 12b77a66..caf44903 100644
 -                    alt={integration.identifier}
 -                    width={24}
 -                    height={24}
-+              <div className="gap-[16px] flex flex-col select-none flex-1">
-+                {menuIntegrations.map((menu) => (
-+                  <MenuGroupComponent
-+                    collapsed={collapseMenu === '1' && !channelsOpen}
-+                    changeItemGroup={changeItemGroup}
-+                    key={menu.name}
-+                    group={menu}
-+                    mutate={mutate}
-+                    continueIntegration={continueIntegration}
-+                    update={update}
-+                    refreshChannel={refreshChannel}
-+                    totalNonDisabledChannels={totalNonDisabledChannels}
-                   />
-                 ))}
-               </div>
+-                  />
+-                ))}
+-              </div>
 -              <div className="text-[14px] font-[500]">
 -                {sortedIntegrations.length || t('channels')}
 -              </div>
-+              {billingEnabled && user?.isLifetime && (
-+                <div className="text-center text-[13px] text-textItemBlur mobile:hidden">
-+                  {t('plan_label', 'Plan')}: {planName(user?.tier?.current)}
-+                </div>
-+              )}
-             </div>
+-            </div>
 -            {sortedIntegrations?.length > 0 ? (
 -              <>
 -                <NewPost />
@@ -9953,55 +11136,31 @@ index 12b77a66..caf44903 100644
 -            ) : (
 -              <div className="flex-1">
 -                <AddProviderButton update={() => update(true)} />
--              </div>
--            )}
-           </div>
--          <ReviewAskBanner />
--          <Filters />
--          <div className="flex-1 flex">
--            <Calendar />
-+          <div className="bg-newBgColorInner flex-1 min-w-0 flex-col flex p-[20px] mobile:px-[16px] mobile:py-[12px] gap-[16px] mobile:gap-[12px] mobile:min-h-[440px]">
-+            <div className="hidden mobile:flex gap-[8px]">
-+              <button
-+                  type="button"
-+                  aria-label={`${t('channels')}: ${sortedIntegrations.length}`}
-+                onClick={() => setChannelsOpen(true)}
-+                className="cursor-pointer h-[44px] px-[12px] bg-btnSimple text-btnText rounded-[10px] flex items-center gap-[8px] select-none"
-+              >
-+                <div className="flex -space-x-[10px] rtl:space-x-reverse">
-+                  {sortedIntegrations.slice(0, 3).map((integration: any) => (
-+                    <ImageWithFallback
-+                      key={integration.id}
-+                      fallbackSrc={`/icons/platforms/${integration.identifier}.png`}
-+                      src={integration.picture}
-+                      className="rounded-full border-2 border-btnSimple"
-+                      alt={integration.identifier}
-+                      width={24}
-+                      height={24}
-+                    />
-+                  ))}
-+                </div>
-+                <div className="text-[14px] font-[500]">
-+                  {sortedIntegrations.length || t('channels')}
-+                </div>
-+              </button>
-+              {sortedIntegrations?.length > 0 ? (
-+                <>
-+                  <NewPost />
-+                  {user?.tier?.ai && billingEnabled && <GeneratorComponent />}
-+                </>
-+              ) : (
-+                <div className="flex-1">
-+                  <AddProviderButton update={() => update(true)} />
-+                </div>
-+              )}
-+            </div>
-+            <ReviewAskBanner />
++                      )
++                    : t(
++                        'pages_disconnected',
++                        '{{total}} Pages are disconnected. Their posts cannot go out.',
++                        { total: disconnected.length }
++                      )}
++                </span>
++                <Link
++                  href="/pages"
++                  className="h-[36px] mobile:h-[44px] flex items-center font-[600] text-textItemFocused hover:underline"
++                >
++                  {t('connect_again', 'Connect again')}
++                </Link>
+               </div>
+             )}
 +            <Filters />
 +            <div className="flex-1 flex">
 +              <Calendar />
 +            </div>
            </div>
+-          <ReviewAskBanner />
+-          <Filters />
+-          <div className="flex-1 flex">
+-            <Calendar />
+-          </div>
 -        </div>
 -      </CalendarWeekProvider>
 +        </CalendarWeekProvider>
@@ -10010,7 +11169,7 @@ index 12b77a66..caf44903 100644
    );
  };
 diff --git a/apps/frontend/src/components/launches/menu/menu.tsx b/apps/frontend/src/components/launches/menu/menu.tsx
-index 34942235..e05de898 100644
+index 34942235..90fbc44b 100644
 --- a/apps/frontend/src/components/launches/menu/menu.tsx
 +++ b/apps/frontend/src/components/launches/menu/menu.tsx
 @@ -3,6 +3,7 @@
@@ -10021,7 +11180,15 @@ index 34942235..e05de898 100644
    useCallback,
    useLayoutEffect,
    useMemo,
-@@ -35,9 +36,14 @@ import { AddEditModal } from '@gitroom/frontend/components/new-launch/add.edit.m
+@@ -25,6 +26,7 @@ import { Integration } from '@prisma/client';
+ import { SettingsModal } from '@gitroom/frontend/components/launches/settings.modal';
+ import { CustomVariables } from '@gitroom/frontend/components/launches/add.provider.component';
+ import { useRouter } from 'next/navigation';
++import { extrasEnabled } from '@gitroom/nestjs-libraries/database/prisma/subscriptions/pricing';
+ import { useVariables } from '@gitroom/react/helpers/variable.context';
+ import { useT } from '@gitroom/react/translation/get.transation.service.client';
+ import {
+@@ -35,9 +37,14 @@ import { AddEditModal } from '@gitroom/frontend/components/new-launch/add.edit.m
  import { fromUtc } from '@gitroom/frontend/components/layout/set.timezone';
  import { ModalWrapperComponent } from '@gitroom/frontend/components/new-launch/modal.wrapper.component';
  import copy from 'copy-to-clipboard';
@@ -10036,7 +11203,7 @@ index 34942235..e05de898 100644
  const RenameChannelModal: FC<{
    name: string;
    id: string;
-@@ -144,7 +150,7 @@ export const Menu: FC<{
+@@ -144,7 +151,7 @@ export const Menu: FC<{
    const findIntegration: any = useMemo(() => {
      return integrations.find((integration) => integration.id === id);
    }, [integrations, id]);
@@ -10045,7 +11212,7 @@ index 34942235..e05de898 100644
      (e) => {
        e.stopPropagation();
        // @ts-ignore
-@@ -160,8 +166,12 @@ export const Menu: FC<{
+@@ -160,8 +167,12 @@ export const Menu: FC<{
    const disableChannel = useCallback(async () => {
      if (
        !(await deleteDialog(
@@ -10060,7 +11227,7 @@ index 34942235..e05de898 100644
        ))
      ) {
        return;
-@@ -179,8 +189,16 @@ export const Menu: FC<{
+@@ -179,8 +190,16 @@ export const Menu: FC<{
    const deleteChannel = useCallback(async () => {
      if (
        !(await deleteDialog(
@@ -10079,7 +11246,7 @@ index 34942235..e05de898 100644
        ))
      ) {
        return;
-@@ -221,7 +239,7 @@ export const Menu: FC<{
+@@ -221,7 +240,7 @@ export const Menu: FC<{
      toast.show(t('channel_deleted', 'Channel Deleted'), 'success');
      setShow(false);
      onChange(true);
@@ -10088,7 +11255,7 @@ index 34942235..e05de898 100644
  
    const enableChannel = useCallback(async () => {
      await fetch('/integrations/enable', {
-@@ -244,7 +262,8 @@ export const Menu: FC<{
+@@ -244,7 +263,8 @@ export const Menu: FC<{
        closeOnEscape: false,
        closeOnClickOutside: false,
        askClose: true,
@@ -10098,7 +11265,7 @@ index 34942235..e05de898 100644
        children: <TimeTable integration={findIntegration!} mutate={mutate} />,
      });
      setShow(false);
-@@ -346,11 +365,9 @@ export const Menu: FC<{
+@@ -346,21 +366,15 @@ export const Menu: FC<{
        (integration) => integration.id === id
      );
      modal.openModal({
@@ -10113,16 +11280,19 @@ index 34942235..e05de898 100644
        closeOnEscape: true,
        closeOnClickOutside: true,
        children: (
-@@ -359,7 +376,7 @@ export const Menu: FC<{
-           integration={findIntegration}
-           onClose={() => {
-             mutate();
+         <CustomerModal
+-          // @ts-ignore
+-          integration={findIntegration}
+-          onClose={() => {
+-            mutate();
 -            toast.show(t('customer_updated', 'Customer Updated'), 'success');
-+            toast.show(t('group_saved', 'Group saved'), 'success');
-           }}
+-          }}
++          integrations={[findIntegration as any]}
++          onClose={mutate}
          />
        ),
-@@ -416,367 +433,194 @@ export const Menu: FC<{
+     });
+@@ -416,367 +430,195 @@ export const Menu: FC<{
      });
    }, [t]);
  
@@ -10246,7 +11416,8 @@ index 34942235..e05de898 100644
 -              </div>
 -            </div>
 -          )}
--          <div
++        <>
+           <div
 -            className="flex gap-[12px] items-center py-[8px] px-[10px]"
 -            onClick={copyChannelId(findIntegration)}
 -          >
@@ -10459,8 +11630,7 @@ index 34942235..e05de898 100644
 -              {t('move_add_to_group', 'Move / add to group')}
 -            </div>
 -          </div>
-+        <>
-           <div
+-          <div
 -            className="flex gap-[12px] items-center py-[8px] px-[10px]"
 -            onClick={editTimeTable}
 -          >
@@ -10532,7 +11702,7 @@ index 34942235..e05de898 100644
 -            </div>
 -          )}
 -
-+            className="hidden mobile:block fixed inset-0 z-[99] bg-black/50"
++            className="hidden mobile:block fixed inset-0 z-[149] bg-black/50"
 +            onClick={(e) => {
 +              e.stopPropagation();
 +              setShow(false);
@@ -10545,7 +11715,7 @@ index 34942235..e05de898 100644
 +            role="menu"
 +            onClick={(e) => e.stopPropagation()}
 +            style={{ left: show.x, top: show.y }}
-+            className="fixed z-[100] p-[6px] min-w-[240px] flex flex-col rounded-[14px] border border-newTableBorder bg-newBgColorInner text-newTextColor shadow-menu text-nowrap mobile:!inset-x-0 mobile:!top-auto mobile:bottom-0 mobile:rounded-b-none mobile:p-[12px] mobile:pb-[calc(12px+env(safe-area-inset-bottom))]"
++            className="fixed z-[150] p-[6px] min-w-[240px] flex flex-col rounded-[14px] border border-newTableBorder bg-newBgColorInner text-newTextColor shadow-menu text-nowrap mobile:!inset-x-0 mobile:!top-auto mobile:bottom-0 mobile:rounded-b-none mobile:p-[12px] mobile:pb-[calc(12px+env(safe-area-inset-bottom))]"
            >
 -            <div>
 -              <svg
@@ -10577,7 +11747,7 @@ index 34942235..e05de898 100644
 +              !findIntegration.customFields &&
 +              item(
 +                RECONNECT,
-+                t('reconnect_channel', 'Reconnect channel'),
++                t('connect_again', 'Connect again'),
 +                refreshChannel(findIntegration!)
 +              )}
 +            {!!suggestedFeatures('calendar', findIntegration).length &&
@@ -10633,7 +11803,8 @@ index 34942235..e05de898 100644
 +              t('group_move', 'Move to a group'),
 +              addToCustomer
 +            )}
-+            {item(
++            {/* only the public API asks for it */}
++            {extrasEnabled && item(
 +              'M9 9h10v10a2 2 0 0 1-2 2H9a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2zM15 9V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2',
 +              t('copy_id', 'Copy Channel ID'),
 +              copyChannelId(findIntegration)
@@ -10677,27 +11848,90 @@ index 36478850..57b00c81 100644
              }`}
            >
 diff --git a/apps/frontend/src/components/launches/new.post.tsx b/apps/frontend/src/components/launches/new.post.tsx
-index 77afcd05..acfa6123 100644
+index 77afcd05..a670a546 100644
 --- a/apps/frontend/src/components/launches/new.post.tsx
 +++ b/apps/frontend/src/components/launches/new.post.tsx
-@@ -77,7 +77,7 @@ export const NewPost = () => {
+@@ -11,24 +11,37 @@ import { ModalWrapperComponent } from '@gitroom/frontend/components/new-launch/m
+ export const NewPost = () => {
+   const fetch = useFetch();
+   const modal = useModals();
+-  const { integrations, reloadCalendarView, sets } = useCalendar();
++  const {
++    integrations: groupPages,
++    allIntegrations,
++    reloadCalendarView,
++    sets,
++  } = useCalendar();
+   const t = useT();
+ 
+   const createAPost = useCallback(async () => {
+-    const date = (await (await fetch('/posts/find-slot')).json()).date;
++    const date = (
++      await (
++        await fetch(
++          // the posting times of the one Page there is to choose
++          groupPages.length === 1
++            ? `/posts/find-slot/${groupPages[0].id}`
++            : '/posts/find-slot'
++        )
++      ).json()
++    ).date;
+ 
+     const set: any = !sets.length
+       ? undefined
+       : await new Promise((resolve) => {
+           modal.openModal({
+-            title: t('select_set', 'Select a Set'),
++            title: t('set_choose', 'Start from a set'),
++            size: '440px',
+             closeOnClickOutside: true,
++            askClose: false,
+             closeOnEscape: true,
+-            withCloseButton: false,
++            withCloseButton: true,
+             onClose: () => resolve('exit'),
+-            classNames: {
+-              modal: 'text-textColor',
+-            },
+             children: (
+               <SetSelectionModal
+                 sets={sets}
+@@ -46,6 +59,8 @@ export const NewPost = () => {
+         });
+ 
+     if (set === 'exit') return;
++    // a set can hold Pages of another group
++    const integrations = set ? allIntegrations : groupPages;
+ 
+     modal.openModal({
+       id: 'add-edit-modal',
+@@ -73,11 +88,13 @@ export const NewPost = () => {
+       size: '80%',
+       title: ``,
+     });
+-  }, [integrations, sets]);
++  }, [groupPages, allIntegrations, sets]);
    return (
      <button
++      type="button"
        onClick={createAPost}
 -      className="text-white flex-1 pt-[12px] pb-[14px] ps-[16px] pe-[20px] group-[.sidebar]:p-0 min-h-[44px] max-h-[44px] rounded-md bg-btnPrimary flex justify-center items-center gap-[5px] outline-none"
-+      className="text-white flex-1 px-[16px] group-[.sidebar]:px-0 h-[44px] shrink-0 rounded-[10px] bg-btnPrimary hover:brightness-110 transition-[filter] flex justify-center items-center gap-[8px]"
++      aria-label={t('channel_new_post', 'New post')}
++      className="text-white px-[16px] h-[42px] shrink-0 rounded-[10px] bg-btnPrimary hover:brightness-110 transition-[filter] flex justify-center items-center gap-[8px] mobile:fixed mobile:z-[130] mobile:end-[16px] mobile:bottom-[calc(81px+env(safe-area-inset-bottom))] mobile:w-[56px] mobile:h-[56px] mobile:px-0 mobile:rounded-full mobile:shadow-menu"
      >
        <svg
          xmlns="http://www.w3.org/2000/svg"
-@@ -95,7 +95,7 @@ export const NewPost = () => {
+@@ -95,8 +112,8 @@ export const NewPost = () => {
            strokeLinejoin="round"
          />
        </svg>
 -      <div className="flex-1 text-start text-[14px] group-[.sidebar]:hidden">
-+      <div className="text-[14px] font-[600] whitespace-nowrap group-[.sidebar]:hidden">
-         {t('create_new_post', 'Create Post')}
+-        {t('create_new_post', 'Create Post')}
++      <div className="text-[14px] font-[600] whitespace-nowrap mobile:hidden">
++        {t('channel_new_post', 'New post')}
        </div>
      </button>
+   );
 diff --git a/apps/frontend/src/components/launches/post.menu.tsx b/apps/frontend/src/components/launches/post.menu.tsx
 new file mode 100644
 index 00000000..6993555a
@@ -10835,6 +12069,22 @@ index 00000000..6993555a
 +    </>
 +  );
 +};
+diff --git a/apps/frontend/src/components/launches/reconnect.suggested.tsx b/apps/frontend/src/components/launches/reconnect.suggested.tsx
+index a0b82724..46d3a578 100644
+--- a/apps/frontend/src/components/launches/reconnect.suggested.tsx
++++ b/apps/frontend/src/components/launches/reconnect.suggested.tsx
+@@ -53,9 +53,9 @@ export const useReconnect = () => {
+ 
+   return useCallback(
+     (channel: ReconnectChannel) => async () => {
+-      // credentials and extension channels reconnect from the calendar
++      // credentials and extension channels reconnect from the Pages screen
+       if (channel.isCustomFields || channel.isChromeExtension) {
+-        router.push('/launches');
++        router.push('/pages');
+         return;
+       }
+       if (!channel.internalId) {
 diff --git a/apps/frontend/src/components/launches/repeat.component.tsx b/apps/frontend/src/components/launches/repeat.component.tsx
 index efcd1f48..07643dc0 100644
 --- a/apps/frontend/src/components/launches/repeat.component.tsx
@@ -12973,7 +14223,7 @@ index 2457faed..167cfe58 100644
        </div>
      </>
 diff --git a/apps/frontend/src/components/layout/top.menu.tsx b/apps/frontend/src/components/layout/top.menu.tsx
-index 9a4f00b2..83ccc9a2 100644
+index 9a4f00b2..00988ff2 100644
 --- a/apps/frontend/src/components/layout/top.menu.tsx
 +++ b/apps/frontend/src/components/layout/top.menu.tsx
 @@ -1,6 +1,8 @@
@@ -12994,7 +14244,35 @@ index 9a4f00b2..83ccc9a2 100644
        icon: (
          <svg
            xmlns="http://www.w3.org/2000/svg"
-@@ -189,63 +191,46 @@ export const useMenuItem = () => {
+@@ -82,6 +84,27 @@ export const useMenuItem = () => {
+       ),
+       path: '/analytics',
+     },
++    {
++      name: t('menu_pages', 'Pages'),
++      icon: (
++        <svg
++          xmlns="http://www.w3.org/2000/svg"
++          width="20"
++          height="20"
++          viewBox="0 0 20 20"
++          fill="none"
++        >
++          <path
++            d="M3 17.5V3.75C3 3.06 3.56 2.5 4.25 2.5H15.4C15.96 2.5 16.28 3.14 15.95 3.59L13.5 7L15.95 10.41C16.28 10.86 15.96 11.5 15.4 11.5H3"
++            stroke="currentColor"
++            strokeWidth="1.5"
++            strokeLinecap="round"
++            strokeLinejoin="round"
++          />
++        </svg>
++      ),
++      path: '/pages',
++    },
+     {
+       name: t('automations', 'Automations'),
+       hide: !automations,
+@@ -189,63 +212,46 @@ export const useMenuItem = () => {
    };
  };
  
@@ -13093,7 +14371,7 @@ index 9a4f00b2..83ccc9a2 100644
              <MenuItem
                path={item.path}
                label={item.name}
-@@ -254,7 +239,8 @@ export const TopMenu: FC = () => {
+@@ -254,7 +260,8 @@ export const TopMenu: FC = () => {
                onClick={item.onClick}
              />
            ))}
@@ -14537,7 +15815,7 @@ index 6ecfebd3..2a71613d 100644
    );
  };
 diff --git a/apps/frontend/src/components/new-layout/layout.component.tsx b/apps/frontend/src/components/new-layout/layout.component.tsx
-index 2a82ffab..69db9563 100644
+index 2a82ffab..9e2e7f2f 100644
 --- a/apps/frontend/src/components/new-layout/layout.component.tsx
 +++ b/apps/frontend/src/components/new-layout/layout.component.tsx
 @@ -1,6 +1,6 @@
@@ -14557,9 +15835,12 @@ index 2a82ffab..69db9563 100644
  import useSWR from 'swr';
  import { CheckPayment } from '@gitroom/frontend/components/layout/check.payment';
  import { ToolTip } from '@gitroom/frontend/components/layout/top.tip';
-@@ -33,6 +33,7 @@ import { Impersonate } from '@gitroom/frontend/components/layout/impersonate';
+@@ -31,8 +31,9 @@ import { CopilotKit } from '@copilotkit/react-core';
+ import { MantineWrapper } from '@gitroom/react/helpers/mantine.wrapper';
+ import { Impersonate } from '@gitroom/frontend/components/layout/impersonate';
  import { AnnouncementBanner } from '@gitroom/frontend/components/layout/announcement.banner';
- import { Title } from '@gitroom/frontend/components/layout/title';
+-import { Title } from '@gitroom/frontend/components/layout/title';
++import { TitleAndGroup } from '@gitroom/frontend/components/groups/group.switcher';
  import { TopMenu } from '@gitroom/frontend/components/layout/top.menu';
 +import { MobileNav } from '@gitroom/frontend/components/new-layout/mobile.nav';
  import { LanguageComponent } from '@gitroom/frontend/components/layout/language.component';
@@ -14618,7 +15899,7 @@ index 2a82ffab..69db9563 100644
                            <div className="flex justify-center">
                              <Logo />
                            </div>
-@@ -138,30 +123,10 @@ export const LayoutComponent = ({ children }: { children: ReactNode }) => {
+@@ -138,31 +123,11 @@ export const LayoutComponent = ({ children }: { children: ReactNode }) => {
                          </div>
                        </div>
                      </div>
@@ -14647,11 +15928,13 @@ index 2a82ffab..69db9563 100644
 -                          </svg>
 -                        </button>
 -                        <div className="text-[24px] mobile:text-[20px] font-[600] flex flex-1 min-w-0">
+-                          <Title />
 +                      <div className="relative flex bg-newBgColorInner h-[64px] mobile:h-[56px] px-[20px] mobile:px-[16px] gap-[12px] items-center">
 +                        <div className="text-[20px] font-[700] tracking-[-0.01em] flex flex-1 min-w-0">
-                           <Title />
++                          <TitleAndGroup />
                          </div>
                          <div className="flex gap-[20px] mobile:gap-[14px] mobile:items-center text-textItemBlur">
+                           <StreakComponent />
 @@ -187,6 +152,7 @@ export const LayoutComponent = ({ children }: { children: ReactNode }) => {
                          {children}
                        </div>
@@ -16008,6 +17291,592 @@ index 0db84a63..797c10e3 100644
    );
  };
 -
+diff --git a/apps/frontend/src/components/pages/pages.component.tsx b/apps/frontend/src/components/pages/pages.component.tsx
+new file mode 100644
+index 00000000..0ae6bad0
+--- /dev/null
++++ b/apps/frontend/src/components/pages/pages.component.tsx
+@@ -0,0 +1,580 @@
++'use client';
++
++import React, { FC, useCallback, useContext, useMemo, useState } from 'react';
++import useSWR from 'swr';
++import dayjs from 'dayjs';
++import clsx from 'clsx';
++import { sortBy } from 'lodash';
++import { useRouter } from 'next/navigation';
++import { useFetch } from '@gitroom/helpers/utils/custom.fetch';
++import { useT } from '@gitroom/react/translation/get.transation.service.client';
++import ImageWithFallback from '@gitroom/react/helpers/image.with.fallback';
++import { useUser } from '@gitroom/frontend/components/layout/user.context';
++import { useModals } from '@gitroom/frontend/components/layout/new-modal';
++import { LoadingComponent } from '@gitroom/frontend/components/layout/loading';
++import {
++  fromUtc,
++  newDayjs,
++} from '@gitroom/frontend/components/layout/set.timezone';
++import { EmptyState } from '@gitroom/frontend/components/ui/empty.state';
++import { SearchIcon } from '@gitroom/frontend/components/ui/icons';
++import {
++  AddProviderButton,
++  CustomVariables,
++  useAddProvider,
++  useExtensionConnect,
++} from '@gitroom/frontend/components/launches/add.provider.component';
++import {
++  CalendarContext,
++  Integrations,
++} from '@gitroom/frontend/components/launches/calendar.context';
++import { CustomerModal } from '@gitroom/frontend/components/launches/customer.modal';
++import { Menu } from '@gitroom/frontend/components/launches/menu/menu';
++import { TimeTable } from '@gitroom/frontend/components/launches/time.table';
++import {
++  suggestedFeatures,
++  useReconnectSuggested,
++} from '@gitroom/frontend/components/launches/reconnect.suggested';
++import { isUSCitizen } from '@gitroom/frontend/components/launches/helpers/isuscitizen.utils';
++import { useIntegrationList } from '@gitroom/frontend/components/launches/helpers/use.integration.list';
++import { useConnectResult } from '@gitroom/frontend/components/launches/helpers/use.connect.result';
++import { useGroup } from '@gitroom/frontend/components/groups/use.group';
++import { RenameGroup } from '@gitroom/frontend/components/groups/rename.group';
++
++type Page = Integrations & {
++  isCustomFields?: boolean;
++  isChromeExtension?: boolean;
++  customFields?: any[];
++};
++
++const waits = (page: Page) =>
++  !page.disabled && (page.refreshNeeded || page.inBetweenSteps);
++
++const useNextPosts = () => {
++  const fetch = useFetch();
++  const load = useCallback(async (path: string) => {
++    const response = await fetch(path);
++    if (!response.ok) {
++      throw new Error('next posts');
++    }
++    return response.json();
++  }, []);
++  return useSWR<Record<string, string>>('/posts/next', load, {
++    revalidateOnFocus: false,
++  });
++};
++
++const usePageDates = () => {
++  const t = useT();
++  return {
++    next: (value: string) => {
++      const date = fromUtc(value);
++      const time = date.format(isUSCitizen() ? 'h:mm A' : 'HH:mm');
++      const days = date.startOf('day').diff(newDayjs().startOf('day'), 'day');
++      if (days === 0) {
++        return t('today_at', 'Today, {{time}}', { time });
++      }
++      if (days === 1) {
++        return t('tomorrow_at', 'Tomorrow, {{time}}', { time });
++      }
++      return `${date.format(isUSCitizen() ? 'MMM D' : 'D MMM')}, ${time}`;
++    },
++    times: (page: Page) => {
++      const times = page.time
++        .map(({ time }) =>
++          fromUtc(dayjs.utc().startOf('day').add(time, 'minutes')).format(
++            'HH:mm'
++          )
++        )
++        .sort();
++      if (!times.length) {
++        return t('posting_times_add', 'Add times');
++      }
++      return times.length > 3
++        ? t('posting_times_total', '{{total}} times a day', {
++            total: times.length,
++          })
++        : times.join(', ');
++    },
++  };
++};
++
++const Box: FC<{
++  checked: boolean;
++  some?: boolean;
++  label: string;
++  onChange: () => void;
++}> = ({ checked, some, label, onChange }) => (
++  // a larger area than the box itself, for fingers
++  <label className="w-[32px] h-[44px] shrink-0 flex items-center justify-center cursor-pointer">
++    <input
++      type="checkbox"
++      aria-label={label}
++      checked={checked}
++      ref={(el) => {
++        if (el) {
++          el.indeterminate = !checked && !!some;
++        }
++      }}
++      onChange={onChange}
++      className="w-[18px] h-[18px] accent-[#1f5eff] dark:[color-scheme:dark] cursor-pointer"
++    />
++  </label>
++);
++
++// one line of the list: the same columns in the heading and in every row
++const columns =
++  'grid items-center gap-x-[16px] grid-cols-[32px_minmax(160px,2.2fr)_minmax(110px,1.2fr)_minmax(145px,1.2fr)_minmax(125px,1fr)_minmax(125px,1fr)_40px] mobile:grid-cols-[32px_minmax(0,1fr)_44px] mobile:gap-x-[8px]';
++const cellButton =
++  'max-w-full h-[36px] -mx-[10px] px-[10px] rounded-[8px] text-start truncate hover:bg-btnSimple transition-colors';
++
++export const PagesComponent = () => {
++  const t = useT();
++  const fetch = useFetch();
++  const user = useUser();
++  const router = useRouter();
++  const modal = useModals();
++  const calendar = useContext(CalendarContext);
++  const dates = usePageDates();
++  const connectExtension = useExtensionConnect();
++  const reconnectSuggested = useReconnectSuggested('calendar');
++  const { group, current, groups, setGroup } = useGroup();
++  const { data, isLoading, mutate } = useIntegrationList();
++  const { data: next, error: nextFailed, mutate: mutateNext } = useNextPosts();
++  const [search, setSearch] = useState('');
++  const [selected, setSelected] = useState<string[]>([]);
++  useConnectResult('/pages');
++
++  const all: Page[] = data || [];
++  const inGroup = useMemo(
++    () => all.filter((p) => !group || p.customer?.id === group),
++    [all, group]
++  );
++  const pages = useMemo(() => {
++    const words = search.trim().toLowerCase();
++    // what needs a person comes first, what is turned off last
++    return sortBy(
++      inGroup.filter((p) => p.name.toLowerCase().includes(words)),
++      [(p) => (p.disabled ? 2 : waits(p) ? 0 : 1), (p) => p.name.toLowerCase()]
++    );
++  }, [inGroup, search]);
++  const alone = all.filter((p) => !p.customer?.id).length;
++  const enabled = all.filter((p) => !p.disabled).length;
++  // only what is on screen can be moved
++  const chosen = pages.filter((p) => selected.includes(p.id));
++
++  const update = useCallback(() => {
++    mutate();
++    mutateNext();
++  }, [mutate, mutateNext]);
++  const connect = useAddProvider(update);
++
++  const reconnect = useCallback(
++    (page: any) => async () => {
++      // these have no address to go to: the details are typed in again
++      if (page.isCustomFields) {
++        modal.openModal({
++          title: t('custom_url', 'Custom URL'),
++          withCloseButton: true,
++          children: (
++            <CustomVariables
++              identifier={page.identifier}
++              gotoUrl={(url: string) => router.push(url)}
++              variables={page.customFields || []}
++            />
++          ),
++        });
++        return;
++      }
++      if (page.isChromeExtension) {
++        await connectExtension(page.identifier, { refresh: page.internalId });
++        return;
++      }
++      const { url } = await (
++        await fetch(
++          `/integrations/social/${page.identifier}?refresh=${page.internalId}`
++        )
++      ).json();
++      window.location.href = url;
++    },
++    [t]
++  );
++
++  const move = (list: Page[]) => () =>
++    modal.openModal({
++      size: '440px',
++      title:
++        list.length > 1
++          ? t('group_move_many', 'Move {{total}} Pages to a group', {
++              total: list.length,
++            })
++          : t('group_move', 'Move to a group'),
++      withCloseButton: true,
++      closeOnEscape: true,
++      closeOnClickOutside: true,
++      children: (
++        <CustomerModal
++          integrations={list as any}
++          onClose={() => {
++            setSelected([]);
++            mutate();
++          }}
++        />
++      ),
++    });
++
++  const editTimes = (page: Page) => () =>
++    modal.openModal({
++      withCloseButton: true,
++      closeOnEscape: false,
++      closeOnClickOutside: false,
++      askClose: true,
++      size: '440px',
++      title: t('posting_times', 'Posting times'),
++      children: <TimeTable integration={page} mutate={mutate} />,
++    });
++
++  const rename = () =>
++    modal.openModal({
++      size: '440px',
++      title: t('edit_group_name', 'Edit group name'),
++      withCloseButton: true,
++      closeOnEscape: true,
++      closeOnClickOutside: true,
++      children: (close: () => void) => (
++        <RenameGroup
++          id={current!.id}
++          name={current!.name}
++          close={close}
++          onSave={mutate}
++        />
++      ),
++    });
++
++  const toggle = (id: string) => () =>
++    setSelected((now) =>
++      now.includes(id) ? now.filter((p) => p !== id) : [...now, id]
++    );
++
++  if (isLoading) {
++    return (
++      <div className="bg-newBgColorInner flex-1 flex items-center justify-center">
++        <LoadingComponent />
++      </div>
++    );
++  }
++
++  if (!all.length) {
++    return (
++      <div className="bg-newBgColorInner flex-1 flex">
++        <EmptyState
++          title={t('pages_empty', 'No Pages yet')}
++          text={t(
++            'pages_empty_text',
++            'Connect the Facebook Pages you look after. You can add several at once.'
++          )}
++        >
++          <AddProviderButton primary={true} update={update} />
++        </EmptyState>
++      </div>
++    );
++  }
++
++  const state = (page: Page) => {
++    const action = (label: string, onClick: () => void, danger = false) => (
++      <button
++        type="button"
++        onClick={onClick}
++        className={clsx(
++          'h-[36px] px-[12px] rounded-[8px] text-[13px] font-[600] whitespace-nowrap',
++          danger
++            ? 'bg-btnPrimary text-white hover:brightness-110'
++            : 'bg-btnSimple text-btnText hover:brightness-95'
++        )}
++      >
++        {label}
++      </button>
++    );
++    if (page.disabled) {
++      return (
++        <span className="text-textItemBlur">{t('page_off', 'Turned off')}</span>
++      );
++    }
++    if (page.refreshNeeded) {
++      return action(t('connect_again', 'Connect again'), reconnect(page), true);
++    }
++    if (page.inBetweenSteps) {
++      return action(
++        t('page_finish', 'Choose the Page'),
++        () =>
++          router.push(`/pages?added=${page.identifier}&continue=${page.id}`),
++        true
++      );
++    }
++    if (suggestedFeatures('calendar', page as any).length) {
++      return action(
++        t('page_renew', 'Renew connection'),
++        reconnectSuggested(page as any)
++      );
++    }
++    return t('page_connected', 'Connected');
++  };
++
++  const nextPost = (page: Page) =>
++    next?.[page.id]
++      ? dates.next(next[page.id])
++      : nextFailed
++      ? t('not_loaded', 'Not loaded')
++      : next
++      ? t('next_post_none', 'Nothing planned')
++      : '';
++
++  return (
++    // the menu of a Page reads the list from here
++    <CalendarContext.Provider
++      value={{
++        ...calendar,
++        integrations: all,
++        allIntegrations: all,
++        reloadCalendarView: mutateNext,
++      }}
++    >
++      <div className="bg-newBgColorInner flex-1 min-w-0 flex flex-col gap-[16px] p-[20px] mobile:px-[16px] mobile:py-[12px] text-[14px]">
++        <div className="flex flex-wrap items-center gap-[8px]">
++          <div className="flex-1 flex items-center gap-[8px] min-w-0 mobile:basis-full">
++            {all.length > 8 ? (
++              <div className="relative w-full max-w-[320px] mobile:max-w-none">
++                <SearchIcon className="absolute start-[12px] top-[12px] text-textItemBlur pointer-events-none" />
++                <input
++                  type="search"
++                  value={search}
++                  onChange={(e) => setSearch(e.target.value)}
++                  placeholder={t('pages_search', 'Find a Page')}
++                  aria-label={t('pages_search', 'Find a Page')}
++                  className="w-full h-[44px] ps-[40px] pe-[12px] rounded-[10px] border border-newTableBorder bg-newBgColorInner text-[15px] outline-none focus:border-btnPrimary"
++                />
++              </div>
++            ) : (
++              <h2 className="text-[20px] mobile:text-[17px] font-[700] tracking-[-0.01em] tabular-nums truncate">
++                {inGroup.length === 1
++                  ? t('pages_one', '1 Page')
++                  : t('pages_total', '{{total}} Pages', {
++                      total: inGroup.length,
++                    })}
++              </h2>
++            )}
++            {current && (
++              <button
++                type="button"
++                onClick={rename}
++                className="shrink-0 h-[44px] px-[12px] rounded-[10px] font-[600] text-textItemBlur hover:text-newTextColor hover:bg-btnSimple"
++              >
++                {t('group_rename', 'Rename group')}
++              </button>
++            )}
++          </div>
++          <InviteButton update={update} />
++          <button
++            type="button"
++            onClick={connect}
++            className="h-[44px] mobile:flex-1 px-[16px] rounded-[10px] bg-btnPrimary text-white font-[600] hover:brightness-110 transition-[filter]"
++          >
++            {t('pages_connect', 'Connect Pages')}
++          </button>
++        </div>
++
++        {!!group && !!alone && (
++          <div className="flex flex-wrap items-center gap-x-[16px] px-[16px] py-[6px] rounded-[10px] bg-btnSimple">
++            <span className="flex-1 min-w-[180px] py-[6px]">
++              {alone === 1
++                ? t('page_without_group', '1 Page is in no group yet.')
++                : t(
++                    'pages_without_group',
++                    '{{total}} Pages are in no group yet.',
++                    { total: alone }
++                  )}
++            </span>
++            <button
++              type="button"
++              onClick={() => setGroup('')}
++              className="h-[36px] mobile:h-[44px] font-[600] text-textItemFocused hover:underline"
++            >
++              {t('pages_show_all', 'Show all Pages')}
++            </button>
++          </div>
++        )}
++
++        <div>
++          <div
++            className={clsx(
++              columns,
++              'min-h-[48px] border-b border-newTableBorder text-[13px] text-textItemBlur'
++            )}
++          >
++            <Box
++              checked={!!pages.length && chosen.length === pages.length}
++              some={!!chosen.length}
++              label={t('select_all', 'Select all')}
++              onChange={() =>
++                setSelected(
++                  chosen.length === pages.length ? [] : pages.map((p) => p.id)
++                )
++              }
++            />
++            {chosen.length ? (
++              <div className="col-[2/-1] flex items-center gap-[12px] text-[14px] text-newTextColor">
++                <span className="tabular-nums">
++                  {t('pages_selected', '{{total}} selected', {
++                    total: chosen.length,
++                  })}
++                </span>
++                <button
++                  type="button"
++                  onClick={move(chosen)}
++                  className="h-[36px] px-[12px] rounded-[8px] bg-btnSimple text-btnText font-[600] hover:brightness-95"
++                >
++                  {t('group_move', 'Move to a group')}
++                </button>
++              </div>
++            ) : (
++              <>
++                <span>
++                  <span className="mobile:hidden">{t('page_name', 'Page')}</span>
++                  <span className="hidden mobile:inline">
++                    {t('select_all', 'Select all')}
++                  </span>
++                </span>
++                <span className="mobile:hidden">{t('group_one', 'Group')}</span>
++                <span className="mobile:hidden">
++                  {t('posting_times', 'Posting times')}
++                </span>
++                <span className="mobile:hidden">
++                  {t('next_post', 'Next post')}
++                </span>
++                <span className="mobile:hidden">
++                  {t('page_state', 'Connection')}
++                </span>
++              </>
++            )}
++          </div>
++          <ul>
++            {pages.map((page) => (
++              <li
++                key={page.id}
++                className={clsx(
++                  columns,
++                  'min-h-[64px] py-[8px] border-b border-newTableBorder'
++                )}
++              >
++                <Box
++                  checked={selected.includes(page.id)}
++                  label={t('page_select', 'Select {{name}}', {
++                    name: page.name,
++                    interpolation: { escapeValue: false },
++                  })}
++                  onChange={toggle(page.id)}
++                />
++                <div className="flex items-center gap-[12px] min-w-0">
++                  <ImageWithFallback
++                    fallbackSrc="/no-picture.jpg"
++                    src={page.picture || '/no-picture.jpg'}
++                    alt=""
++                    width={40}
++                    height={40}
++                    className={clsx(
++                      'w-[40px] h-[40px] shrink-0 rounded-[10px]',
++                      page.disabled && 'opacity-50'
++                    )}
++                  />
++                  <div className="min-w-0">
++                    <div className="text-[15px] font-[600] truncate">
++                      {page.name}
++                    </div>
++                    <div className="hidden mobile:block text-[13px] leading-[1.45] text-textItemBlur">
++                      {!group && page.customer?.name && (
++                        <div className="truncate">{page.customer.name}</div>
++                      )}
++                      <div className="truncate tabular-nums">
++                        {nextPost(page)}
++                      </div>
++                    </div>
++                    {(waits(page) ||
++                      page.disabled ||
++                      !!suggestedFeatures('calendar', page as any).length) && (
++                      <div className="hidden mobile:block mt-[6px] text-[13px]">
++                        {state(page)}
++                      </div>
++                    )}
++                  </div>
++                </div>
++                <div className="min-w-0 mobile:hidden">
++                  <button
++                    type="button"
++                    onClick={move([page])}
++                    className={clsx(
++                      cellButton,
++                      !page.customer?.name && 'text-textItemBlur'
++                    )}
++                  >
++                    {page.customer?.name ||
++                      (groups.length
++                        ? t('group_choose', 'Choose a group')
++                        : t('group_create', 'Add to a group'))}
++                  </button>
++                </div>
++                <div className="min-w-0 mobile:hidden">
++                  <button
++                    type="button"
++                    onClick={editTimes(page)}
++                    className={clsx(cellButton, 'tabular-nums')}
++                  >
++                    {dates.times(page)}
++                  </button>
++                </div>
++                <div
++                  className={clsx(
++                    'min-w-0 truncate tabular-nums mobile:hidden',
++                    !next?.[page.id] && 'text-textItemBlur'
++                  )}
++                >
++                  {nextPost(page)}
++                </div>
++                <div className="min-w-0 mobile:hidden">{state(page)}</div>
++                <Menu
++                  canChangeProfilePicture={page.changeProfilePicture}
++                  canChangeNickName={page.changeNickName}
++                  refreshChannel={reconnect as any}
++                  mutate={mutate}
++                  onChange={update}
++                  id={page.id}
++                  canEnable={!!page.disabled && user?.totalChannels! > enabled}
++                  canDisable={!page.disabled}
++                />
++              </li>
++            ))}
++          </ul>
++          {!pages.length && (
++            <div className="py-[32px] text-center text-[15px] text-textItemBlur">
++              {t('pages_none_found', 'No Page has this name')}
++            </div>
++          )}
++        </div>
++      </div>
++    </CalendarContext.Provider>
++  );
++};
++
++// a link for somebody else, who connects a Page without an account here
++const InviteButton: FC<{ update: () => void }> = ({ update }) => {
++  const t = useT();
++  const invite = useAddProvider(update, true);
++  return (
++    <button
++      type="button"
++      onClick={invite}
++      className="h-[44px] mobile:flex-1 px-[16px] rounded-[10px] bg-btnSimple text-btnText font-[600] hover:brightness-95"
++    >
++      {t('pages_invite', 'Invite by link')}
++    </button>
++  );
++};
 diff --git a/apps/frontend/src/components/platform-analytics/analytics.breakdowns.tsx b/apps/frontend/src/components/platform-analytics/analytics.breakdowns.tsx
 index ead446a9..54aa8c66 100644
 --- a/apps/frontend/src/components/platform-analytics/analytics.breakdowns.tsx
@@ -16076,10 +17945,21 @@ index b23890cd..a180600e 100644
              )}
            >
 diff --git a/apps/frontend/src/components/platform-analytics/platform.analytics.tsx b/apps/frontend/src/components/platform-analytics/platform.analytics.tsx
-index 5c331c1e..178d9315 100644
+index 5c331c1e..55c536da 100644
 --- a/apps/frontend/src/components/platform-analytics/platform.analytics.tsx
 +++ b/apps/frontend/src/components/platform-analytics/platform.analytics.tsx
-@@ -13,11 +13,11 @@ import { useFetch } from '@gitroom/helpers/utils/custom.fetch';
+@@ -1,7 +1,9 @@
+ 'use client';
+ 
+ import useSWR from 'swr';
+-import { useCallback, useMemo, useState } from 'react';
++import { useCallback, useEffect, useMemo, useState } from 'react';
++import { useGroup } from '@gitroom/frontend/components/groups/use.group';
++import { useIntegrationList } from '@gitroom/frontend/components/launches/helpers/use.integration.list';
+ import { orderBy, uniqBy } from 'lodash';
+ import clsx from 'clsx';
+ import ImageWithFallback from '@gitroom/react/helpers/image.with.fallback';
+@@ -13,11 +15,11 @@ import { useFetch } from '@gitroom/helpers/utils/custom.fetch';
  import { RenderAnalytics } from '@gitroom/frontend/components/platform-analytics/render.analytics';
  import dayjs from 'dayjs';
  import { Button } from '@gitroom/react/form/button';
@@ -16093,16 +17973,60 @@ index 5c331c1e..178d9315 100644
  import { LoadingComponent } from '@gitroom/frontend/components/layout/loading';
  import {
    suggestedFeatures,
-@@ -43,7 +43,7 @@ const useAnalyticsProviders = (enabled: boolean) => {
+@@ -41,9 +43,8 @@ const useAnalyticsProviders = (enabled: boolean) => {
+ };
+ 
  export const PlatformAnalytics = () => {
-   const fetch = useFetch();
+-  const fetch = useFetch();
    const t = useT();
 -  const router = useRouter();
 +  const addChannel = useAddProvider();
  
    const [current, setCurrent] = useState(0);
    const [key, setKey] = useState(7);
-@@ -115,33 +115,34 @@ export const PlatformAnalytics = () => {
+@@ -51,20 +52,18 @@ export const PlatformAnalytics = () => {
+   const [collapseMenu, setCollapseMenu] = useCookie('collapseMenu', '0');
+   const toaster = useToaster();
+   const reconnectSuggested = useReconnectSuggested('analytics');
+-  const load = useCallback(async () => {
+-    return (
+-      await (await fetch('/integrations/list')).json()
+-    ).integrations.filter((f: any) => f.analyticsDays?.length);
+-  }, []);
+-  const { data, isLoading } = useSWR('analytics-list', load, {
+-    revalidateOnFocus: false,
+-    revalidateOnReconnect: false,
+-    revalidateIfStale: false,
+-    revalidateOnMount: true,
+-    refreshWhenHidden: false,
+-    refreshWhenOffline: false,
+-    fallbackData: [],
+-  });
++  const { group } = useGroup();
++  const { data: channels, isLoading } = useIntegrationList();
++  const data = useMemo(
++    () =>
++      (channels || []).filter(
++        (f: any) => f.analyticsDays?.length && (!group || f.customer?.id === group)
++      ),
++    [channels, group]
++  );
++  useEffect(() => {
++    setCurrent(0);
++  }, [group]);
+   const sortedIntegrations = useMemo(() => {
+     return orderBy(
+       data,
+@@ -76,7 +75,7 @@ export const PlatformAnalytics = () => {
+     !isLoading && !sortedIntegrations.length
+   );
+   const currentIntegration = useMemo(() => {
+-    return sortedIntegrations[current];
++    return sortedIntegrations[current] || sortedIntegrations[0];
+   }, [current, sortedIntegrations]);
+   const options = useMemo(() => {
+     if (!currentIntegration) {
+@@ -115,33 +114,34 @@ export const PlatformAnalytics = () => {
  
    if (!sortedIntegrations.length && !isLoading) {
      return (
@@ -16164,7 +18088,7 @@ index 5c331c1e..178d9315 100644
        </div>
      );
    }
-@@ -149,18 +150,18 @@ export const PlatformAnalytics = () => {
+@@ -149,18 +149,18 @@ export const PlatformAnalytics = () => {
      <>
        <div
          className={clsx(
@@ -16187,7 +18111,7 @@ index 5c331c1e..178d9315 100644
              >
                <svg
                  xmlns="http://www.w3.org/2000/svg"
-@@ -179,7 +180,7 @@ export const PlatformAnalytics = () => {
+@@ -179,14 +179,17 @@ export const PlatformAnalytics = () => {
                </svg>
              </div>
            </div>
@@ -16196,7 +18120,18 @@ index 5c331c1e..178d9315 100644
              {sortedIntegrations.map((integration, index) => (
                <div
                  key={integration.id}
-@@ -198,15 +199,12 @@ export const PlatformAnalytics = () => {
+                 onClick={() => {
+                   if (integration.refreshNeeded) {
+                     toaster.show(
+-                      'Please reconnect the channel from the calendar',
++                      t(
++                        'reconnect_on_pages',
++                        'Connect this Page again on the Pages screen first'
++                      ),
+                       'warning'
+                     );
+                     return;
+@@ -198,15 +201,12 @@ export const PlatformAnalytics = () => {
                    setCurrent(index);
                  }}
                  className={clsx(
@@ -16216,7 +18151,7 @@ index 5c331c1e..178d9315 100644
                  <div
                    className={clsx(
                      'relative rounded-full flex justify-center items-center gap-[6px]',
-@@ -240,47 +238,36 @@ export const PlatformAnalytics = () => {
+@@ -240,47 +240,36 @@ export const PlatformAnalytics = () => {
                        ↻
                      </div>
                    )}
@@ -16272,7 +18207,7 @@ index 5c331c1e..178d9315 100644
                    )}
                  >
                    {integration.name}
-@@ -295,7 +282,7 @@ export const PlatformAnalytics = () => {
+@@ -295,7 +284,7 @@ export const PlatformAnalytics = () => {
            <div className="flex-1 flex flex-col gap-[14px]">
              <div className="flex items-center justify-between gap-[12px] mobile:flex-col mobile:items-stretch">
                <div className="flex flex-col min-w-0">
@@ -16281,7 +18216,7 @@ index 5c331c1e..178d9315 100644
                    {currentIntegration?.name}
                  </div>
                  <div className="text-[13px] text-textItemBlur">
-@@ -303,17 +290,18 @@ export const PlatformAnalytics = () => {
+@@ -303,17 +292,18 @@ export const PlatformAnalytics = () => {
                    {dayjs().format('MMM D, YYYY')}
                  </div>
                </div>
@@ -16304,6 +18239,17 @@ index 5c331c1e..178d9315 100644
                      )}
                    >
                      {option.value}
+@@ -323,7 +313,9 @@ export const PlatformAnalytics = () => {
+             </div>
+             <div className="flex-1">
+               {!!keys && !!currentIntegration && !refresh && (
+-                <RenderAnalytics integration={currentIntegration} date={keys} />
++                <RenderAnalytics
++                  key={currentIntegration.id}
++                  integration={currentIntegration} date={keys} />
+               )}
+             </div>
+           </div>
 diff --git a/apps/frontend/src/components/platform-analytics/render.analytics.tsx b/apps/frontend/src/components/platform-analytics/render.analytics.tsx
 index 12c02f67..7845c9a0 100644
 --- a/apps/frontend/src/components/platform-analytics/render.analytics.tsx
@@ -18519,10 +20465,71 @@ index a99115f2..06a9c4a9 100644
        const video = await this.validateVideoRequest(org, body);
  
 diff --git a/libraries/nestjs-libraries/src/database/prisma/posts/posts.repository.ts b/libraries/nestjs-libraries/src/database/prisma/posts/posts.repository.ts
-index 0d33484b..c2bb1327 100644
+index 0d33484b..f854280c 100644
 --- a/libraries/nestjs-libraries/src/database/prisma/posts/posts.repository.ts
 +++ b/libraries/nestjs-libraries/src/database/prisma/posts/posts.repository.ts
-@@ -625,6 +625,22 @@ export class PostsRepository {
+@@ -357,6 +357,60 @@ export class PostsRepository {
+     return result;
+   }
+ 
++  // When each channel publishes next: { [channel id]: date }
++  async nextPosts(orgId: string): Promise<Record<string, string>> {
++    const now = dayjs.utc();
++    const where = {
++      organizationId: orgId,
++      deletedAt: null as Date | null,
++      parentPostId: null as string | null,
++      integration: { deletedAt: null as Date | null },
++    };
++    const [planned, repeating] = await Promise.all([
++      this._post.model.post.groupBy({
++        by: ['integrationId'],
++        where: {
++          ...where,
++          state: State.QUEUE,
++          intervalInDays: null,
++          publishDate: { gte: now.toDate() },
++        },
++        _min: { publishDate: true },
++      }),
++      this._post.model.post.findMany({
++        where: {
++          ...where,
++          state: { in: [State.QUEUE, State.PUBLISHED] },
++          intervalInDays: { gte: 1 },
++        },
++        select: { integrationId: true, publishDate: true, intervalInDays: true },
++      }),
++    ]);
++
++    const next: Record<string, string> = {};
++    const add = (id: string, date: Date) => {
++      const value = date.toISOString();
++      if (!next[id] || value < next[id]) {
++        next[id] = value;
++      }
++    };
++    for (const row of planned) {
++      add(row.integrationId, row._min.publishDate!);
++    }
++    for (const row of repeating) {
++      const first = dayjs.utc(row.publishDate);
++      const times = Math.max(
++        0,
++        Math.ceil(now.diff(first, 'day', true) / row.intervalInDays!)
++      );
++      add(
++        row.integrationId,
++        first.add(times * row.intervalInDays!, 'day').toDate()
++      );
++    }
++    return next;
++  }
++
+   async getPostsList(orgId: string, query: GetPostsListDto) {
+     const page = query.page || 0;
+     const limit = query.limit || 20;
+@@ -625,6 +679,22 @@ export class PostsRepository {
      return { posts, hasMore, cursor };
    }
  
@@ -18546,10 +20553,21 @@ index 0d33484b..c2bb1327 100644
      await this._post.model.post.updateMany({
        where: {
 diff --git a/libraries/nestjs-libraries/src/database/prisma/posts/posts.service.ts b/libraries/nestjs-libraries/src/database/prisma/posts/posts.service.ts
-index 1d1d8122..3b55e1b4 100644
+index 1d1d8122..702b497a 100644
 --- a/libraries/nestjs-libraries/src/database/prisma/posts/posts.service.ts
 +++ b/libraries/nestjs-libraries/src/database/prisma/posts/posts.service.ts
-@@ -1097,6 +1097,45 @@ export class PostsService {
+@@ -690,6 +690,10 @@ export class PostsService {
+     });
+   }
+ 
++  nextPosts(orgId: string) {
++    return this._postRepository.nextPosts(orgId);
++  }
++
+   async getPostsList(orgId: string, query: GetPostsListDto) {
+     return minifyPostsList(
+       await this._postRepository.getPostsList(orgId, query)
+@@ -1097,6 +1101,45 @@ export class PostsService {
        });
    }
  
@@ -18595,7 +20613,7 @@ index 1d1d8122..3b55e1b4 100644
    async deletePost(orgId: string, group: string) {
      const post = await this._postRepository.deletePost(orgId, group);
  
-@@ -1170,32 +1209,50 @@ export class PostsService {
+@@ -1170,32 +1213,50 @@ export class PostsService {
        return;
      }
  

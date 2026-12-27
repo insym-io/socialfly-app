@@ -1,7 +1,9 @@
 'use client';
 
 import useSWR from 'swr';
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useGroup } from '@gitroom/frontend/components/groups/use.group';
+import { useIntegrationList } from '@gitroom/frontend/components/launches/helpers/use.integration.list';
 import { orderBy, uniqBy } from 'lodash';
 import clsx from 'clsx';
 import ImageWithFallback from '@gitroom/react/helpers/image.with.fallback';
@@ -41,7 +43,6 @@ const useAnalyticsProviders = (enabled: boolean) => {
 };
 
 export const PlatformAnalytics = () => {
-  const fetch = useFetch();
   const t = useT();
   const addChannel = useAddProvider();
 
@@ -51,20 +52,18 @@ export const PlatformAnalytics = () => {
   const [collapseMenu, setCollapseMenu] = useCookie('collapseMenu', '0');
   const toaster = useToaster();
   const reconnectSuggested = useReconnectSuggested('analytics');
-  const load = useCallback(async () => {
-    return (
-      await (await fetch('/integrations/list')).json()
-    ).integrations.filter((f: any) => f.analyticsDays?.length);
-  }, []);
-  const { data, isLoading } = useSWR('analytics-list', load, {
-    revalidateOnFocus: false,
-    revalidateOnReconnect: false,
-    revalidateIfStale: false,
-    revalidateOnMount: true,
-    refreshWhenHidden: false,
-    refreshWhenOffline: false,
-    fallbackData: [],
-  });
+  const { group } = useGroup();
+  const { data: channels, isLoading } = useIntegrationList();
+  const data = useMemo(
+    () =>
+      (channels || []).filter(
+        (f: any) => f.analyticsDays?.length && (!group || f.customer?.id === group)
+      ),
+    [channels, group]
+  );
+  useEffect(() => {
+    setCurrent(0);
+  }, [group]);
   const sortedIntegrations = useMemo(() => {
     return orderBy(
       data,
@@ -76,7 +75,7 @@ export const PlatformAnalytics = () => {
     !isLoading && !sortedIntegrations.length
   );
   const currentIntegration = useMemo(() => {
-    return sortedIntegrations[current];
+    return sortedIntegrations[current] || sortedIntegrations[0];
   }, [current, sortedIntegrations]);
   const options = useMemo(() => {
     if (!currentIntegration) {
@@ -187,7 +186,10 @@ export const PlatformAnalytics = () => {
                 onClick={() => {
                   if (integration.refreshNeeded) {
                     toaster.show(
-                      'Please reconnect the channel from the calendar',
+                      t(
+                        'reconnect_on_pages',
+                        'Connect this Page again on the Pages screen first'
+                      ),
                       'warning'
                     );
                     return;
@@ -311,7 +313,9 @@ export const PlatformAnalytics = () => {
             </div>
             <div className="flex-1">
               {!!keys && !!currentIntegration && !refresh && (
-                <RenderAnalytics integration={currentIntegration} date={keys} />
+                <RenderAnalytics
+                  key={currentIntegration.id}
+                  integration={currentIntegration} date={keys} />
               )}
             </div>
           </div>

@@ -85,6 +85,27 @@ export const useMenuItem = () => {
       path: '/analytics',
     },
     {
+      name: t('menu_pages', 'Pages'),
+      icon: (
+        <svg
+          xmlns="http://www.w3.org/2000/svg"
+          width="20"
+          height="20"
+          viewBox="0 0 20 20"
+          fill="none"
+        >
+          <path
+            d="M3 17.5V3.75C3 3.06 3.56 2.5 4.25 2.5H15.4C15.96 2.5 16.28 3.14 15.95 3.59L13.5 7L15.95 10.41C16.28 10.86 15.96 11.5 15.4 11.5H3"
+            stroke="currentColor"
+            strokeWidth="1.5"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+        </svg>
+      ),
+      path: '/pages',
+    },
+    {
       name: t('automations', 'Automations'),
       hide: !automations,
       icon: (

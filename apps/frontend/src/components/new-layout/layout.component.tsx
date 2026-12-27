@@ -31,7 +31,7 @@ import { CopilotKit } from '@copilotkit/react-core';
 import { MantineWrapper } from '@gitroom/react/helpers/mantine.wrapper';
 import { Impersonate } from '@gitroom/frontend/components/layout/impersonate';
 import { AnnouncementBanner } from '@gitroom/frontend/components/layout/announcement.banner';
-import { Title } from '@gitroom/frontend/components/layout/title';
+import { TitleAndGroup } from '@gitroom/frontend/components/groups/group.switcher';
 import { TopMenu } from '@gitroom/frontend/components/layout/top.menu';
 import { MobileNav } from '@gitroom/frontend/components/new-layout/mobile.nav';
 import { LanguageComponent } from '@gitroom/frontend/components/layout/language.component';
@@ -127,7 +127,7 @@ export const LayoutComponent = ({ children }: { children: ReactNode }) => {
                       {/* relative: the notifications popup spans this bar on phones */}
                       <div className="relative flex bg-newBgColorInner h-[64px] mobile:h-[56px] px-[20px] mobile:px-[16px] gap-[12px] items-center">
                         <div className="text-[20px] font-[700] tracking-[-0.01em] flex flex-1 min-w-0">
-                          <Title />
+                          <TitleAndGroup />
                         </div>
                         <div className="flex gap-[20px] mobile:gap-[14px] mobile:items-center text-textItemBlur">
                           <StreakComponent />
