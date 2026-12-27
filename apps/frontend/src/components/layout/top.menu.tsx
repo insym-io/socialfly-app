@@ -1,6 +1,7 @@
 'use client';
 
 import { FC, ReactNode } from 'react';
+import clsx from 'clsx';
 import { useUser } from '@gitroom/frontend/components/layout/user.context';
 import { useVariables } from '@gitroom/react/helpers/variable.context';
 import { useT } from '@gitroom/react/translation/get.transation.service.client';
@@ -189,63 +190,46 @@ export const useMenuItem = () => {
   };
 };
 
-export const TopMenu: FC = () => {
+// the menu entries this user may open
+export const useVisibleMenu = () => {
   const user = useUser();
   const { firstMenu, secondMenu } = useMenuItem();
   const { isGeneral, billingEnabled } = useVariables();
+  const visible = (f: MenuItemInterface) => {
+    if (f.hide || (f.requireBilling && !billingEnabled)) {
+      return false;
+    }
+    if (f.name === 'Billing' && user?.isLifetime) {
+      return false;
+    }
+    return f.role ? f.role.includes(user?.role!) : true;
+  };
+  const canUseApp =
+    !!user?.orgId &&
+    // @ts-ignore
+    (user.tier !== 'FREE' || !isGeneral || !billingEnabled);
+
+  return {
+    firstMenu: canUseApp
+      ? (firstMenu as MenuItemInterface[]).filter(visible)
+      : [],
+    secondMenu: (secondMenu as MenuItemInterface[]).filter(visible),
+  };
+};
+
+export const TopMenu: FC = () => {
+  const { firstMenu, secondMenu } = useVisibleMenu();
   return (
     <>
-      <div className="flex flex-1 flex-col minCustom:gap-[20px] custom:gap-[8px] blurMe">
-        {
-          // @ts-ignore
-          user?.orgId &&
-            // @ts-ignore
-            (user.tier !== 'FREE' || !isGeneral || !billingEnabled) &&
-            firstMenu
-              .filter((f) => {
-                if (f.hide) {
-                  return false;
-                }
-                if (f.requireBilling && !billingEnabled) {
-                  return false;
-                }
-                if (f.name === 'Billing' && user?.isLifetime) {
-                  return false;
-                }
-                if (f.role) {
-                  return f.role.includes(user?.role!);
-                }
-                return true;
-              })
-              .map((item, index) => (
-                <MenuItem
-                  path={item.path}
-                  label={item.name}
-                  icon={item.icon}
-                  key={item.name}
-                  onClick={item.onClick}
-                />
-              ))
-        }
-      </div>
-      <div className="flex flex-col minCustom:gap-[20px] custom:gap-[8px] blurMe">
-        {secondMenu
-          .filter((f) => {
-            if (f.hide) {
-              return false;
-            }
-            if (f.requireBilling && !billingEnabled) {
-              return false;
-            }
-            if (f.name === 'Billing' && user?.isLifetime) {
-              return false;
-            }
-            if (f.role) {
-              return f.role.includes(user?.role!);
-            }
-            return true;
-          })
-          .map((item, index) => (
+      {[firstMenu, secondMenu].map((menu, index) => (
+        <div
+          key={index}
+          className={clsx(
+            'flex flex-col minCustom:gap-[8px] custom:gap-[4px] blurMe',
+            index === 0 && 'flex-1'
+          )}
+        >
+          {menu.map((item) => (
             <MenuItem
               path={item.path}
               label={item.name}
@@ -254,7 +238,8 @@ export const TopMenu: FC = () => {
               onClick={item.onClick}
             />
           ))}
-      </div>
+        </div>
+      ))}
     </>
   );
 };

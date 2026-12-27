@@ -102,8 +102,10 @@ export const SelectChannels: FC<{
         data-tooltip-content={t('select_channels_tooltip', 'Select Channels')}
         onClick={openClose}
         className={clsx(
-          'relative z-[20] cursor-pointer h-[42px] rounded-[8px] px-[12px] border flex items-center',
-          open || !allSelected ? 'border-[#1f5eff]' : 'border-newColColor'
+          'relative z-[20] cursor-pointer h-[42px] w-[42px] rounded-[10px] flex items-center justify-center',
+          open || !allSelected
+            ? 'bg-boxFocused text-textItemFocused'
+            : 'hover:bg-btnSimple'
         )}
       >
         <FilterIcon />
@@ -111,9 +113,9 @@ export const SelectChannels: FC<{
       {open && (
         <div
           style={pos}
-          className="flex flex-col fixed py-[12px] bg-newBgColorInner menu-shadow min-w-[250px] max-h-[320px] overflow-y-auto"
+          className="flex flex-col fixed p-[6px] rounded-[12px] border border-newTableBorder bg-newBgColorInner shadow-menu min-w-[250px] max-h-[320px] overflow-y-auto"
         >
-          <div className="p-[12px] hover:bg-newBgColor text-[14px] font-[600] flex items-center">
+          <div className="p-[10px] rounded-[8px] hover:bg-boxHover text-[14px] font-[600] flex items-center">
             <Checkbox
               disableForm={true}
               checked={allSelected}
@@ -124,7 +126,7 @@ export const SelectChannels: FC<{
           {channels.map((p) => (
             <div
               key={p.id}
-              className="p-[12px] hover:bg-newBgColor text-[14px] font-[500] flex items-center gap-[10px]"
+              className="p-[10px] rounded-[8px] hover:bg-boxHover text-[14px] font-[500] flex items-center gap-[10px]"
             >
               <Checkbox
                 disableForm={true}

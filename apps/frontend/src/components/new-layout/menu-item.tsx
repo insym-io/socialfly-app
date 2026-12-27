@@ -14,8 +14,10 @@ export const MenuItem: FC<{ label: string; icon: ReactNode; path: string; onClic
   const isActive = currentPath.indexOf(path) === 0;
 
   const className = clsx(
-    'group w-full min-w-0 minCustom:h-[54px] custom:h-[44px] minCustom:py-[8px] custom:py-[4px] px-0 minCustom:gap-[4px] custom:gap-[2px] flex flex-col font-[600] items-center justify-center rounded-[12px] hover:text-textItemFocused hover:bg-boxFocused transition-colors',
-    isActive ? 'text-textItemFocused bg-boxFocused' : 'text-textItemBlur'
+    'group w-full min-w-0 minCustom:h-[60px] custom:h-[46px] minCustom:py-[8px] custom:py-[4px] px-0 minCustom:gap-[6px] custom:gap-[2px] flex flex-col font-[600] items-center justify-center rounded-[12px] transition-colors',
+    isActive
+      ? 'text-textItemFocused bg-boxFocused'
+      : 'text-textItemBlur hover:text-newTextColor hover:bg-newTextColor/5'
   );
 
   const inner = (
@@ -24,7 +26,7 @@ export const MenuItem: FC<{ label: string; icon: ReactNode; path: string; onClic
       {/* one line, a long label (a translation) ends with … rather than
           widening the menu, the full name is in the title. shrink-0: the
           truncate overflow would otherwise let flex squash it on short screens */}
-      <div className="w-full shrink-0 truncate custom:text-[9px] minCustom:text-[10px] leading-[1.1] text-center">
+      <div className="w-full shrink-0 truncate custom:text-[10px] minCustom:text-[11px] leading-[1.1] text-center">
         {label}
       </div>
     </>
@@ -42,6 +44,7 @@ export const MenuItem: FC<{ label: string; icon: ReactNode; path: string; onClic
     <Link
       prefetch={true}
       href={path}
+      aria-current={isActive ? 'page' : undefined}
       title={label}
       {...path.indexOf('http') === 0 && { target: '_blank' }}
       className={className}

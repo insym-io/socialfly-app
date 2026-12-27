@@ -17,7 +17,6 @@ import { useRouter } from 'next/navigation';
 import { useToaster } from '@gitroom/react/toaster/toaster';
 import { useT } from '@gitroom/react/translation/get.transation.service.client';
 import useCookie from 'react-use-cookie';
-import { SVGLine } from '@gitroom/frontend/components/launches/launches.component';
 import { LoadingComponent } from '@gitroom/frontend/components/layout/loading';
 import {
   suggestedFeatures,
@@ -119,7 +118,7 @@ export const PlatformAnalytics = () => {
         <div>
           <img src="/peoplemarketplace.svg" />
         </div>
-        <div className="text-[48px]">
+        <div className="text-[28px] mobile:text-[22px] font-[700] leading-[1.25] text-balance">
           {t('can_t_show_analytics_yet', "Can't show analytics yet")}
           <br />
           {t(
@@ -128,7 +127,7 @@ export const PlatformAnalytics = () => {
           )}
         </div>
         {!!analyticsProviders.length && (
-          <div className="text-[20px]">
+          <div className="text-[15px] text-textItemBlur">
             {t('supported', 'Supported:')}
             {uniqBy(
               analyticsProviders.map((p: any) => p.name),
@@ -149,18 +148,18 @@ export const PlatformAnalytics = () => {
     <>
       <div
         className={clsx(
-          'bg-newBgColorInner p-[20px] mobile:p-[12px] flex flex-col gap-[15px] transition-all mobile:w-full',
-          collapseMenu === '1' ? 'group sidebar w-[100px]' : 'w-[260px]'
+          'bg-newBgColorInner p-[16px] mobile:px-[16px] mobile:py-[10px] flex flex-col gap-[15px] shrink-0 mobile:w-full',
+          collapseMenu === '1' ? 'group sidebar w-[84px]' : 'w-[248px]'
         )}
       >
         <div className="flex gap-[12px] flex-col">
           <div className="flex items-center mobile:hidden">
-            <h2 className="group-[.sidebar]:hidden flex-1 text-[20px] font-[500]">
+            <h2 className="group-[.sidebar]:hidden flex-1 text-[15px] font-[700]">
               {t('channels')}
             </h2>
             <div
               onClick={() => setCollapseMenu(collapseMenu === '1' ? '0' : '1')}
-              className="group-[.sidebar]:rotate-[180deg] group-[.sidebar]:mx-auto text-btnText bg-btnSimple rounded-[6px] w-[24px] h-[24px] flex items-center justify-center cursor-pointer select-none"
+              className="group-[.sidebar]:rotate-[180deg] group-[.sidebar]:mx-auto text-textItemBlur hover:text-newTextColor hover:bg-btnSimple rounded-[8px] w-[28px] h-[28px] flex items-center justify-center cursor-pointer select-none"
             >
               <svg
                 xmlns="http://www.w3.org/2000/svg"
@@ -179,7 +178,7 @@ export const PlatformAnalytics = () => {
               </svg>
             </div>
           </div>
-          <div className="flex gap-[15px] mobile:gap-[12px] flex-col mobile:flex-row mobile:overflow-x-auto mobile:ps-[12px] mobile:pt-[6px] mobile:pb-[6px] scrollbar scrollbar-thumb-fifth scrollbar-track-newBgColor">
+          <div className="flex gap-[2px] mobile:gap-[6px] flex-col mobile:flex-row mobile:overflow-x-auto -mx-[6px] group-[.sidebar]:mx-0 scrollbar scrollbar-thumb-fifth scrollbar-track-newBgColor">
             {sortedIntegrations.map((integration, index) => (
               <div
                 key={integration.id}
@@ -198,15 +197,12 @@ export const PlatformAnalytics = () => {
                   setCurrent(index);
                 }}
                 className={clsx(
-                  'flex gap-[12px] items-center group/profile justify-center hover:bg-boxHover rounded-e-[8px] mobile:shrink-0',
-                  currentIntegration.id !== integration.id && 'cursor-pointer',
-                  currentIntegration.id !== integration.id &&
-                    !isBrandMark(integration.identifier) &&
-                    'opacity-20 hover:opacity-100'
+                  'flex gap-[12px] items-center p-[6px] rounded-[10px] text-[14px] font-[500] group/profile mobile:shrink-0 cursor-pointer transition-colors',
+                  currentIntegration.id === integration.id
+                    ? 'bg-boxFocused text-textItemFocused'
+                    : 'hover:bg-boxHover'
                 )}
               >
-                {/* a brand mark can't be dimmed with its row: the avatar and
-                    the name are instead (see isBrandMark) */}
                 <div
                   className={clsx(
                     'relative rounded-full flex justify-center items-center gap-[6px]',
@@ -240,47 +236,36 @@ export const PlatformAnalytics = () => {
                       ↻
                     </div>
                   )}
-                  <div className="h-full w-[4px] -ms-[12px] rounded-s-[3px] opacity-0 group-hover/profile:opacity-100 transition-opacity">
-                    <SVGLine />
-                  </div>
                   <ImageWithFallback
                     fallbackSrc={`/icons/platforms/${integration.identifier}.png`}
                     src={integration.picture}
                     className={clsx(
                       'rounded-[8px]',
                       isBrandMark(integration.identifier) &&
-                        (currentIntegration.id !== integration.id
-                          ? 'opacity-20 group-hover/profile:opacity-100'
-                          : integration.disabled && 'opacity-50')
+                        integration.disabled &&
+                        'opacity-50'
                     )}
                     alt={integration.identifier}
                     width={36}
                     height={36}
                   />
                   {/* a brand mark stays above the reconnect overlay (z-[199]),
-                      the wrapper is isolated so it stays under the tooltips,
-                      it hangs a little off the corner to hide less of the
-                      picture, and in a faded row it only shows with the hover */}
+                      the wrapper is isolated so it stays under the tooltips
+                      and it hangs a little off the corner to hide less of the
+                      picture */}
                   <PlatformIcon
                     identifier={integration.identifier}
                     size={18.41}
                     inactive={integration.disabled}
                     className="absolute bottom-[5px] -end-[5px]"
                     iconClassName="z-10 rounded-[8px] border border-fifth"
-                    markClassName={clsx(
-                      'z-[201] -mb-[5px] -me-[3px] bg-newBgColorInner group-hover/profile:bg-boxHover',
-                      currentIntegration.id !== integration.id &&
-                        'hidden group-hover/profile:flex'
-                    )}
+                    markClassName="z-[201] -mb-[5px] -me-[3px] bg-newBgColorInner"
                   />
                 </div>
                 <div
                   className={clsx(
-                    'flex-1 whitespace-nowrap text-ellipsis overflow-hidden group-[.sidebar]:hidden mobile:hidden',
-                    currentIntegration.id !== integration.id &&
-                      isBrandMark(integration.identifier)
-                      ? 'opacity-20 group-hover/profile:opacity-100'
-                      : integration.disabled && 'opacity-50'
+                    'flex-1 truncate group-[.sidebar]:hidden mobile:pe-[8px]',
+                    integration.disabled && 'opacity-50'
                   )}
                 >
                   {integration.name}
@@ -295,7 +280,7 @@ export const PlatformAnalytics = () => {
           <div className="flex-1 flex flex-col gap-[14px]">
             <div className="flex items-center justify-between gap-[12px] mobile:flex-col mobile:items-stretch">
               <div className="flex flex-col min-w-0">
-                <div className="text-[18px] font-[600] truncate">
+                <div className="text-[20px] font-[700] tracking-[-0.01em] truncate">
                   {currentIntegration?.name}
                 </div>
                 <div className="text-[13px] text-textItemBlur">
@@ -303,17 +288,18 @@ export const PlatformAnalytics = () => {
                   {dayjs().format('MMM D, YYYY')}
                 </div>
               </div>
-              <div className="flex p-[4px] border border-newTableBorder rounded-[8px] text-[14px] font-[500]">
+              <div className="flex p-[3px] gap-[2px] rounded-[11px] bg-btnSimple text-[14px] font-[600]">
                 {options.map((option) => (
                   <button
                     type="button"
+                    aria-pressed={keys === option.key}
                     key={option.key}
                     onClick={() => setKey(option.key)}
                     className={clsx(
-                      'pt-[6px] pb-[5px] px-[12px] min-w-[80px] text-center rounded-[6px] mobile:flex-1 mobile:min-w-0',
+                      'h-[36px] px-[14px] whitespace-nowrap rounded-[8px] transition-colors mobile:flex-1 mobile:px-0',
                       keys === option.key
-                        ? 'text-textItemFocused bg-boxFocused'
-                        : 'text-textItemBlur'
+                        ? 'text-textItemFocused bg-newBgColorInner shadow-sm'
+                        : 'text-textItemBlur hover:text-newTextColor'
                     )}
                   >
                     {option.value}

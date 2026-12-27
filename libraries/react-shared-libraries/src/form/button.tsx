@@ -48,8 +48,10 @@ export const Button: FC<
       className={clsx(
         (props.disabled || loading) && 'opacity-50 pointer-events-none',
         `${
-          secondary ? 'bg-third' : 'bg-forth text-white'
-        } px-[24px] h-[40px] cursor-pointer items-center justify-center flex relative`,
+          secondary
+            ? 'bg-btnSimple text-btnText hover:brightness-95'
+            : 'bg-forth text-white hover:brightness-110'
+        } px-[20px] h-[40px] rounded-[10px] text-[14px] font-[600] transition-[filter] cursor-pointer items-center justify-center flex relative`,
         props?.className
       )}
     >

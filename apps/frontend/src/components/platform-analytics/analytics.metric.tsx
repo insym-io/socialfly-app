@@ -86,10 +86,10 @@ const TileContext: FC<{ metric: AnalyticsMetric; value: number }> = ({
       <>
         <span
           className={clsx(
-            'inline-flex items-center gap-[2px] px-[6px] rounded-[6px] font-[600] whitespace-nowrap shrink-0',
+            'inline-flex items-center gap-[2px] font-[600] whitespace-nowrap shrink-0',
             change >= 0
-              ? 'text-[#32d583] bg-[#32d583]/10'
-              : 'text-[#f97066] bg-[#f97066]/10'
+              ? 'text-ok'
+              : 'text-bad'
           )}
         >
           {change >= 0 ? '▲' : '▼'}{' '}
@@ -158,11 +158,11 @@ export const MetricTile: FC<{
 
   const content = (
     <>
-      <div className="text-[12px] font-[500] uppercase tracking-[0.04em] text-textItemBlur truncate">
+      <div className="text-[13px] font-[500] text-textItemBlur truncate">
         {metric.label}
       </div>
       <div
-        className="text-[26px] leading-[32px] font-[600] tabular-nums"
+        className="text-[28px] leading-[34px] font-[700] tracking-[-0.02em] tabular-nums"
         title={formatMetric(value, metric, false)}
       >
         {formatMetric(value, metric)}

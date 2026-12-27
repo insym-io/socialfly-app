@@ -4,10 +4,10 @@ export const Logo = () => {
   return (
     <img
       src="/brand.svg"
-      width="44"
-      height="44"
+      width="40"
+      height="40"
       alt="SocialFLy"
-      className="mt-[8px] min-w-[44px] rounded-[10px]"
+      className="mt-[4px] min-w-[40px] rounded-[10px]"
     />
   );
 };

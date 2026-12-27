@@ -62,7 +62,7 @@ export const Input: FC<
       )}
       <div
         className={clsx(
-          'bg-newBgColorInner h-[42px] border-newTableBorder border rounded-[8px] text-textColor placeholder-textColor flex items-center justify-center',
+          'bg-newBgColorInner h-[42px] border-newTableBorder border rounded-[10px] text-textColor placeholder-textItemBlur focus-within:border-btnPrimary transition-colors flex items-center justify-center',
           className
         )}
       >
@@ -77,7 +77,7 @@ export const Input: FC<
         />
       </div>
       {!removeError && (
-        <div className="text-red-400 text-[12px]">{err || <>&nbsp;</>}</div>
+        <div className="text-bad text-[12px]">{err || <>&nbsp;</>}</div>
       )}
     </div>
   );

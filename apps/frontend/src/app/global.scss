@@ -16,8 +16,36 @@ body {
   color: var(--new-btn-text);
 }
 
-body * {
+// no ring on a mouse click, a clear one for the keyboard
+body *:not(:focus-visible) {
   outline: none !important;
+}
+body *:focus-visible {
+  outline: 2px solid var(--new-table-text-focused) !important;
+  outline-offset: 2px;
+}
+// text fields show the focus on their frame
+body input:focus-visible,
+body textarea:focus-visible,
+body [contenteditable]:focus-visible {
+  outline: none !important;
+}
+
+button,
+a,
+[role='button'] {
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *:before,
+  *:after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
 }
 
 .box {
@@ -409,18 +437,6 @@ div div .set-font-family {
   font-weight: 400 !important;
 }
 
-.col-calendar:hover:before {
-  content: 'Date passed';
-  color: var(--color-text);
-  position: absolute;
-  left: 50%;
-  top: 50%;
-  transform: translate(-50%, -50%);
-  white-space: nowrap;
-  opacity: 30%;
-  font-size: 14px;
-}
-
 .loading-shimmer {
   position: relative;
   color: rgba(255, 255, 255, 0.5);
@@ -684,14 +700,9 @@ html[dir='rtl'] [dir='ltr'] {
   min-height: 24px;
 }
 
+// a time that has passed
 .repeated-strip {
-  background: repeating-linear-gradient(
-    135deg,
-    var(--new-bgColorInner),
-    var(--new-bgColorInner) 4px,
-    var(--new-big-strips) 4px,
-    var(--new-big-strips) 8px
-  );
+  background: var(--new-big-strips);
 }
 
 .mantine-Modal-inner {
