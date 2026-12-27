@@ -82,6 +82,7 @@ export class FacebookProvider extends SocialAbstract implements SocialProvider {
     'pages_manage_posts',
     'pages_manage_engagement',
     'pages_read_engagement',
+    'pages_read_user_content',
     'read_insights',
   ];
   // automations: page webhooks and private replies to comments
@@ -1330,6 +1331,8 @@ export class FacebookProvider extends SocialAbstract implements SocialProvider {
       return this.videoPostAnalytics(accessToken, postId, today);
     }
 
+    const comments = await this.commentCount(accessToken, postId, today);
+
     try {
       // Fetch post insights from Facebook Graph API.
       // post_impressions_unique was deprecated by Meta on 2026-06-15; it is replaced
@@ -1342,10 +1345,10 @@ export class FacebookProvider extends SocialAbstract implements SocialProvider {
       ).json();
 
       if (!data || data.length === 0) {
-        return [];
+        return comments;
       }
 
-      const result: AnalyticsData[] = [];
+      const result: AnalyticsData[] = [...comments];
 
       for (const metric of data) {
         const value = metric.values?.[0]?.value;
@@ -1401,6 +1404,40 @@ export class FacebookProvider extends SocialAbstract implements SocialProvider {
       return result;
     } catch (err) {
       console.error('Error fetching Facebook post analytics:', err);
+      return comments;
+    }
+  }
+
+  // Comments people left on a published post, replies included: only the number
+  private async commentCount(
+    accessToken: string,
+    postId: string,
+    today: string
+  ): Promise<AnalyticsData[]> {
+    try {
+      const { summary, error } = await (
+        await fetch(
+          `https://graph.facebook.com/${META_GRAPH_API_VERSION}/${postId}/comments?summary=true&filter=stream&limit=0&access_token=${accessToken}`
+        )
+      ).json();
+
+      if (error || summary?.total_count === undefined) {
+        console.warn('Facebook comment count is not available:', {
+          postId,
+          error,
+        });
+        return [];
+      }
+
+      return [
+        {
+          label: 'Comments',
+          percentageChange: 0,
+          data: [{ total: String(summary.total_count), date: today }],
+        },
+      ];
+    } catch (err) {
+      console.error('Error fetching the Facebook comment count:', err);
       return [];
     }
   }

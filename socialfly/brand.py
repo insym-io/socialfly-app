@@ -340,6 +340,58 @@ edit(Path("apps/backend/src/services/auth/auth.service.ts"),
      ("        if (!(await this.canRegister(provider))) {\n          throw new Error('Registration is disabled');\n        }\n\n        const create = await this._organizationService.createOrgAndUser(\n          body,",
       "        if (!(await this.canRegister(provider, body.email))) {\n          throw new Error('Registration is disabled');\n        }\n\n        const create = await this._organizationService.createOrgAndUser(\n          body,"))
 
+# ---------------------------------------------------------------- comments on Facebook posts
+# Meta ties the first comment (pages_manage_engagement) to pages_read_user_content. We ask for it and use it
+# for one thing: how many comments a published post has. No comment text or author is read or kept.
+FACEBOOK = NEST / "integrations/social/facebook.provider.ts"
+edit(FACEBOOK,
+     ("    'pages_read_engagement',\n    'read_insights',\n  ];", "    'pages_read_engagement',\n    'pages_read_user_content',\n    'read_insights',\n  ];"),
+     ("      return this.videoPostAnalytics(accessToken, postId, today);\n    }\n\n    try {\n",
+      "      return this.videoPostAnalytics(accessToken, postId, today);\n    }\n\n"
+      "    const comments = await this.commentCount(accessToken, postId, today);\n\n    try {\n"),
+     ("post_clicks,post_clicks_by_type&access_token=${accessToken}`\n        )\n      ).json();\n\n      if (!data || data.length === 0) {\n        return [];\n      }\n\n      const result: AnalyticsData[] = [];\n",
+      "post_clicks,post_clicks_by_type&access_token=${accessToken}`\n        )\n      ).json();\n\n      if (!data || data.length === 0) {\n        return comments;\n      }\n\n      const result: AnalyticsData[] = [...comments];\n"),
+     ("      console.error('Error fetching Facebook post analytics:', err);\n      return [];\n    }\n  }\n",
+      """      console.error('Error fetching Facebook post analytics:', err);
+      return comments;
+    }
+  }
+
+  // Comments people left on a published post, replies included: only the number
+  private async commentCount(
+    accessToken: string,
+    postId: string,
+    today: string
+  ): Promise<AnalyticsData[]> {
+    try {
+      const { summary, error } = await (
+        await fetch(
+          `https://graph.facebook.com/${META_GRAPH_API_VERSION}/${postId}/comments?summary=true&filter=stream&limit=0&access_token=${accessToken}`
+        )
+      ).json();
+
+      if (error || summary?.total_count === undefined) {
+        console.warn('Facebook comment count is not available:', {
+          postId,
+          error,
+        });
+        return [];
+      }
+
+      return [
+        {
+          label: 'Comments',
+          percentageChange: 0,
+          data: [{ total: String(summary.total_count), date: today }],
+        },
+      ];
+    } catch (err) {
+      console.error('Error fetching the Facebook comment count:', err);
+      return [];
+    }
+  }
+"""))
+
 # ---------------------------------------------------------------- nothing left behind
 left = []
 for path in (p for root in ROOTS for p in root.rglob("*") if p.suffix in (".ts", ".tsx", ".scss", ".json")):
