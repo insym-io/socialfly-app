@@ -388,7 +388,7 @@ export const Check: FC<{
       onClick={() => onChange(!value)}
       className={clsx(
         'text-[10px] font-[500] text-center flex border rounded-[6px] min-w-[20px] min-h-[20px] w-[20px] h-[20px] justify-center items-center',
-        value ? 'bg-btnPrimary border-btnPrimary' : 'border-textItemBlur/60'
+        value ? 'bg-btnPrimary border-btnPrimary' : 'border-textItemBlur'
       )}
     >
       {value ? <CheckmarkIcon className="text-white" /> : ''}

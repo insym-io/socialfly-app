@@ -315,7 +315,9 @@ const CommentBody: FC<{ comment: PreviewComment }> = ({ comment }) => {
         {comment.content}
       </div>
       <div className="text-[12px] text-textItemBlur">
-        {comment.name || t('reviewer', 'Reviewer')} ·{' '}
+        <span className="font-[600]">
+          {comment.name || t('reviewer', 'Reviewer')}
+        </span>{' '}
         {newDayjs(comment.createdAt).format('MMM D, YYYY HH:mm')}
       </div>
     </div>

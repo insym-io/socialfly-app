@@ -17,6 +17,178 @@ index a14d7a50..89a13466 100644
    @Delete('/:group')
    deletePost(
      @GetOrgFromRequest() org: Organization,
+diff --git a/apps/frontend/src/app/(app)/(preview)/p/[id]/page.tsx b/apps/frontend/src/app/(app)/(preview)/p/[id]/page.tsx
+index b80b0446..ad07b387 100644
+--- a/apps/frontend/src/app/(app)/(preview)/p/[id]/page.tsx
++++ b/apps/frontend/src/app/(app)/(preview)/p/[id]/page.tsx
+@@ -3,7 +3,6 @@ import { sanitizePostContent } from '@gitroom/helpers/utils/sanitize.post.conten
+ export const dynamic = 'force-dynamic';
+ import { Metadata } from 'next';
+ import { isGeneralServerSide } from '@gitroom/helpers/utils/is.general.server.side';
+-import SafeImage from '@gitroom/react/helpers/safe.image';
+ import { PlatformIcon } from '@gitroom/frontend/components/ui/platform.icon.component';
+ import Link from 'next/link';
+ import { CommentsComponents } from '@gitroom/frontend/components/preview/comments.components';
+@@ -15,7 +14,7 @@ import { VideoOrImage } from '@gitroom/react/helpers/video.or.image';
+ import { CopyClient } from '@gitroom/frontend/components/preview/copy.client';
+ import { getT } from '@gitroom/react/translation/get.translation.service.backend';
+ import { RenderPreviewDateClient } from '@gitroom/frontend/components/preview/render.preview.date.client';
+-import { CreationMethodBadge } from '@gitroom/frontend/components/launches/creation.method.badge';
++import { MessagePage } from '@gitroom/frontend/components/ui/empty.state';
+ 
+ dayjs.extend(utc);
+ const linkDomain = (url: string) => {
+@@ -29,30 +28,30 @@ export const metadata: Metadata = {
+   title: `${isGeneralServerSide() ? 'SocialFLy' : 'SocialFLy'} Preview`,
+   description: '',
+ };
+-export default async function Auth(
+-  props: {
+-    params: Promise<{
+-      id: string;
+-    }>;
+-    searchParams?: Promise<{
+-      share?: string;
+-    }>;
+-  }
+-) {
++export default async function Auth(props: {
++  params: Promise<{
++    id: string;
++  }>;
++  searchParams?: Promise<{
++    share?: string;
++  }>;
++}) {
+   const searchParams = await props.searchParams;
+   const params = await props.params;
+ 
+-  const {
+-    id
+-  } = params;
++  const { id } = params;
+ 
+   const post = await (await internalFetch(`/public/posts/${id}`)).json();
+   const t = await getT();
+   if (!post.length) {
+     return (
+-      <div className="text-newTextColor fixed start-0 top-0 w-full h-full flex justify-center items-center text-[20px]">
+-        {t('post_not_found', 'Post not found')}
+-      </div>
++      <MessagePage
++        title={t('post_not_found', 'Post not found')}
++        text={t(
++          'post_not_found_text',
++          'It may have been deleted, or the link is not complete. Ask the person who sent it for a new one.'
++        )}
++      />
+     );
+   }
+   return (
+@@ -62,43 +61,22 @@ export default async function Auth(
+       organizationId={post[0].organizationId}
+     >
+       <div className="mx-auto w-full max-w-[1346px] p-[12px] flex flex-col gap-[8px] text-newTextColor">
+-        <div className="flex bg-newBgColorInner rounded-[12px] min-h-[80px] px-[20px] py-[12px] items-center gap-[20px] flex-wrap">
++        <div className="flex bg-newBgColorInner rounded-[14px] min-h-[80px] px-[20px] py-[12px] items-center gap-[20px] flex-wrap">
+           <Link
+             href="/"
+             className="flex items-center gap-[10px] text-textColor"
+           >
+-            <div className="w-[44px]">
+-              <SafeImage src={'/brand.svg'} width={44} height={44} alt="Logo" />
+-            </div>
+-            <div>
+-              <svg
+-                        width="64"
+-                        height="60"
+-                        viewBox="0 0 366 167"
+-                        fill="none"
+-                        xmlns="http://www.w3.org/2000/svg"
+-                      >
+-                        <path
+-                          d="M24.9659 30.4263V43.3825C26.9237 41.3095 29.3998 39.582 32.3941 38.2C35.3885 36.7028 39.0162 35.9543 43.2774 35.9543C47.1931 35.9543 50.8784 36.7028 54.3334 38.2C57.9036 39.6972 61.0131 42.1157 63.6619 45.4555C66.4259 48.6802 68.6141 52.9989 70.2264 58.4118C71.8387 63.8246 72.6449 70.3891 72.6449 78.1053C72.6449 83.6333 72.1266 89.1613 71.0902 94.6893C70.1688 100.217 68.4989 105.169 66.0804 109.546C63.6619 113.922 60.3796 117.492 56.2336 120.256C52.2028 122.905 47.1355 124.23 41.0316 124.23C36.6553 124.23 33.2003 123.654 30.6666 122.502C28.1329 121.235 26.2327 119.796 24.9659 118.183V160.162L0.0898438 166.381V30.4263H24.9659ZM32.7396 109.2C35.734 109.2 38.2676 108.221 40.3406 106.264C42.4136 104.191 44.026 101.542 45.1776 98.3171C46.4445 95.0924 47.3082 91.5222 47.7689 87.6066C48.3447 83.5757 48.6326 79.6025 48.6326 75.6868C48.6326 69.3526 48.0568 64.3429 46.9051 60.6575C45.8686 56.9722 44.6018 54.2658 43.1046 52.5383C41.6075 50.6956 40.1103 49.5439 38.6131 49.0833C37.2311 48.6226 36.137 48.3923 35.3309 48.3923C33.2579 48.3923 31.2425 49.1409 29.2846 50.638C27.3268 52.02 25.8872 54.1506 24.9659 57.0298V105.227C25.5417 106.148 26.463 107.07 27.7299 107.991C28.9967 108.797 30.6666 109.2 32.7396 109.2Z"
+-                          fill="currentColor"
+-                        />
+-                        <path
+-                          d="M188.176 31.4627C191.055 42.5188 193.588 51.5593 195.777 58.5845C197.965 65.4945 199.807 71.3105 201.305 76.0323C202.917 80.7541 204.126 84.9001 204.932 88.4703C205.854 92.0405 206.314 96.0137 206.314 100.39C208.272 99.1232 210.172 97.7988 212.015 96.4168C213.858 94.9196 215.413 93.5376 216.679 92.2708H223.935C220.825 96.9926 217.543 100.908 214.088 104.018C210.633 107.012 207.293 109.661 204.069 111.964C201.996 116.456 198.829 119.623 194.567 121.466C190.306 123.308 185.872 124.23 181.266 124.23C176.083 124.23 171.649 123.539 167.964 122.157C164.279 120.659 161.227 118.702 158.808 116.283C156.505 113.749 154.777 110.87 153.626 107.646C152.474 104.421 151.898 101.023 151.898 97.4533C151.898 93.5376 152.819 90.4857 154.662 88.2975C156.62 85.9942 158.866 84.8426 161.399 84.8426C168.424 84.8426 171.937 87.6641 171.937 93.3073C171.937 95.15 171.304 96.7047 170.037 97.9716C168.77 99.2384 167.158 99.8718 165.2 99.8718C164.278 99.8718 163.3 99.7566 162.263 99.5263C161.342 99.1808 160.593 98.5474 160.017 97.6261C160.939 101.657 162.436 104.824 164.509 107.127C166.697 109.431 169.461 110.582 172.801 110.582C175.68 110.582 177.811 109.891 179.193 108.509C180.575 107.012 181.266 104.478 181.266 100.908C181.266 97.1078 180.92 93.7104 180.229 90.7161C179.653 87.6066 178.732 84.2091 177.465 80.5238C176.198 76.8385 174.644 72.4621 172.801 67.3948C170.958 62.2123 168.885 55.5326 166.582 47.3558C160.823 59.6786 153.222 67.5675 143.779 71.0225C143.779 71.9439 143.779 72.8652 143.779 73.7865C143.894 74.5927 143.952 75.4565 143.952 76.3778C143.952 83.0575 143.376 89.334 142.224 95.2076C141.072 100.966 139.115 106.033 136.351 110.41C133.702 114.671 130.247 118.068 125.986 120.602C121.724 123.02 116.484 124.23 110.265 124.23C106.004 124.23 101.916 123.596 98 122.329C94.1995 120.947 90.8021 118.759 87.8078 115.765C84.8134 112.655 82.3949 108.624 80.5523 103.672C78.8248 98.605 77.961 92.4436 77.961 85.188C77.961 80.2359 78.4793 74.9382 79.5158 69.295C80.5523 63.5367 82.4525 58.1814 85.2165 53.2293C87.9805 48.2771 91.7234 44.1887 96.4453 40.964C101.282 37.6242 107.444 35.9543 114.93 35.9543C122.646 35.9543 128.807 38.0273 133.414 42.1733C138.136 46.3193 141.303 52.9989 142.915 62.2123C146.946 61.2909 150.574 58.5269 153.798 53.9203C157.138 49.1984 160.305 42.8643 163.3 34.9177L188.176 31.4627ZM115.102 107.991C117.521 107.991 119.594 107.185 121.321 105.573C123.164 103.845 124.661 101.542 125.813 98.6626C126.964 95.6682 127.771 92.1556 128.231 88.1248C128.807 84.094 129.095 79.7176 129.095 74.9958V72.75C124.488 71.7135 122.185 68.3161 122.185 62.5578C122.185 58.8724 123.682 56.4539 126.677 55.3023C125.41 51.6169 123.855 49.1984 122.012 48.0468C120.285 46.8951 118.788 46.3193 117.521 46.3193C114.987 46.3193 112.799 47.5285 110.956 49.947C109.229 52.2504 107.789 55.2447 106.638 58.93C105.486 62.5002 104.622 66.4734 104.046 70.8498C103.586 75.2261 103.355 79.4297 103.355 83.4605C103.355 88.6431 103.701 92.8466 104.392 96.0713C105.198 99.296 106.177 101.772 107.329 103.5C108.48 105.227 109.747 106.436 111.129 107.127C112.511 107.703 113.835 107.991 115.102 107.991Z"
+-                          fill="currentColor"
+-                        />
+-                        <path
+-                          d="M239.554 9.52348V36.818H250.092V43.728H239.554V95.5531C239.554 100.39 240.187 103.615 241.454 105.227C242.836 106.724 245.197 107.473 248.537 107.473C251.877 107.473 254.641 106.033 256.829 103.154C259.132 100.275 260.457 96.6471 260.802 92.2708H268.058C267.136 99.296 265.524 104.939 263.221 109.2C260.917 113.346 258.326 116.571 255.447 118.874C252.568 121.062 249.631 122.502 246.637 123.193C243.642 123.884 240.993 124.23 238.69 124.23C229.822 124.23 223.603 121.811 220.033 116.974C216.463 112.022 214.678 105.515 214.678 97.4533V43.728H209.15V36.818H214.678V12.9785L239.554 9.52348Z"
+-                          fill="currentColor"
+-                        />
+-                        <path
+-                          d="M258.833 13.8422C258.833 10.0417 260.158 6.81706 262.806 4.16823C265.455 1.40422 268.68 0.0222168 272.48 0.0222168C276.281 0.0222168 279.506 1.40422 282.154 4.16823C284.918 6.81706 286.3 10.0417 286.3 13.8422C286.3 17.6427 284.918 20.8674 282.154 23.5162C279.506 26.1651 276.281 27.4895 272.48 27.4895C268.68 27.4895 265.455 26.1651 262.806 23.5162C260.158 20.8674 258.833 17.6427 258.833 13.8422ZM285.609 36.818V95.5531C285.609 100.39 286.243 103.615 287.51 105.227C288.892 106.724 291.253 107.473 294.592 107.473C296.09 107.473 297.184 107.358 297.875 107.127C298.681 106.897 299.372 106.667 299.948 106.436C300.063 107.012 300.12 107.588 300.12 108.164C300.12 108.74 300.12 109.315 300.12 109.891C300.12 112.77 299.602 115.131 298.566 116.974C297.644 118.817 296.377 120.314 294.765 121.466C293.268 122.502 291.598 123.193 289.755 123.539C288.028 123.999 286.358 124.23 284.746 124.23C275.878 124.23 269.659 121.811 266.089 116.974C262.518 112.022 260.733 105.515 260.733 97.4533V36.818H285.609ZM351.773 107.473C350.391 107.358 349.354 106.897 348.663 106.091C347.972 105.169 347.627 104.133 347.627 102.981C347.627 101.484 348.26 100.045 349.527 98.6626C350.794 97.1654 352.867 96.4168 355.746 96.4168C358.971 96.4168 361.389 97.5109 363.001 99.6991C364.614 101.772 365.42 104.248 365.42 107.127C365.42 108.97 365.074 110.87 364.383 112.828C363.692 114.671 362.598 116.398 361.101 118.011C359.604 119.508 357.761 120.775 355.573 121.811C353.385 122.732 350.851 123.193 347.972 123.193H300.293L334.152 46.1465H321.369C318.835 46.1465 316.704 46.3193 314.977 46.6648C313.365 46.8951 312.558 47.5285 312.558 48.565C312.558 49.0257 312.674 49.256 312.904 49.256C313.249 49.256 313.595 49.3712 313.94 49.6015C314.401 49.8318 314.747 50.2925 314.977 50.9835C315.322 51.6745 315.495 52.8838 315.495 54.6113C315.495 57.1449 314.689 58.9876 313.077 60.1393C311.579 61.2909 309.852 61.8668 307.894 61.8668C305.591 61.8668 303.345 61.1182 301.157 59.621C299.084 58.0087 298.047 55.5902 298.047 52.3655C298.047 50.638 298.393 48.9105 299.084 47.183C299.775 45.3403 300.811 43.6704 302.193 42.1733C303.575 40.5609 305.303 39.2941 307.376 38.3728C309.449 37.3363 311.867 36.818 314.631 36.818H362.138L329.142 109.891C329.833 109.891 330.812 109.949 332.079 110.064C333.346 110.179 334.67 110.294 336.052 110.41C337.55 110.525 338.989 110.64 340.371 110.755C341.868 110.87 343.193 110.928 344.344 110.928C346.417 110.928 348.145 110.697 349.527 110.237C351.024 109.776 351.773 108.855 351.773 107.473Z"
+-                          fill="currentColor"
+-                        />
+-                      </svg>
+-            </div>
++            <img
++              src="/brand.svg"
++              width="36"
++              height="36"
++              alt=""
++              className="rounded-[10px]"
++            />
++            <span className="text-[18px] font-[700]">SocialFLy</span>
+           </Link>
+           <div className="flex-1" />
+-          <div className="flex items-center gap-[20px] text-[14px] text-textItemBlur">
++          <div className="flex items-center gap-[20px] mobile:w-full mobile:flex-col mobile:items-stretch mobile:gap-[12px] text-[14px] text-textItemBlur">
+             <div>
+               {t('publication_date', 'Publication Date:')}{' '}
+               <span className="text-newTextColor">
+@@ -107,7 +85,7 @@ export default async function Auth(
+             </div>
+             {!!searchParams?.share && (
+               <>
+-                <div className="w-[1px] h-[20px] bg-blockSeparator" />
++                <div className="w-[1px] h-[20px] bg-blockSeparator mobile:hidden" />
+                 <CopyClient />
+               </>
+             )}
+@@ -116,10 +94,10 @@ export default async function Auth(
+ 
+         <div className="flex flex-col lg:flex-row gap-[8px]">
+           <div className="flex-1 flex flex-col gap-[8px]">
+-            {post.map((p: any, index: number) => (
++            {post.map((p: any) => (
+               <div
+                 key={String(p.id)}
+-                className="bg-newBgColorInner border border-newTableBorder rounded-[12px] p-[20px]"
++                className="bg-newBgColorInner border border-newTableBorder rounded-[14px] p-[20px]"
+               >
+                 <div className="flex gap-[12px]">
+                   <div>
+@@ -146,14 +124,10 @@ export default async function Auth(
+                       <h2 className="text-[14px] font-[600]">
+                         {post[0].integration.name}
+                       </h2>
+-                      <span className="text-[14px] text-textItemBlur">
+-                        @{post[0].integration.profile}
+-                      </span>
+-                      {index === 0 && (
+-                        <CreationMethodBadge
+-                          creationMethod={p.creationMethod}
+-                          size="md"
+-                        />
++                      {!!post[0].integration.profile && (
++                        <span className="text-[14px] text-textItemBlur">
++                          @{post[0].integration.profile}
++                        </span>
+                       )}
+                     </div>
+                     <div className="flex flex-col gap-[16px]">
+@@ -213,7 +187,7 @@ export default async function Auth(
+             ))}
+           </div>
+           <div className="w-full lg:w-[380px] lg:flex-shrink-0">
+-            <div className="bg-newBgColorInner border border-newTableBorder rounded-[12px] p-[20px] lg:sticky lg:top-[12px]">
++            <div className="bg-newBgColorInner border border-newTableBorder rounded-[14px] p-[20px] lg:sticky lg:top-[12px]">
+               <CommentsComponents previewId={id} />
+             </div>
+           </div>
 diff --git a/apps/frontend/src/app/(app)/(site)/err/page.tsx b/apps/frontend/src/app/(app)/(site)/err/page.tsx
 index a2ba0e5c..54f5f289 100644
 --- a/apps/frontend/src/app/(app)/(site)/err/page.tsx
@@ -220,6 +392,23 @@ index af980b6c..3339afe0 100644
        {children}
      </div>
    );
+diff --git a/apps/frontend/src/app/(app)/layout.tsx b/apps/frontend/src/app/(app)/layout.tsx
+index 4fc58009..e49c7de9 100644
+--- a/apps/frontend/src/app/(app)/layout.tsx
++++ b/apps/frontend/src/app/(app)/layout.tsx
+@@ -28,7 +28,11 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
+       </head>
+       <ChangeDirClient />
+       <body
+-        className={clsx(jakartaSans.className, 'dark text-primary !bg-primary')}
++        className={clsx(
++          jakartaSans.className,
++          cookieStore.get('mode')?.value === 'light' ? 'light' : 'dark',
++          'text-primary !bg-primary'
++        )}
+       >
+         <VariableContextComponent
+           storageProvider={
 diff --git a/apps/frontend/src/app/(app)/oauth/authorize/layout.tsx b/apps/frontend/src/app/(app)/oauth/authorize/layout.tsx
 index fd32dcea..ac503af3 100644
 --- a/apps/frontend/src/app/(app)/oauth/authorize/layout.tsx
@@ -1947,7 +2136,7 @@ index 832c1207..96d217a0 100644
                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polyline points="3 6 5 6 21 6" /><path d="M19 6v14a2 2 0 01-2 2H7a2 2 0 01-2-2V6m3 0V4a2 2 0 012-2h4a2 2 0 012 2v2" /></svg>
                {t('delete_app', 'Delete App')}
 diff --git a/apps/frontend/src/components/launches/add.provider.component.tsx b/apps/frontend/src/components/launches/add.provider.component.tsx
-index 5a62ed7d..f2467b0b 100644
+index 5a62ed7d..8d1e71c9 100644
 --- a/apps/frontend/src/components/launches/add.provider.component.tsx
 +++ b/apps/frontend/src/components/launches/add.provider.component.tsx
 @@ -1,5 +1,6 @@
@@ -1957,16 +2146,30 @@ index 5a62ed7d..f2467b0b 100644
  import { useModals } from '@gitroom/frontend/components/layout/new-modal';
  import React, { FC, useCallback, useMemo } from 'react';
  import { useFetch } from '@gitroom/helpers/utils/custom.fetch';
-@@ -47,7 +48,7 @@ export const AddProviderButton: FC<{
+@@ -38,8 +39,9 @@ export const useAddProvider = (update?: () => void, invite?: boolean) => {
+ };
+ export const AddProviderButton: FC<{
+   update?: () => void;
++  primary?: boolean;
+ }> = (props) => {
+-  const { update } = props;
++  const { update, primary } = props;
+   const add = useAddProvider(update);
+   const invite = useAddProvider(update, true);
+   const t = useT();
+@@ -47,7 +49,10 @@ export const AddProviderButton: FC<{
    return (
      <div className="flex group-[.sidebar]:block gap-[8px]">
        <button
 -        className="flex-1 group-[.sidebar]:w-[100%] group-[.sidebar]:flex-none text-btnText bg-btnSimple h-[44px] pt-[12px] pb-[14px] ps-[16px] pe-[20px] justify-center items-center flex rounded-[8px] gap-[8px]"
-+        className="flex-1 group-[.sidebar]:w-[100%] group-[.sidebar]:flex-none text-btnText bg-btnSimple hover:brightness-95 h-[44px] px-[12px] justify-center items-center flex rounded-[10px] gap-[8px]"
++        className={clsx(
++          'flex-1 group-[.sidebar]:w-[100%] group-[.sidebar]:flex-none hover:brightness-95 h-[44px] px-[12px] justify-center items-center flex rounded-[10px] gap-[8px]',
++          primary ? 'bg-btnPrimary text-white' : 'text-btnText bg-btnSimple'
++        )}
          onClick={add}
        >
          <div>
-@@ -67,7 +68,7 @@ export const AddProviderButton: FC<{
+@@ -67,7 +72,7 @@ export const AddProviderButton: FC<{
              />
            </svg>
          </div>
@@ -1975,7 +2178,7 @@ index 5a62ed7d..f2467b0b 100644
            {t('add_channel', 'Add Channel')}
          </div>
        </button>
-@@ -78,7 +79,7 @@ export const AddProviderButton: FC<{
+@@ -78,7 +83,7 @@ export const AddProviderButton: FC<{
            'invite_link',
            'Send Invite Link to a customer to add channel'
          )}
@@ -1984,7 +2187,41 @@ index 5a62ed7d..f2467b0b 100644
        >
          <svg
            xmlns="http://www.w3.org/2000/svg"
-@@ -702,16 +703,20 @@ export const AddProviderComponent: FC<{
+@@ -291,10 +296,7 @@ const ExtensionNotFound: FC = () => {
+           type="button"
+           className="flex-1"
+           onClick={() => {
+-            window.open(
+-              'https://socialfly.site',
+-              '_blank'
+-            );
++            window.open('https://socialfly.site', '_blank');
+             modals.closeCurrent();
+           }}
+         >
+@@ -452,8 +454,8 @@ const ChromeExtensionWarning: FC<{
+           We will store your cookies securely to facilitate the connection.
+         </li>
+         <li>
+-          SocialFLy does not take responsibility for any issues arising or account
+-          termination due to the use of this method.
++          SocialFLy does not take responsibility for any issues arising or
++          account termination due to the use of this method.
+         </li>
+       </ul>
+       <div className="flex gap-[10px] mt-[8px]">
+@@ -561,7 +563,9 @@ export const AddProviderComponent: FC<{
+               >
+                 <Web3Providers
+                   onComplete={(code, newState) => {
+-                    window.location.href = `/integrations/social/${identifier}?code=${encodeURIComponent(code)}&state=${newState}${
++                    window.location.href = `/integrations/social/${identifier}?code=${encodeURIComponent(
++                      code
++                    )}&state=${newState}${
+                       onboarding ? '&onboarding=true' : ''
+                     }`;
+                   }}
+@@ -702,16 +706,20 @@ export const AddProviderComponent: FC<{
    );
  
    const t = useT();
@@ -2007,7 +2244,7 @@ index 5a62ed7d..f2467b0b 100644
            )}
          >
            {social
-@@ -728,7 +733,8 @@ export const AddProviderComponent: FC<{
+@@ -728,7 +736,8 @@ export const AddProviderComponent: FC<{
                );
              })
              .map((item) => (
@@ -2017,7 +2254,7 @@ index 5a62ed7d..f2467b0b 100644
                  key={item.identifier}
                  onClick={getSocialLink(
                    props.invite,
-@@ -747,8 +753,10 @@ export const AddProviderComponent: FC<{
+@@ -747,8 +756,10 @@ export const AddProviderComponent: FC<{
                  className={clsx(
                    isMobile
                      ? 'flex-row h-[72px] p-[16px]'
@@ -2029,7 +2266,7 @@ index 5a62ed7d..f2467b0b 100644
                  )}
                >
                  <div>
-@@ -763,11 +771,20 @@ export const AddProviderComponent: FC<{
+@@ -763,11 +774,20 @@ export const AddProviderComponent: FC<{
                  </div>
                  <div
                    className={clsx(
@@ -2052,7 +2289,7 @@ index 5a62ed7d..f2467b0b 100644
                    {!!item.toolTip && !isMobile && (
                      <svg
                        width="15"
-@@ -784,7 +801,13 @@ export const AddProviderComponent: FC<{
+@@ -784,7 +804,13 @@ export const AddProviderComponent: FC<{
                      </svg>
                    )}
                  </div>
@@ -5212,10 +5449,18 @@ index 2eaa8144..43c7b8fb 100644
                    (!isPicture && !totalChars)) &&
                    'mt-[12px]'
 diff --git a/apps/frontend/src/components/launches/launches.component.tsx b/apps/frontend/src/components/launches/launches.component.tsx
-index 12b77a66..2aad3882 100644
+index 12b77a66..cffc65fc 100644
 --- a/apps/frontend/src/components/launches/launches.component.tsx
 +++ b/apps/frontend/src/components/launches/launches.component.tsx
-@@ -270,7 +270,7 @@ export const MenuGroupComponent: FC<
+@@ -24,6 +24,7 @@ import {
+ import { useToaster } from '@gitroom/react/toaster/toaster';
+ import { useFireEvents } from '@gitroom/helpers/utils/use.fire.events';
+ import { Calendar } from './calendar';
++import { EmptyState } from '@gitroom/frontend/components/ui/empty.state';
+ import { useDrag, useDrop } from 'react-dnd';
+ import { DNDProvider } from '@gitroom/frontend/components/launches/helpers/dnd.provider';
+ import { GeneratorComponent } from './generator/generator';
+@@ -270,7 +271,7 @@ export const MenuGroupComponent: FC<
    }));
    return (
      <div
@@ -5224,7 +5469,7 @@ index 12b77a66..2aad3882 100644
        // @ts-ignore
        ref={drop}
      >
-@@ -283,7 +283,7 @@ export const MenuGroupComponent: FC<
+@@ -283,7 +284,7 @@ export const MenuGroupComponent: FC<
        )}
        {!!group.name && (
          <div
@@ -5233,7 +5478,7 @@ index 12b77a66..2aad3882 100644
            onClick={changeOpenClose}
          >
            <div>
-@@ -312,7 +312,7 @@ export const MenuGroupComponent: FC<
+@@ -312,7 +313,7 @@ export const MenuGroupComponent: FC<
        )}
        <div
          className={clsx(
@@ -5242,7 +5487,7 @@ index 12b77a66..2aad3882 100644
            !isOpen && 'hidden'
          )}
        >
-@@ -380,7 +380,7 @@ export const MenuComponent: FC<
+@@ -380,7 +381,7 @@ export const MenuComponent: FC<
            }
          : {})}
        className={clsx(
@@ -5251,7 +5496,7 @@ index 12b77a66..2aad3882 100644
          integration.refreshNeeded && 'cursor-pointer'
        )}
      >
-@@ -392,9 +392,6 @@ export const MenuComponent: FC<
+@@ -392,9 +393,6 @@ export const MenuComponent: FC<
              : integration.disabled && 'opacity-50'
          )}
        >
@@ -5261,94 +5506,328 @@ index 12b77a66..2aad3882 100644
          {(integration.inBetweenSteps || integration.refreshNeeded) && (
            <div
              className="absolute start-0 top-0 w-[39px] h-[46px] cursor-pointer"
-@@ -683,8 +680,8 @@ export const LaunchesComponent = () => {
-           className={clsx(
-             'flex relative flex-col',
-             collapseMenu === '1' && !channelsOpen
+@@ -503,7 +501,6 @@ export const LaunchesComponent = () => {
+   const [reload, setReload] = useState(false);
+   const [collapseMenu, setCollapseMenu] = useCookie('collapseMenu', '0');
+   const [channelsOpen, setChannelsOpen] = useState(false);
+-  const [mode] = useCookie('mode', 'dark');
+   const { isLoading, data: integrations, mutate } = useIntegrationList();
+ 
+   const totalNonDisabledChannels = useMemo(() => {
+@@ -672,174 +669,161 @@ export const LaunchesComponent = () => {
+       <Onboarding />
+       <ChannelsAfterPayment integrations={integrations} />
+       <HubspotInstalled />
+-      <CalendarWeekProvider integrations={sortedIntegrations}>
+-        {channelsOpen && (
+-          <div
+-            className="hidden mobile:block fixed inset-0 bg-newBackdrop opacity-60 z-[149]"
+-            onClick={() => setChannelsOpen(false)}
+-          />
+-        )}
+-        <div
+-          className={clsx(
+-            'flex relative flex-col',
+-            collapseMenu === '1' && !channelsOpen
 -              ? 'group sidebar w-[100px]'
 -              : 'w-[260px]',
-+              ? 'group sidebar w-[84px]'
-+              : 'w-[248px]',
-             channelsOpen
-               ? 'mobile:fixed mobile:inset-x-0 mobile:bottom-0 mobile:z-[150] mobile:w-full mobile:max-h-[80vh] mobile:rounded-t-[16px] mobile:overflow-hidden'
-               : 'mobile:hidden'
-@@ -692,16 +689,16 @@ export const LaunchesComponent = () => {
-         >
+-            channelsOpen
+-              ? 'mobile:fixed mobile:inset-x-0 mobile:bottom-0 mobile:z-[150] mobile:w-full mobile:max-h-[80vh] mobile:rounded-t-[16px] mobile:overflow-hidden'
+-              : 'mobile:hidden'
++      {!sortedIntegrations.length ? (
++        <div className="bg-newBgColorInner flex-1 flex">
++          <EmptyState
++            title={t('connect_first_channel', 'Connect your first channel')}
++            text={t(
++              'connect_first_channel_text',
++              'Then plan your posts on the calendar, and they go out by themselves.'
++            )}
++          >
++            <AddProviderButton primary={true} update={() => update(true)} />
++          </EmptyState>
++        </div>
++      ) : (
++        <CalendarWeekProvider integrations={sortedIntegrations}>
++          {channelsOpen && (
++            <div
++              className="hidden mobile:block fixed inset-0 bg-newBackdrop opacity-60 z-[149]"
++              onClick={() => setChannelsOpen(false)}
++            />
+           )}
+-        >
            <div
              className={clsx(
 -              'bg-newBgColorInner p-[20px] flex flex-col gap-[15px] transition-all absolute start-0 top-0 w-full h-full mobile:static mobile:h-auto mobile:max-h-[80vh] mobile:pb-[80px] overflow-x-hidden overflow-y-auto scrollbar scrollbar-thumb-fifth scrollbar-track-newBgColor'
-+              'bg-newBgColorInner p-[16px] flex flex-col gap-[16px] transition-all absolute start-0 top-0 w-full h-full mobile:static mobile:h-auto mobile:max-h-[80vh] mobile:pb-[24px] overflow-x-hidden overflow-y-auto scrollbar scrollbar-thumb-fifth scrollbar-track-newBgColor'
++              'flex relative flex-col',
++              collapseMenu === '1' && !channelsOpen
++                ? 'group sidebar w-[84px]'
++                : 'w-[248px]',
++              channelsOpen
++                ? 'mobile:fixed mobile:inset-x-0 mobile:bottom-0 mobile:z-[150] mobile:w-full mobile:max-h-[80vh] mobile:rounded-t-[16px] mobile:overflow-hidden'
++                : 'mobile:hidden'
              )}
            >
-             <div className="flex items-center">
+-            <div className="flex items-center">
 -              <h2 className="group-[.sidebar]:hidden flex-1 text-[20px] font-[500]">
-+              <h2 className="group-[.sidebar]:hidden flex-1 text-[15px] mobile:text-[18px] font-[700]">
-                 {t('channels')}
-               </h2>
-               <div
-                 onClick={() => setChannelsOpen(false)}
+-                {t('channels')}
+-              </h2>
+-              <div
+-                onClick={() => setChannelsOpen(false)}
 -                className="hidden mobile:flex text-btnText bg-btnSimple rounded-[6px] w-[28px] h-[28px] items-center justify-center cursor-pointer select-none"
-+                className="hidden mobile:flex text-btnText bg-btnSimple rounded-[10px] w-[36px] h-[36px] items-center justify-center cursor-pointer select-none"
-               >
-                 <svg
-                   xmlns="http://www.w3.org/2000/svg"
-@@ -722,7 +719,7 @@ export const LaunchesComponent = () => {
-                 onClick={() =>
-                   setCollapseMenu(collapseMenu === '1' ? '0' : '1')
-                 }
+-              >
+-                <svg
+-                  xmlns="http://www.w3.org/2000/svg"
+-                  width="12"
+-                  height="12"
+-                  viewBox="0 0 12 12"
+-                  fill="none"
++            <div
++              className={clsx(
++                'bg-newBgColorInner p-[16px] flex flex-col gap-[16px] transition-all absolute start-0 top-0 w-full h-full mobile:static mobile:h-auto mobile:max-h-[80vh] mobile:pb-[24px] overflow-x-hidden overflow-y-auto scrollbar scrollbar-thumb-fifth scrollbar-track-newBgColor'
++              )}
++            >
++              <div className="flex items-center">
++                <h2 className="group-[.sidebar]:hidden flex-1 text-[15px] mobile:text-[18px] font-[700]">
++                  {t('channels')}
++                </h2>
++                <div
++                  onClick={() => setChannelsOpen(false)}
++                  className="hidden mobile:flex text-btnText bg-btnSimple rounded-[10px] w-[36px] h-[36px] items-center justify-center cursor-pointer select-none"
+                 >
+-                  <path
+-                    d="M1 1L11 11M11 1L1 11"
+-                    stroke="currentColor"
+-                    strokeWidth="1.5"
+-                    strokeLinecap="round"
+-                  />
+-                </svg>
+-              </div>
+-              <div
+-                onClick={() =>
+-                  setCollapseMenu(collapseMenu === '1' ? '0' : '1')
+-                }
 -                className="group-[.sidebar]:rotate-[180deg] group-[.sidebar]:mx-auto mobile:hidden text-btnText bg-btnSimple rounded-[6px] w-[24px] h-[24px] flex items-center justify-center cursor-pointer select-none"
-+                className="group-[.sidebar]:rotate-[180deg] group-[.sidebar]:mx-auto mobile:hidden text-textItemBlur hover:text-newTextColor hover:bg-btnSimple rounded-[8px] w-[28px] h-[28px] flex items-center justify-center cursor-pointer select-none"
-               >
-                 <svg
-                   xmlns="http://www.w3.org/2000/svg"
-@@ -742,15 +739,15 @@ export const LaunchesComponent = () => {
+-              >
+-                <svg
+-                  xmlns="http://www.w3.org/2000/svg"
+-                  width="7"
+-                  height="13"
+-                  viewBox="0 0 7 13"
+-                  fill="none"
++                  <svg
++                    xmlns="http://www.w3.org/2000/svg"
++                    width="12"
++                    height="12"
++                    viewBox="0 0 12 12"
++                    fill="none"
++                  >
++                    <path
++                      d="M1 1L11 11M11 1L1 11"
++                      stroke="currentColor"
++                      strokeWidth="1.5"
++                      strokeLinecap="round"
++                    />
++                  </svg>
++                </div>
++                <div
++                  onClick={() =>
++                    setCollapseMenu(collapseMenu === '1' ? '0' : '1')
++                  }
++                  className="group-[.sidebar]:rotate-[180deg] group-[.sidebar]:mx-auto mobile:hidden text-textItemBlur hover:text-newTextColor hover:bg-btnSimple rounded-[8px] w-[28px] h-[28px] flex items-center justify-center cursor-pointer select-none"
+                 >
+-                  <path
+-                    d="M6 11.5L1 6.5L6 1.5"
+-                    stroke="currentColor"
+-                    strokeWidth="1.5"
+-                    strokeLinecap="round"
+-                    strokeLinejoin="round"
+-                  />
+-                </svg>
++                  <svg
++                    xmlns="http://www.w3.org/2000/svg"
++                    width="7"
++                    height="13"
++                    viewBox="0 0 7 13"
++                    fill="none"
++                  >
++                    <path
++                      d="M6 11.5L1 6.5L6 1.5"
++                      stroke="currentColor"
++                      strokeWidth="1.5"
++                      strokeLinecap="round"
++                      strokeLinejoin="round"
++                    />
++                  </svg>
++                </div>
                </div>
-             </div>
-             <div className="flex flex-col gap-[8px] group-[.sidebar]:mx-auto group-[.sidebar]:w-[44px]">
+-            </div>
+-            <div className="flex flex-col gap-[8px] group-[.sidebar]:mx-auto group-[.sidebar]:w-[44px]">
 -              <AddProviderButton update={() => update(true)} />
-               <div className="flex gap-[8px] group-[.sidebar]:flex-col mobile:hidden">
-                 {sortedIntegrations?.length > 0 && <NewPost />}
-                 {sortedIntegrations?.length > 0 &&
-                   user?.tier?.ai &&
-                   billingEnabled && <GeneratorComponent />}
+-              <div className="flex gap-[8px] group-[.sidebar]:flex-col mobile:hidden">
+-                {sortedIntegrations?.length > 0 && <NewPost />}
+-                {sortedIntegrations?.length > 0 &&
+-                  user?.tier?.ai &&
+-                  billingEnabled && <GeneratorComponent />}
++              <div className="flex flex-col gap-[8px] group-[.sidebar]:mx-auto group-[.sidebar]:w-[44px]">
++                <div className="flex gap-[8px] group-[.sidebar]:flex-col mobile:hidden">
++                  {sortedIntegrations?.length > 0 && <NewPost />}
++                  {sortedIntegrations?.length > 0 &&
++                    user?.tier?.ai &&
++                    billingEnabled && <GeneratorComponent />}
++                </div>
++                <AddProviderButton update={() => update(true)} />
++              </div>
++              <div className="gap-[16px] flex flex-col select-none flex-1">
++                {menuIntegrations.map((menu) => (
++                  <MenuGroupComponent
++                    collapsed={collapseMenu === '1' && !channelsOpen}
++                    changeItemGroup={changeItemGroup}
++                    key={menu.name}
++                    group={menu}
++                    mutate={mutate}
++                    continueIntegration={continueIntegration}
++                    update={update}
++                    refreshChannel={refreshChannel}
++                    totalNonDisabledChannels={totalNonDisabledChannels}
++                  />
++                ))}
                </div>
-+              <AddProviderButton update={() => update(true)} />
-             </div>
+-            </div>
 -            <div className="gap-[32px] flex flex-col select-none flex-1">
-+            <div className="gap-[16px] flex flex-col select-none flex-1">
-               {sortedIntegrations.length === 0 &&
-                 (collapseMenu === '0' || channelsOpen) && (
-                   <div className="flex-1 max-h-[500px] justify-center items-center flex">
-@@ -787,23 +784,18 @@ export const LaunchesComponent = () => {
-                 />
-               ))}
-             </div>
+-              {sortedIntegrations.length === 0 &&
+-                (collapseMenu === '0' || channelsOpen) && (
+-                  <div className="flex-1 max-h-[500px] justify-center items-center flex">
+-                    <div className="flex flex-col gap-[12px] text-center">
+-                      <img
+-                        src={
+-                          mode === 'dark'
+-                            ? '/no-channels.svg'
+-                            : '/no-channels-colors.svg'
+-                        }
+-                        alt="No channels"
+-                        className="mx-auto min-w-[100%]"
+-                      />
+-                      <div className="font-[600] text-[20px]">
+-                        {t('no_channels', 'No channels yet')}
+-                      </div>
+-                      <div className="text-[14px]">
+-                        {t('connect_your_accounts')}
+-                      </div>
+-                    </div>
+-                  </div>
+-                )}
+-              {menuIntegrations.map((menu) => (
+-                <MenuGroupComponent
+-                  collapsed={collapseMenu === '1' && !channelsOpen}
+-                  changeItemGroup={changeItemGroup}
+-                  key={menu.name}
+-                  group={menu}
+-                  mutate={mutate}
+-                  continueIntegration={continueIntegration}
+-                  update={update}
+-                  refreshChannel={refreshChannel}
+-                  totalNonDisabledChannels={totalNonDisabledChannels}
+-                />
+-              ))}
+-            </div>
 -            <div className="mt-[5px] text-center flex flex-col mobile:hidden">
--              {billingEnabled && user?.isLifetime && (
+               {billingEnabled && user?.isLifetime && (
 -                <div>{capitalize(user?.tier?.current || '')} tier</div>
--              )}
++                <div className="text-center text-[13px] text-textItemBlur mobile:hidden">
++                  {capitalize(user?.tier?.current || '')} tier
++                </div>
+               )}
 -              <div>
 -                {process.env.NEXT_PUBLIC_VERSION
 -                  ? process.env.NEXT_PUBLIC_VERSION
 -                  : ''}
-+            {billingEnabled && user?.isLifetime && (
-+              <div className="text-center text-[13px] text-textItemBlur mobile:hidden">
-+                {capitalize(user?.tier?.current || '')} tier
-               </div>
--            </div>
-+            )}
+-              </div>
+             </div>
            </div>
-         </div>
+-        </div>
 -        <div className="bg-newBgColorInner flex-1 min-w-0 flex-col flex p-[20px] mobile:p-[12px] gap-[12px] mobile:min-h-[600px]">
-+        <div className="bg-newBgColorInner flex-1 min-w-0 flex-col flex p-[20px] mobile:px-[16px] mobile:py-[12px] gap-[16px] mobile:gap-[12px] mobile:min-h-[440px]">
-           <div className="hidden mobile:flex gap-[8px]">
-             <div
-               onClick={() => setChannelsOpen(true)}
+-          <div className="hidden mobile:flex gap-[8px]">
+-            <div
+-              onClick={() => setChannelsOpen(true)}
 -              className="cursor-pointer h-[44px] px-[12px] bg-btnSimple text-btnText rounded-[8px] flex items-center gap-[8px] select-none"
-+              className="cursor-pointer h-[44px] px-[12px] bg-btnSimple text-btnText rounded-[10px] flex items-center gap-[8px] select-none"
-             >
-               <div className="flex -space-x-[10px] rtl:space-x-reverse">
-                 {sortedIntegrations.slice(0, 3).map((integration: any) => (
+-            >
+-              <div className="flex -space-x-[10px] rtl:space-x-reverse">
+-                {sortedIntegrations.slice(0, 3).map((integration: any) => (
+-                  <ImageWithFallback
+-                    key={integration.id}
+-                    fallbackSrc={`/icons/platforms/${integration.identifier}.png`}
+-                    src={integration.picture}
+-                    className="rounded-full border-2 border-btnSimple"
+-                    alt={integration.identifier}
+-                    width={24}
+-                    height={24}
+-                  />
+-                ))}
+-              </div>
+-              <div className="text-[14px] font-[500]">
+-                {sortedIntegrations.length || t('channels')}
++          <div className="bg-newBgColorInner flex-1 min-w-0 flex-col flex p-[20px] mobile:px-[16px] mobile:py-[12px] gap-[16px] mobile:gap-[12px] mobile:min-h-[440px]">
++            <div className="hidden mobile:flex gap-[8px]">
++              <div
++                onClick={() => setChannelsOpen(true)}
++                className="cursor-pointer h-[44px] px-[12px] bg-btnSimple text-btnText rounded-[10px] flex items-center gap-[8px] select-none"
++              >
++                <div className="flex -space-x-[10px] rtl:space-x-reverse">
++                  {sortedIntegrations.slice(0, 3).map((integration: any) => (
++                    <ImageWithFallback
++                      key={integration.id}
++                      fallbackSrc={`/icons/platforms/${integration.identifier}.png`}
++                      src={integration.picture}
++                      className="rounded-full border-2 border-btnSimple"
++                      alt={integration.identifier}
++                      width={24}
++                      height={24}
++                    />
++                  ))}
++                </div>
++                <div className="text-[14px] font-[500]">
++                  {sortedIntegrations.length || t('channels')}
++                </div>
+               </div>
++              {sortedIntegrations?.length > 0 ? (
++                <>
++                  <NewPost />
++                  {user?.tier?.ai && billingEnabled && <GeneratorComponent />}
++                </>
++              ) : (
++                <div className="flex-1">
++                  <AddProviderButton update={() => update(true)} />
++                </div>
++              )}
++            </div>
++            <ReviewAskBanner />
++            <Filters />
++            <div className="flex-1 flex">
++              <Calendar />
+             </div>
+-            {sortedIntegrations?.length > 0 ? (
+-              <>
+-                <NewPost />
+-                {user?.tier?.ai && billingEnabled && <GeneratorComponent />}
+-              </>
+-            ) : (
+-              <div className="flex-1">
+-                <AddProviderButton update={() => update(true)} />
+-              </div>
+-            )}
+-          </div>
+-          <ReviewAskBanner />
+-          <Filters />
+-          <div className="flex-1 flex">
+-            <Calendar />
+           </div>
+-        </div>
+-      </CalendarWeekProvider>
++        </CalendarWeekProvider>
++      )}
+     </DNDProvider>
+   );
+ };
 diff --git a/apps/frontend/src/components/launches/missing-release.modal.tsx b/apps/frontend/src/components/launches/missing-release.modal.tsx
 index 36478850..57b00c81 100644
 --- a/apps/frontend/src/components/launches/missing-release.modal.tsx
@@ -5671,6 +6150,82 @@ index efcd1f48..07643dc0 100644
          </div>
        )}
      </div>
+diff --git a/apps/frontend/src/components/launches/review.ask.link.tsx b/apps/frontend/src/components/launches/review.ask.link.tsx
+index 3e85ddb2..9722d5c5 100644
+--- a/apps/frontend/src/components/launches/review.ask.link.tsx
++++ b/apps/frontend/src/components/launches/review.ask.link.tsx
+@@ -4,6 +4,8 @@ import { FC, useCallback, useEffect, useRef, useState } from 'react';
+ import { useSearchParams } from 'next/navigation';
+ import { useFetch } from '@gitroom/helpers/utils/custom.fetch';
+ import { useT } from '@gitroom/react/translation/get.transation.service.client';
++import { Button } from '@gitroom/react/form/button';
++import { MessagePage } from '@gitroom/frontend/components/ui/empty.state';
+ import { LoadingComponent } from '@gitroom/frontend/components/layout/loading';
+ 
+ // Opened by the links of the review ask email. The action is sent from the
+@@ -49,38 +51,32 @@ export const ReviewAskLink: FC<{ action: string }> = ({ action }) => {
+     return <LoadingComponent />;
+   }
+ 
++  if (state === 'confirm') {
++    return (
++      <MessagePage
++        title={t('review_ask_stop_title', 'Stop asking me for a review?')}
++      >
++        <Button
++          onClick={send}
++          loading={sending}
++          className="w-full !h-[48px] rounded-[10px]"
++        >
++          {t('review_ask_stop_button', "Don't ask me again")}
++        </Button>
++      </MessagePage>
++    );
++  }
++
+   return (
+-    <div className="text-newTextColor fixed start-0 top-0 w-full h-full flex justify-center items-center p-[20px]">
+-      <div className="flex flex-col items-center gap-[16px] max-w-[420px] p-[24px] rounded-[12px] bg-newBgColorInner border border-newTableBorder text-center">
+-        {state === 'confirm' && (
+-          <>
+-            <div className="text-[16px] font-[600]">
+-              {t('review_ask_stop_title', 'Stop asking me for a review?')}
+-            </div>
+-            <button
+-              type="button"
+-              disabled={sending}
+-              onClick={send}
+-              className="h-[36px] px-[12px] rounded-[8px] bg-btnPrimary text-white text-[13px] font-[500] disabled:opacity-50"
+-            >
+-              {t('review_ask_stop_button', "Don't ask me again")}
+-            </button>
+-          </>
+-        )}
+-        {state === 'done' && (
+-          <div className="text-[16px]">
+-            {t(
++    <MessagePage
++      title={
++        state === 'done'
++          ? t(
+               'review_ask_stop_done',
+               "Done, we won't ask you for a review again."
+-            )}
+-          </div>
+-        )}
+-        {state === 'invalid' && (
+-          <div className="text-[16px]">
+-            {t('review_ask_link_invalid', 'This link is not valid.')}
+-          </div>
+-        )}
+-      </div>
+-    </div>
++            )
++          : t('review_ask_link_invalid', 'This link is not valid.')
++      }
++    />
+   );
+ };
 diff --git a/apps/frontend/src/components/launches/search.posts.modal.tsx b/apps/frontend/src/components/launches/search.posts.modal.tsx
 index b686e48c..dd89b352 100644
 --- a/apps/frontend/src/components/launches/search.posts.modal.tsx
@@ -5757,7 +6312,7 @@ index dc6519a6..88854119 100644
                  </div>
                  {statisticsData?.clicks?.map((p: any) => (
 diff --git a/apps/frontend/src/components/launches/tags.component.tsx b/apps/frontend/src/components/launches/tags.component.tsx
-index 5fa6ed68..b2d64106 100644
+index 5fa6ed68..5daa0f72 100644
 --- a/apps/frontend/src/components/launches/tags.component.tsx
 +++ b/apps/frontend/src/components/launches/tags.component.tsx
 @@ -5,7 +5,6 @@ import { ReactTags } from 'react-tag-autocomplete';
@@ -6021,7 +6576,7 @@ index 5fa6ed68..b2d64106 100644
 -        'text-[10px] font-[500] text-center flex border border-btnSimple rounded-[6px] min-w-[20px] min-h-[20px] w-[20px] h-[20px] justify-center items-center',
 -        value && 'bg-[#1f5eff]'
 +        'text-[10px] font-[500] text-center flex border rounded-[6px] min-w-[20px] min-h-[20px] w-[20px] h-[20px] justify-center items-center',
-+        value ? 'bg-btnPrimary border-btnPrimary' : 'border-textItemBlur/60'
++        value ? 'bg-btnPrimary border-btnPrimary' : 'border-textItemBlur'
        )}
      >
        {value ? <CheckmarkIcon className="text-white" /> : ''}
@@ -7988,7 +8543,7 @@ index 82f313c5..bd49cc22 100644
            Back
          </button>
 diff --git a/apps/frontend/src/components/onboarding/onboarding.modal.tsx b/apps/frontend/src/components/onboarding/onboarding.modal.tsx
-index 0db84a63..9e6cea11 100644
+index 0db84a63..797c10e3 100644
 --- a/apps/frontend/src/components/onboarding/onboarding.modal.tsx
 +++ b/apps/frontend/src/components/onboarding/onboarding.modal.tsx
 @@ -1,8 +1,10 @@
@@ -8040,7 +8595,7 @@ index 0db84a63..9e6cea11 100644
 +              aria-current={step === index + 1 ? 'step' : undefined}
 +              className={clsx(
 +                'w-[36px] h-[4px] rounded-full transition-colors',
-+                step > index ? 'bg-btnPrimary' : 'bg-newColColor'
++                step > index ? 'bg-btnPrimary' : 'bg-textItemBlur opacity-30'
 +              )}
 +            />
 +          ))}
@@ -8694,10 +9249,16 @@ index b23890cd..a180600e 100644
              )}
            >
 diff --git a/apps/frontend/src/components/platform-analytics/platform.analytics.tsx b/apps/frontend/src/components/platform-analytics/platform.analytics.tsx
-index 5c331c1e..891ebe15 100644
+index 5c331c1e..178d9315 100644
 --- a/apps/frontend/src/components/platform-analytics/platform.analytics.tsx
 +++ b/apps/frontend/src/components/platform-analytics/platform.analytics.tsx
-@@ -17,7 +17,6 @@ import { useRouter } from 'next/navigation';
+@@ -13,11 +13,11 @@ import { useFetch } from '@gitroom/helpers/utils/custom.fetch';
+ import { RenderAnalytics } from '@gitroom/frontend/components/platform-analytics/render.analytics';
+ import dayjs from 'dayjs';
+ import { Button } from '@gitroom/react/form/button';
+-import { useRouter } from 'next/navigation';
++import { EmptyState } from '@gitroom/frontend/components/ui/empty.state';
++import { useAddProvider } from '@gitroom/frontend/components/launches/add.provider.component';
  import { useToaster } from '@gitroom/react/toaster/toaster';
  import { useT } from '@gitroom/react/translation/get.transation.service.client';
  import useCookie from 'react-use-cookie';
@@ -8705,25 +9266,78 @@ index 5c331c1e..891ebe15 100644
  import { LoadingComponent } from '@gitroom/frontend/components/layout/loading';
  import {
    suggestedFeatures,
-@@ -119,7 +118,7 @@ export const PlatformAnalytics = () => {
-         <div>
-           <img src="/peoplemarketplace.svg" />
-         </div>
+@@ -43,7 +43,7 @@ const useAnalyticsProviders = (enabled: boolean) => {
+ export const PlatformAnalytics = () => {
+   const fetch = useFetch();
+   const t = useT();
+-  const router = useRouter();
++  const addChannel = useAddProvider();
+ 
+   const [current, setCurrent] = useState(0);
+   const [key, setKey] = useState(7);
+@@ -115,33 +115,34 @@ export const PlatformAnalytics = () => {
+ 
+   if (!sortedIntegrations.length && !isLoading) {
+     return (
+-      <div className="bg-newBgColorInner p-[20px] flex flex-col gap-[15px] transition-all flex-1 justify-center items-center text-center">
+-        <div>
+-          <img src="/peoplemarketplace.svg" />
+-        </div>
 -        <div className="text-[48px]">
-+        <div className="text-[28px] mobile:text-[22px] font-[700] leading-[1.25] text-balance">
-           {t('can_t_show_analytics_yet', "Can't show analytics yet")}
-           <br />
-           {t(
-@@ -128,7 +127,7 @@ export const PlatformAnalytics = () => {
-           )}
-         </div>
-         {!!analyticsProviders.length && (
+-          {t('can_t_show_analytics_yet', "Can't show analytics yet")}
+-          <br />
+-          {t(
+-            'you_have_to_add_social_media_channels',
+-            'You have to add Social Media channels'
+-          )}
+-        </div>
+-        {!!analyticsProviders.length && (
 -          <div className="text-[20px]">
-+          <div className="text-[15px] text-textItemBlur">
-             {t('supported', 'Supported:')}
-             {uniqBy(
-               analyticsProviders.map((p: any) => p.name),
-@@ -149,18 +148,18 @@ export const PlatformAnalytics = () => {
+-            {t('supported', 'Supported:')}
+-            {uniqBy(
+-              analyticsProviders.map((p: any) => p.name),
+-              (p: string) => p.toLowerCase()
+-            ).join(', ')}
+-          </div>
+-        )}
+-        <Button onClick={() => router.push('/launches')}>
+-          {t(
+-            'go_to_the_calendar_to_add_channels',
+-            'Go to the calendar to add channels'
+-          )}
+-        </Button>
++      <div className="bg-newBgColorInner flex-1 flex">
++        <EmptyState
++          title={t('no_analytics_yet', 'No statistics yet')}
++          text={
++            <>
++              {t(
++                'no_analytics_yet_text',
++                'Connect a channel to see how many people your posts reach and how they react.'
++              )}
++              {analyticsProviders.length > 1 && (
++                <div className="mt-[8px] text-[14px]">
++                  {t('supported', 'Supported:')}{' '}
++                  {uniqBy(
++                    analyticsProviders.map((p: any) => p.name),
++                    (p: string) => p.toLowerCase()
++                  ).join(', ')}
++                </div>
++              )}
++            </>
++          }
++        >
++          <Button
++            className="w-full !h-[48px] rounded-[10px]"
++            onClick={addChannel}
++          >
++            {t('add_channel', 'Add Channel')}
++          </Button>
++        </EmptyState>
+       </div>
+     );
+   }
+@@ -149,18 +150,18 @@ export const PlatformAnalytics = () => {
      <>
        <div
          className={clsx(
@@ -8746,7 +9360,7 @@ index 5c331c1e..891ebe15 100644
              >
                <svg
                  xmlns="http://www.w3.org/2000/svg"
-@@ -179,7 +178,7 @@ export const PlatformAnalytics = () => {
+@@ -179,7 +180,7 @@ export const PlatformAnalytics = () => {
                </svg>
              </div>
            </div>
@@ -8755,7 +9369,7 @@ index 5c331c1e..891ebe15 100644
              {sortedIntegrations.map((integration, index) => (
                <div
                  key={integration.id}
-@@ -198,15 +197,12 @@ export const PlatformAnalytics = () => {
+@@ -198,15 +199,12 @@ export const PlatformAnalytics = () => {
                    setCurrent(index);
                  }}
                  className={clsx(
@@ -8775,7 +9389,7 @@ index 5c331c1e..891ebe15 100644
                  <div
                    className={clsx(
                      'relative rounded-full flex justify-center items-center gap-[6px]',
-@@ -240,47 +236,36 @@ export const PlatformAnalytics = () => {
+@@ -240,47 +238,36 @@ export const PlatformAnalytics = () => {
                        ↻
                      </div>
                    )}
@@ -8831,7 +9445,7 @@ index 5c331c1e..891ebe15 100644
                    )}
                  >
                    {integration.name}
-@@ -295,7 +280,7 @@ export const PlatformAnalytics = () => {
+@@ -295,7 +282,7 @@ export const PlatformAnalytics = () => {
            <div className="flex-1 flex flex-col gap-[14px]">
              <div className="flex items-center justify-between gap-[12px] mobile:flex-col mobile:items-stretch">
                <div className="flex flex-col min-w-0">
@@ -8840,7 +9454,7 @@ index 5c331c1e..891ebe15 100644
                    {currentIntegration?.name}
                  </div>
                  <div className="text-[13px] text-textItemBlur">
-@@ -303,17 +288,18 @@ export const PlatformAnalytics = () => {
+@@ -303,17 +290,18 @@ export const PlatformAnalytics = () => {
                    {dayjs().format('MMM D, YYYY')}
                  </div>
                </div>
@@ -8935,6 +9549,32 @@ index 1283f7a3..9ac09746 100644
                      alt={integration.identifier}
                      width={18.41}
                      height={18.41}
+diff --git a/apps/frontend/src/components/preview/comments.components.tsx b/apps/frontend/src/components/preview/comments.components.tsx
+index f7ed3d0e..92d48ce2 100644
+--- a/apps/frontend/src/components/preview/comments.components.tsx
++++ b/apps/frontend/src/components/preview/comments.components.tsx
+@@ -315,7 +315,9 @@ const CommentBody: FC<{ comment: PreviewComment }> = ({ comment }) => {
+         {comment.content}
+       </div>
+       <div className="text-[12px] text-textItemBlur">
+-        {comment.name || t('reviewer', 'Reviewer')} ·{' '}
++        <span className="font-[600]">
++          {comment.name || t('reviewer', 'Reviewer')}
++        </span>{' '}
+         {newDayjs(comment.createdAt).format('MMM D, YYYY HH:mm')}
+       </div>
+     </div>
+diff --git a/apps/frontend/src/components/preview/render.preview.date.tsx b/apps/frontend/src/components/preview/render.preview.date.tsx
+index 83dd3375..200a5b5f 100644
+--- a/apps/frontend/src/components/preview/render.preview.date.tsx
++++ b/apps/frontend/src/components/preview/render.preview.date.tsx
+@@ -4,6 +4,5 @@ import { FC } from 'react';
+ import { fromUtc } from '@gitroom/frontend/components/layout/set.timezone';
+ 
+ export const RenderPreviewDate: FC<{ date: string }> = ({ date }) => {
+-  console.log(date);
+   return <>{fromUtc(date).format('MMMM D, YYYY h:mm A')}</>;
+ };
 diff --git a/apps/frontend/src/components/public-api/public.component.tsx b/apps/frontend/src/components/public-api/public.component.tsx
 index 094b002f..cbd9b579 100644
 --- a/apps/frontend/src/components/public-api/public.component.tsx
@@ -9298,27 +9938,142 @@ index ad764de2..51c8d5a3 100644
            onClick={deleteAccount}
          >
 diff --git a/apps/frontend/src/components/settings/delete-account.link.tsx b/apps/frontend/src/components/settings/delete-account.link.tsx
-index 2e8b0b1d..8db57947 100644
+index 2e8b0b1d..273c93c4 100644
 --- a/apps/frontend/src/components/settings/delete-account.link.tsx
 +++ b/apps/frontend/src/components/settings/delete-account.link.tsx
-@@ -123,7 +123,7 @@ export const DeleteAccountLink: FC<{ token: string; logged: boolean }> = ({
-             <Button
-               onClick={deleteAccount}
-               loading={deleting}
+@@ -5,6 +5,7 @@ import { useFetch } from '@gitroom/helpers/utils/custom.fetch';
+ import { useT } from '@gitroom/react/translation/get.transation.service.client';
+ import { LoadingComponent } from '@gitroom/frontend/components/layout/loading';
+ import { Button } from '@gitroom/react/form/button';
++import { MessagePage } from '@gitroom/frontend/components/ui/empty.state';
+ import { useDeleteAccountConfirm } from '@gitroom/frontend/components/settings/delete-account.component';
+ 
+ interface DeletionLink {
+@@ -92,12 +93,13 @@ export const DeleteAccountLink: FC<{ token: string; logged: boolean }> = ({
+     'This deletion link has expired or is not valid. You can delete your account yourself from Settings in the app, or contact support for a new deletion link.'
+   );
+ 
+-  return (
+-    <div className="text-newTextColor fixed start-0 top-0 w-full h-full flex justify-center items-center p-[20px]">
+-      <div className="flex flex-col items-center gap-[16px] max-w-[420px] p-[24px] rounded-[12px] bg-newBgColorInner border border-newTableBorder text-center">
+-        {state === 'confirm' && (
+-          <>
+-            <div className="text-[14px] font-[600]">
++  if (state === 'confirm') {
++    return (
++      <MessagePage
++        title={t('delete_account_question', 'Delete your account?')}
++        text={
++          <div className="flex flex-col gap-[12px]">
++            <div className="text-newTextColor font-[600] break-words">
+               {t('deletion_link_account', 'Account to delete: {{account}}', {
+                 account: `${link?.email}${
+                   link?.providerName && methods[link.providerName]
+@@ -107,7 +109,7 @@ export const DeleteAccountLink: FC<{ token: string; logged: boolean }> = ({
+                 interpolation: { escapeValue: false },
+               })}
+             </div>
+-            <div className="text-[14px]">
++            <div>
+               {t(
+                 'deletion_link_valid_until',
+                 'This deletion link is valid until {{date}}. If it has expired, you can delete your account yourself from Settings in the app, or contact support for a new deletion link.',
+@@ -120,49 +122,52 @@ export const DeleteAccountLink: FC<{ token: string; logged: boolean }> = ({
+                 }
+               )}
+             </div>
+-            <Button
+-              onClick={deleteAccount}
+-              loading={deleting}
 -              className="!bg-red-700 rounded-[4px]"
-+              className="!bg-[#d02c20] !text-white rounded-[10px]"
-             >
-               {t('delete_account', 'Delete Account')}
-             </Button>
-@@ -154,7 +154,7 @@ export const DeleteAccountLink: FC<{ token: string; logged: boolean }> = ({
-               onClick={() =>
-                 (window.location.href = logged ? '/' : '/auth/login')
-               }
+-            >
+-              {t('delete_account', 'Delete Account')}
+-            </Button>
+-          </>
+-        )}
+-        {state === 'already_deleted' && (
+-          <div className="text-[16px]">
+-            {t(
+-              'account_already_deleted',
+-              'This account has already been deleted.'
+-            )}
+-          </div>
+-        )}
+-        {state === 'deleted' && (
+-          <div className="text-[16px]">
+-            {t('account_deleted', 'Your account has been deleted.')}
+           </div>
+-        )}
+-        {(state === 'expired' || state === 'error') && (
+-          <>
+-            <div className="text-[14px]">
+-              {state === 'error'
+-                ? error ||
+-                  t('could_not_delete_account', 'Could not delete your account')
+-                : expiredText}
+-            </div>
+-            <Button
+-              onClick={() =>
+-                (window.location.href = logged ? '/' : '/auth/login')
+-              }
 -              className="rounded-[4px]"
-+              className="rounded-[10px]"
-             >
-               {logged
-                 ? t('go_to_dashboard', 'Go to dashboard')
+-            >
+-              {logged
+-                ? t('go_to_dashboard', 'Go to dashboard')
+-                : t('sign_in', 'Sign In')}
+-            </Button>
+-          </>
+-        )}
+-      </div>
+-    </div>
++        }
++      >
++        <Button
++          onClick={deleteAccount}
++          loading={deleting}
++          className="w-full !h-[48px] !bg-[#d02c20] !text-white rounded-[10px]"
++        >
++          {t('delete_account', 'Delete Account')}
++        </Button>
++      </MessagePage>
++    );
++  }
++
++  if (state === 'already_deleted' || state === 'deleted') {
++    return (
++      <MessagePage
++        title={
++          state === 'deleted'
++            ? t('account_deleted', 'Your account has been deleted.')
++            : t(
++                'account_already_deleted',
++                'This account has already been deleted.'
++              )
++        }
++      />
++    );
++  }
++
++  return (
++    <MessagePage
++      title={
++        state === 'error'
++          ? t('could_not_delete_account', 'Could not delete your account')
++          : t('link_expired', 'This link no longer works')
++      }
++      text={state === 'error' ? error : expiredText}
++    >
++      <Button
++        onClick={() => (window.location.href = logged ? '/' : '/auth/login')}
++        className="w-full !h-[48px] rounded-[10px]"
++      >
++        {logged
++          ? t('go_to_dashboard', 'Go to dashboard')
++          : t('sign_in', 'Sign In')}
++      </Button>
++    </MessagePage>
+   );
+ };
 diff --git a/apps/frontend/src/components/settings/email-notifications.component.tsx b/apps/frontend/src/components/settings/email-notifications.component.tsx
 index 4dec323c..7a9899fd 100644
 --- a/apps/frontend/src/components/settings/email-notifications.component.tsx
@@ -10202,6 +10957,80 @@ index dca5a6cd..341b4490 100644
      </div>
    );
  };
+diff --git a/apps/frontend/src/components/ui/empty.state.tsx b/apps/frontend/src/components/ui/empty.state.tsx
+new file mode 100644
+index 00000000..6a9c3378
+--- /dev/null
++++ b/apps/frontend/src/components/ui/empty.state.tsx
+@@ -0,0 +1,68 @@
++import { FC, ReactNode } from 'react';
++
++// A page with nothing in it yet, or a page outside the app with one message:
++// the plane of the logo, what is going on, and the one thing to do next.
++export const EmptyState: FC<{
++  title: string;
++  text?: ReactNode;
++  children?: ReactNode;
++}> = ({ title, text, children }) => {
++  return (
++    <div className="m-auto w-full max-w-[400px] px-[20px] py-[40px] flex flex-col items-center text-center">
++      <svg
++        width="148"
++        height="72"
++        viewBox="0 0 148 72"
++        fill="none"
++        aria-hidden="true"
++        className="rtl:-scale-x-100"
++      >
++        <path
++          d="M4 66C40 66 62 58 88 38"
++          className="stroke-textItemBlur"
++          strokeWidth="2.5"
++          strokeLinecap="round"
++          strokeDasharray="0.5 9"
++        />
++        <path d="M144 4L98 25L115 34L144 4Z" fill="#1f5eff" />
++        <path d="M144 4L115 34L124 52L144 4Z" fill="#1f5eff" />
++        <path d="M144 4L115 34L114 47L120 43Z" fill="#b9ccff" />
++      </svg>
++      <h2 className="mt-[24px] text-[22px] leading-[1.25] font-[700] tracking-[-0.01em] text-balance">
++        {title}
++      </h2>
++      {!!text && (
++        <div className="mt-[8px] text-[15px] leading-[1.5] text-textItemBlur text-balance">
++          {text}
++        </div>
++      )}
++      {!!children && <div className="mt-[24px] w-full">{children}</div>}
++    </div>
++  );
++};
++
++// The same message on a page of its own, for the links people open from an
++// email or a message without being in the app
++export const MessagePage: FC<{
++  title: string;
++  text?: ReactNode;
++  children?: ReactNode;
++}> = (props) => (
++  <div className="min-h-dvh w-full flex flex-col bg-newBgColor text-newTextColor">
++    <a
++      href="/"
++      className="self-start m-[20px] flex items-center gap-[10px] text-[18px] font-[700]"
++    >
++      <img
++        src="/brand.svg"
++        width="36"
++        height="36"
++        alt=""
++        className="rounded-[10px]"
++      />
++      SocialFLy
++    </a>
++    <EmptyState {...props} />
++    <div className="h-[76px]" />
++  </div>
++);
 diff --git a/apps/frontend/src/components/ui/icons/index.tsx b/apps/frontend/src/components/ui/icons/index.tsx
 index e22c4802..f9217533 100644
 --- a/apps/frontend/src/components/ui/icons/index.tsx
@@ -10399,10 +11228,27 @@ index 2dfdb54b..9795179c 100644
              <Input
                label="Name"
 diff --git a/apps/frontend/tailwind.config.cjs b/apps/frontend/tailwind.config.cjs
-index 07f1172a..d0823680 100644
+index 07f1172a..fd064449 100644
 --- a/apps/frontend/tailwind.config.cjs
 +++ b/apps/frontend/tailwind.config.cjs
-@@ -94,6 +94,8 @@ module.exports = {
+@@ -81,19 +81,23 @@ module.exports = {
+         newBgColorInner: 'var(--new-bgColorInner)',
+         newBgLineColor: 'var(--new-bgLineColor)',
+         textItemFocused: 'var(--new-textItemFocused)',
+-        textItemBlur: 'var(--new-textItemBlur)',
++        textItemBlur:
++          'color-mix(in srgb, var(--new-textItemBlur) calc(<alpha-value> * 100%), transparent)',
+         boxFocused: 'var(--new-boxFocused)',
+         newTextColor: 'rgb(var(--new-textColor) / <alpha-value>)',
+         blockSeparator: 'var(--new-blockSeparator)',
+         btnSimple: 'var(--new-btn-simple)',
+         btnText: 'var(--new-btn-text)',
+-        btnPrimary: 'var(--new-btn-primary)',
++        btnPrimary:
++          'color-mix(in srgb, var(--new-btn-primary) calc(<alpha-value> * 100%), transparent)',
+         ai: 'var(--new-ai-btn)',
+         boxHover: 'var(--new-box-hover)',
+         newTableBorder: 'var(--new-table-border)',
          newTableHeader: 'var(--new-table-header)',
          newTableText: 'var(--new-table-text)',
          newTableTextFocused: 'var(--new-table-text-focused)',

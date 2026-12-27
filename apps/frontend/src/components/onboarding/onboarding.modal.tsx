@@ -68,7 +68,7 @@ export const OnboardingModal: FC<OnboardingModalProps> = ({ onClose }) => {
               aria-current={step === index + 1 ? 'step' : undefined}
               className={clsx(
                 'w-[36px] h-[4px] rounded-full transition-colors',
-                step > index ? 'bg-btnPrimary' : 'bg-newColColor'
+                step > index ? 'bg-btnPrimary' : 'bg-textItemBlur opacity-30'
               )}
             />
           ))}

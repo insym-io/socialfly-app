@@ -24,6 +24,7 @@ import {
 import { useToaster } from '@gitroom/react/toaster/toaster';
 import { useFireEvents } from '@gitroom/helpers/utils/use.fire.events';
 import { Calendar } from './calendar';
+import { EmptyState } from '@gitroom/frontend/components/ui/empty.state';
 import { useDrag, useDrop } from 'react-dnd';
 import { DNDProvider } from '@gitroom/frontend/components/launches/helpers/dnd.provider';
 import { GeneratorComponent } from './generator/generator';
@@ -500,7 +501,6 @@ export const LaunchesComponent = () => {
   const [reload, setReload] = useState(false);
   const [collapseMenu, setCollapseMenu] = useCookie('collapseMenu', '0');
   const [channelsOpen, setChannelsOpen] = useState(false);
-  const [mode] = useCookie('mode', 'dark');
   const { isLoading, data: integrations, mutate } = useIntegrationList();
 
   const totalNonDisabledChannels = useMemo(() => {
@@ -669,169 +669,161 @@ export const LaunchesComponent = () => {
       <Onboarding />
       <ChannelsAfterPayment integrations={integrations} />
       <HubspotInstalled />
-      <CalendarWeekProvider integrations={sortedIntegrations}>
-        {channelsOpen && (
-          <div
-            className="hidden mobile:block fixed inset-0 bg-newBackdrop opacity-60 z-[149]"
-            onClick={() => setChannelsOpen(false)}
-          />
-        )}
-        <div
-          className={clsx(
-            'flex relative flex-col',
-            collapseMenu === '1' && !channelsOpen
-              ? 'group sidebar w-[84px]'
-              : 'w-[248px]',
-            channelsOpen
-              ? 'mobile:fixed mobile:inset-x-0 mobile:bottom-0 mobile:z-[150] mobile:w-full mobile:max-h-[80vh] mobile:rounded-t-[16px] mobile:overflow-hidden'
-              : 'mobile:hidden'
-          )}
-        >
-          <div
-            className={clsx(
-              'bg-newBgColorInner p-[16px] flex flex-col gap-[16px] transition-all absolute start-0 top-0 w-full h-full mobile:static mobile:h-auto mobile:max-h-[80vh] mobile:pb-[24px] overflow-x-hidden overflow-y-auto scrollbar scrollbar-thumb-fifth scrollbar-track-newBgColor'
+      {!sortedIntegrations.length ? (
+        <div className="bg-newBgColorInner flex-1 flex">
+          <EmptyState
+            title={t('connect_first_channel', 'Connect your first channel')}
+            text={t(
+              'connect_first_channel_text',
+              'Then plan your posts on the calendar, and they go out by themselves.'
             )}
           >
-            <div className="flex items-center">
-              <h2 className="group-[.sidebar]:hidden flex-1 text-[15px] mobile:text-[18px] font-[700]">
-                {t('channels')}
-              </h2>
-              <div
-                onClick={() => setChannelsOpen(false)}
-                className="hidden mobile:flex text-btnText bg-btnSimple rounded-[10px] w-[36px] h-[36px] items-center justify-center cursor-pointer select-none"
-              >
-                <svg
-                  xmlns="http://www.w3.org/2000/svg"
-                  width="12"
-                  height="12"
-                  viewBox="0 0 12 12"
-                  fill="none"
-                >
-                  <path
-                    d="M1 1L11 11M11 1L1 11"
-                    stroke="currentColor"
-                    strokeWidth="1.5"
-                    strokeLinecap="round"
-                  />
-                </svg>
-              </div>
-              <div
-                onClick={() =>
-                  setCollapseMenu(collapseMenu === '1' ? '0' : '1')
-                }
-                className="group-[.sidebar]:rotate-[180deg] group-[.sidebar]:mx-auto mobile:hidden text-textItemBlur hover:text-newTextColor hover:bg-btnSimple rounded-[8px] w-[28px] h-[28px] flex items-center justify-center cursor-pointer select-none"
-              >
-                <svg
-                  xmlns="http://www.w3.org/2000/svg"
-                  width="7"
-                  height="13"
-                  viewBox="0 0 7 13"
-                  fill="none"
-                >
-                  <path
-                    d="M6 11.5L1 6.5L6 1.5"
-                    stroke="currentColor"
-                    strokeWidth="1.5"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                  />
-                </svg>
-              </div>
-            </div>
-            <div className="flex flex-col gap-[8px] group-[.sidebar]:mx-auto group-[.sidebar]:w-[44px]">
-              <div className="flex gap-[8px] group-[.sidebar]:flex-col mobile:hidden">
-                {sortedIntegrations?.length > 0 && <NewPost />}
-                {sortedIntegrations?.length > 0 &&
-                  user?.tier?.ai &&
-                  billingEnabled && <GeneratorComponent />}
-              </div>
-              <AddProviderButton update={() => update(true)} />
-            </div>
-            <div className="gap-[16px] flex flex-col select-none flex-1">
-              {sortedIntegrations.length === 0 &&
-                (collapseMenu === '0' || channelsOpen) && (
-                  <div className="flex-1 max-h-[500px] justify-center items-center flex">
-                    <div className="flex flex-col gap-[12px] text-center">
-                      <img
-                        src={
-                          mode === 'dark'
-                            ? '/no-channels.svg'
-                            : '/no-channels-colors.svg'
-                        }
-                        alt="No channels"
-                        className="mx-auto min-w-[100%]"
-                      />
-                      <div className="font-[600] text-[20px]">
-                        {t('no_channels', 'No channels yet')}
-                      </div>
-                      <div className="text-[14px]">
-                        {t('connect_your_accounts')}
-                      </div>
-                    </div>
-                  </div>
-                )}
-              {menuIntegrations.map((menu) => (
-                <MenuGroupComponent
-                  collapsed={collapseMenu === '1' && !channelsOpen}
-                  changeItemGroup={changeItemGroup}
-                  key={menu.name}
-                  group={menu}
-                  mutate={mutate}
-                  continueIntegration={continueIntegration}
-                  update={update}
-                  refreshChannel={refreshChannel}
-                  totalNonDisabledChannels={totalNonDisabledChannels}
-                />
-              ))}
-            </div>
-            {billingEnabled && user?.isLifetime && (
-              <div className="text-center text-[13px] text-textItemBlur mobile:hidden">
-                {capitalize(user?.tier?.current || '')} tier
-              </div>
-            )}
-          </div>
+            <AddProviderButton primary={true} update={() => update(true)} />
+          </EmptyState>
         </div>
-        <div className="bg-newBgColorInner flex-1 min-w-0 flex-col flex p-[20px] mobile:px-[16px] mobile:py-[12px] gap-[16px] mobile:gap-[12px] mobile:min-h-[440px]">
-          <div className="hidden mobile:flex gap-[8px]">
+      ) : (
+        <CalendarWeekProvider integrations={sortedIntegrations}>
+          {channelsOpen && (
             <div
-              onClick={() => setChannelsOpen(true)}
-              className="cursor-pointer h-[44px] px-[12px] bg-btnSimple text-btnText rounded-[10px] flex items-center gap-[8px] select-none"
+              className="hidden mobile:block fixed inset-0 bg-newBackdrop opacity-60 z-[149]"
+              onClick={() => setChannelsOpen(false)}
+            />
+          )}
+          <div
+            className={clsx(
+              'flex relative flex-col',
+              collapseMenu === '1' && !channelsOpen
+                ? 'group sidebar w-[84px]'
+                : 'w-[248px]',
+              channelsOpen
+                ? 'mobile:fixed mobile:inset-x-0 mobile:bottom-0 mobile:z-[150] mobile:w-full mobile:max-h-[80vh] mobile:rounded-t-[16px] mobile:overflow-hidden'
+                : 'mobile:hidden'
+            )}
+          >
+            <div
+              className={clsx(
+                'bg-newBgColorInner p-[16px] flex flex-col gap-[16px] transition-all absolute start-0 top-0 w-full h-full mobile:static mobile:h-auto mobile:max-h-[80vh] mobile:pb-[24px] overflow-x-hidden overflow-y-auto scrollbar scrollbar-thumb-fifth scrollbar-track-newBgColor'
+              )}
             >
-              <div className="flex -space-x-[10px] rtl:space-x-reverse">
-                {sortedIntegrations.slice(0, 3).map((integration: any) => (
-                  <ImageWithFallback
-                    key={integration.id}
-                    fallbackSrc={`/icons/platforms/${integration.identifier}.png`}
-                    src={integration.picture}
-                    className="rounded-full border-2 border-btnSimple"
-                    alt={integration.identifier}
-                    width={24}
-                    height={24}
+              <div className="flex items-center">
+                <h2 className="group-[.sidebar]:hidden flex-1 text-[15px] mobile:text-[18px] font-[700]">
+                  {t('channels')}
+                </h2>
+                <div
+                  onClick={() => setChannelsOpen(false)}
+                  className="hidden mobile:flex text-btnText bg-btnSimple rounded-[10px] w-[36px] h-[36px] items-center justify-center cursor-pointer select-none"
+                >
+                  <svg
+                    xmlns="http://www.w3.org/2000/svg"
+                    width="12"
+                    height="12"
+                    viewBox="0 0 12 12"
+                    fill="none"
+                  >
+                    <path
+                      d="M1 1L11 11M11 1L1 11"
+                      stroke="currentColor"
+                      strokeWidth="1.5"
+                      strokeLinecap="round"
+                    />
+                  </svg>
+                </div>
+                <div
+                  onClick={() =>
+                    setCollapseMenu(collapseMenu === '1' ? '0' : '1')
+                  }
+                  className="group-[.sidebar]:rotate-[180deg] group-[.sidebar]:mx-auto mobile:hidden text-textItemBlur hover:text-newTextColor hover:bg-btnSimple rounded-[8px] w-[28px] h-[28px] flex items-center justify-center cursor-pointer select-none"
+                >
+                  <svg
+                    xmlns="http://www.w3.org/2000/svg"
+                    width="7"
+                    height="13"
+                    viewBox="0 0 7 13"
+                    fill="none"
+                  >
+                    <path
+                      d="M6 11.5L1 6.5L6 1.5"
+                      stroke="currentColor"
+                      strokeWidth="1.5"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    />
+                  </svg>
+                </div>
+              </div>
+              <div className="flex flex-col gap-[8px] group-[.sidebar]:mx-auto group-[.sidebar]:w-[44px]">
+                <div className="flex gap-[8px] group-[.sidebar]:flex-col mobile:hidden">
+                  {sortedIntegrations?.length > 0 && <NewPost />}
+                  {sortedIntegrations?.length > 0 &&
+                    user?.tier?.ai &&
+                    billingEnabled && <GeneratorComponent />}
+                </div>
+                <AddProviderButton update={() => update(true)} />
+              </div>
+              <div className="gap-[16px] flex flex-col select-none flex-1">
+                {menuIntegrations.map((menu) => (
+                  <MenuGroupComponent
+                    collapsed={collapseMenu === '1' && !channelsOpen}
+                    changeItemGroup={changeItemGroup}
+                    key={menu.name}
+                    group={menu}
+                    mutate={mutate}
+                    continueIntegration={continueIntegration}
+                    update={update}
+                    refreshChannel={refreshChannel}
+                    totalNonDisabledChannels={totalNonDisabledChannels}
                   />
                 ))}
               </div>
-              <div className="text-[14px] font-[500]">
-                {sortedIntegrations.length || t('channels')}
-              </div>
+              {billingEnabled && user?.isLifetime && (
+                <div className="text-center text-[13px] text-textItemBlur mobile:hidden">
+                  {capitalize(user?.tier?.current || '')} tier
+                </div>
+              )}
             </div>
-            {sortedIntegrations?.length > 0 ? (
-              <>
-                <NewPost />
-                {user?.tier?.ai && billingEnabled && <GeneratorComponent />}
-              </>
-            ) : (
-              <div className="flex-1">
-                <AddProviderButton update={() => update(true)} />
+          </div>
+          <div className="bg-newBgColorInner flex-1 min-w-0 flex-col flex p-[20px] mobile:px-[16px] mobile:py-[12px] gap-[16px] mobile:gap-[12px] mobile:min-h-[440px]">
+            <div className="hidden mobile:flex gap-[8px]">
+              <div
+                onClick={() => setChannelsOpen(true)}
+                className="cursor-pointer h-[44px] px-[12px] bg-btnSimple text-btnText rounded-[10px] flex items-center gap-[8px] select-none"
+              >
+                <div className="flex -space-x-[10px] rtl:space-x-reverse">
+                  {sortedIntegrations.slice(0, 3).map((integration: any) => (
+                    <ImageWithFallback
+                      key={integration.id}
+                      fallbackSrc={`/icons/platforms/${integration.identifier}.png`}
+                      src={integration.picture}
+                      className="rounded-full border-2 border-btnSimple"
+                      alt={integration.identifier}
+                      width={24}
+                      height={24}
+                    />
+                  ))}
+                </div>
+                <div className="text-[14px] font-[500]">
+                  {sortedIntegrations.length || t('channels')}
+                </div>
               </div>
-            )}
+              {sortedIntegrations?.length > 0 ? (
+                <>
+                  <NewPost />
+                  {user?.tier?.ai && billingEnabled && <GeneratorComponent />}
+                </>
+              ) : (
+                <div className="flex-1">
+                  <AddProviderButton update={() => update(true)} />
+                </div>
+              )}
+            </div>
+            <ReviewAskBanner />
+            <Filters />
+            <div className="flex-1 flex">
+              <Calendar />
+            </div>
           </div>
-          <ReviewAskBanner />
-          <Filters />
-          <div className="flex-1 flex">
-            <Calendar />
-          </div>
-        </div>
-      </CalendarWeekProvider>
+        </CalendarWeekProvider>
+      )}
     </DNDProvider>
   );
 };

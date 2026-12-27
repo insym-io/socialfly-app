@@ -413,12 +413,13 @@ if subprocess.run(["git", "apply", str(HERE / "features.patch")]).returncode:
     raise SystemExit("features.patch no longer fits, check upstream")
 
 # ---------------------------------------------------------------- nothing left behind
+# (M24.9659 30.4263 is where the drawing of the old wordmark starts)
 left = []
 for path in (p for root in ROOTS for p in root.rglob("*") if p.suffix in (".ts", ".tsx", ".scss", ".json")):
     for i, line in enumerate(path.read_text().split("\n"), 1):
         if re.match(r"\s*(//|\*|/\*|import |\{?/\*)", line):
             continue
-        if re.search(r"\bPostiz\b|postiz\.(com|pro)|gitroom\.com|gitroomhq", line.replace(SOURCE, "")):
+        if re.search(r"\bPostiz\b|postiz\.(com|pro)|gitroom\.com|gitroomhq|M24\.9659 30\.4263", line.replace(SOURCE, "")):
             left.append(f"{path}:{i}: {line.strip()[:140]}")
 if left:
     raise SystemExit("Postiz is still visible in:\n" + "\n".join(left))

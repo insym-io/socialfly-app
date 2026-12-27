@@ -28,7 +28,11 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
       </head>
       <ChangeDirClient />
       <body
-        className={clsx(jakartaSans.className, 'dark text-primary !bg-primary')}
+        className={clsx(
+          jakartaSans.className,
+          cookieStore.get('mode')?.value === 'light' ? 'light' : 'dark',
+          'text-primary !bg-primary'
+        )}
       >
         <VariableContextComponent
           storageProvider={

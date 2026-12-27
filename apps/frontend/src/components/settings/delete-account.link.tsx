@@ -5,6 +5,7 @@ import { useFetch } from '@gitroom/helpers/utils/custom.fetch';
 import { useT } from '@gitroom/react/translation/get.transation.service.client';
 import { LoadingComponent } from '@gitroom/frontend/components/layout/loading';
 import { Button } from '@gitroom/react/form/button';
+import { MessagePage } from '@gitroom/frontend/components/ui/empty.state';
 import { useDeleteAccountConfirm } from '@gitroom/frontend/components/settings/delete-account.component';
 
 interface DeletionLink {
@@ -92,12 +93,13 @@ export const DeleteAccountLink: FC<{ token: string; logged: boolean }> = ({
     'This deletion link has expired or is not valid. You can delete your account yourself from Settings in the app, or contact support for a new deletion link.'
   );
 
-  return (
-    <div className="text-newTextColor fixed start-0 top-0 w-full h-full flex justify-center items-center p-[20px]">
-      <div className="flex flex-col items-center gap-[16px] max-w-[420px] p-[24px] rounded-[12px] bg-newBgColorInner border border-newTableBorder text-center">
-        {state === 'confirm' && (
-          <>
-            <div className="text-[14px] font-[600]">
+  if (state === 'confirm') {
+    return (
+      <MessagePage
+        title={t('delete_account_question', 'Delete your account?')}
+        text={
+          <div className="flex flex-col gap-[12px]">
+            <div className="text-newTextColor font-[600] break-words">
               {t('deletion_link_account', 'Account to delete: {{account}}', {
                 account: `${link?.email}${
                   link?.providerName && methods[link.providerName]
@@ -107,7 +109,7 @@ export const DeleteAccountLink: FC<{ token: string; logged: boolean }> = ({
                 interpolation: { escapeValue: false },
               })}
             </div>
-            <div className="text-[14px]">
+            <div>
               {t(
                 'deletion_link_valid_until',
                 'This deletion link is valid until {{date}}. If it has expired, you can delete your account yourself from Settings in the app, or contact support for a new deletion link.',
@@ -120,49 +122,52 @@ export const DeleteAccountLink: FC<{ token: string; logged: boolean }> = ({
                 }
               )}
             </div>
-            <Button
-              onClick={deleteAccount}
-              loading={deleting}
-              className="!bg-[#d02c20] !text-white rounded-[10px]"
-            >
-              {t('delete_account', 'Delete Account')}
-            </Button>
-          </>
-        )}
-        {state === 'already_deleted' && (
-          <div className="text-[16px]">
-            {t(
-              'account_already_deleted',
-              'This account has already been deleted.'
-            )}
           </div>
-        )}
-        {state === 'deleted' && (
-          <div className="text-[16px]">
-            {t('account_deleted', 'Your account has been deleted.')}
-          </div>
-        )}
-        {(state === 'expired' || state === 'error') && (
-          <>
-            <div className="text-[14px]">
-              {state === 'error'
-                ? error ||
-                  t('could_not_delete_account', 'Could not delete your account')
-                : expiredText}
-            </div>
-            <Button
-              onClick={() =>
-                (window.location.href = logged ? '/' : '/auth/login')
-              }
-              className="rounded-[10px]"
-            >
-              {logged
-                ? t('go_to_dashboard', 'Go to dashboard')
-                : t('sign_in', 'Sign In')}
-            </Button>
-          </>
-        )}
-      </div>
-    </div>
+        }
+      >
+        <Button
+          onClick={deleteAccount}
+          loading={deleting}
+          className="w-full !h-[48px] !bg-[#d02c20] !text-white rounded-[10px]"
+        >
+          {t('delete_account', 'Delete Account')}
+        </Button>
+      </MessagePage>
+    );
+  }
+
+  if (state === 'already_deleted' || state === 'deleted') {
+    return (
+      <MessagePage
+        title={
+          state === 'deleted'
+            ? t('account_deleted', 'Your account has been deleted.')
+            : t(
+                'account_already_deleted',
+                'This account has already been deleted.'
+              )
+        }
+      />
+    );
+  }
+
+  return (
+    <MessagePage
+      title={
+        state === 'error'
+          ? t('could_not_delete_account', 'Could not delete your account')
+          : t('link_expired', 'This link no longer works')
+      }
+      text={state === 'error' ? error : expiredText}
+    >
+      <Button
+        onClick={() => (window.location.href = logged ? '/' : '/auth/login')}
+        className="w-full !h-[48px] rounded-[10px]"
+      >
+        {logged
+          ? t('go_to_dashboard', 'Go to dashboard')
+          : t('sign_in', 'Sign In')}
+      </Button>
+    </MessagePage>
   );
 };

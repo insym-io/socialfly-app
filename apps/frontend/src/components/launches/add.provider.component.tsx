@@ -39,8 +39,9 @@ export const useAddProvider = (update?: () => void, invite?: boolean) => {
 };
 export const AddProviderButton: FC<{
   update?: () => void;
+  primary?: boolean;
 }> = (props) => {
-  const { update } = props;
+  const { update, primary } = props;
   const add = useAddProvider(update);
   const invite = useAddProvider(update, true);
   const t = useT();
@@ -48,7 +49,10 @@ export const AddProviderButton: FC<{
   return (
     <div className="flex group-[.sidebar]:block gap-[8px]">
       <button
-        className="flex-1 group-[.sidebar]:w-[100%] group-[.sidebar]:flex-none text-btnText bg-btnSimple hover:brightness-95 h-[44px] px-[12px] justify-center items-center flex rounded-[10px] gap-[8px]"
+        className={clsx(
+          'flex-1 group-[.sidebar]:w-[100%] group-[.sidebar]:flex-none hover:brightness-95 h-[44px] px-[12px] justify-center items-center flex rounded-[10px] gap-[8px]',
+          primary ? 'bg-btnPrimary text-white' : 'text-btnText bg-btnSimple'
+        )}
         onClick={add}
       >
         <div>
@@ -292,10 +296,7 @@ const ExtensionNotFound: FC = () => {
           type="button"
           className="flex-1"
           onClick={() => {
-            window.open(
-              'https://socialfly.site',
-              '_blank'
-            );
+            window.open('https://socialfly.site', '_blank');
             modals.closeCurrent();
           }}
         >
@@ -453,8 +454,8 @@ const ChromeExtensionWarning: FC<{
           We will store your cookies securely to facilitate the connection.
         </li>
         <li>
-          SocialFLy does not take responsibility for any issues arising or account
-          termination due to the use of this method.
+          SocialFLy does not take responsibility for any issues arising or
+          account termination due to the use of this method.
         </li>
       </ul>
       <div className="flex gap-[10px] mt-[8px]">
@@ -562,7 +563,9 @@ export const AddProviderComponent: FC<{
               >
                 <Web3Providers
                   onComplete={(code, newState) => {
-                    window.location.href = `/integrations/social/${identifier}?code=${encodeURIComponent(code)}&state=${newState}${
+                    window.location.href = `/integrations/social/${identifier}?code=${encodeURIComponent(
+                      code
+                    )}&state=${newState}${
                       onboarding ? '&onboarding=true' : ''
                     }`;
                   }}

@@ -81,13 +81,15 @@ module.exports = {
         newBgColorInner: 'var(--new-bgColorInner)',
         newBgLineColor: 'var(--new-bgLineColor)',
         textItemFocused: 'var(--new-textItemFocused)',
-        textItemBlur: 'var(--new-textItemBlur)',
+        textItemBlur:
+          'color-mix(in srgb, var(--new-textItemBlur) calc(<alpha-value> * 100%), transparent)',
         boxFocused: 'var(--new-boxFocused)',
         newTextColor: 'rgb(var(--new-textColor) / <alpha-value>)',
         blockSeparator: 'var(--new-blockSeparator)',
         btnSimple: 'var(--new-btn-simple)',
         btnText: 'var(--new-btn-text)',
-        btnPrimary: 'var(--new-btn-primary)',
+        btnPrimary:
+          'color-mix(in srgb, var(--new-btn-primary) calc(<alpha-value> * 100%), transparent)',
         ai: 'var(--new-ai-btn)',
         boxHover: 'var(--new-box-hover)',
         newTableBorder: 'var(--new-table-border)',

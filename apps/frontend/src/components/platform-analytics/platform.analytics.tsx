@@ -13,7 +13,8 @@ import { useFetch } from '@gitroom/helpers/utils/custom.fetch';
 import { RenderAnalytics } from '@gitroom/frontend/components/platform-analytics/render.analytics';
 import dayjs from 'dayjs';
 import { Button } from '@gitroom/react/form/button';
-import { useRouter } from 'next/navigation';
+import { EmptyState } from '@gitroom/frontend/components/ui/empty.state';
+import { useAddProvider } from '@gitroom/frontend/components/launches/add.provider.component';
 import { useToaster } from '@gitroom/react/toaster/toaster';
 import { useT } from '@gitroom/react/translation/get.transation.service.client';
 import useCookie from 'react-use-cookie';
@@ -42,7 +43,7 @@ const useAnalyticsProviders = (enabled: boolean) => {
 export const PlatformAnalytics = () => {
   const fetch = useFetch();
   const t = useT();
-  const router = useRouter();
+  const addChannel = useAddProvider();
 
   const [current, setCurrent] = useState(0);
   const [key, setKey] = useState(7);
@@ -114,33 +115,34 @@ export const PlatformAnalytics = () => {
 
   if (!sortedIntegrations.length && !isLoading) {
     return (
-      <div className="bg-newBgColorInner p-[20px] flex flex-col gap-[15px] transition-all flex-1 justify-center items-center text-center">
-        <div>
-          <img src="/peoplemarketplace.svg" />
-        </div>
-        <div className="text-[28px] mobile:text-[22px] font-[700] leading-[1.25] text-balance">
-          {t('can_t_show_analytics_yet', "Can't show analytics yet")}
-          <br />
-          {t(
-            'you_have_to_add_social_media_channels',
-            'You have to add Social Media channels'
-          )}
-        </div>
-        {!!analyticsProviders.length && (
-          <div className="text-[15px] text-textItemBlur">
-            {t('supported', 'Supported:')}
-            {uniqBy(
-              analyticsProviders.map((p: any) => p.name),
-              (p: string) => p.toLowerCase()
-            ).join(', ')}
-          </div>
-        )}
-        <Button onClick={() => router.push('/launches')}>
-          {t(
-            'go_to_the_calendar_to_add_channels',
-            'Go to the calendar to add channels'
-          )}
-        </Button>
+      <div className="bg-newBgColorInner flex-1 flex">
+        <EmptyState
+          title={t('no_analytics_yet', 'No statistics yet')}
+          text={
+            <>
+              {t(
+                'no_analytics_yet_text',
+                'Connect a channel to see how many people your posts reach and how they react.'
+              )}
+              {analyticsProviders.length > 1 && (
+                <div className="mt-[8px] text-[14px]">
+                  {t('supported', 'Supported:')}{' '}
+                  {uniqBy(
+                    analyticsProviders.map((p: any) => p.name),
+                    (p: string) => p.toLowerCase()
+                  ).join(', ')}
+                </div>
+              )}
+            </>
+          }
+        >
+          <Button
+            className="w-full !h-[48px] rounded-[10px]"
+            onClick={addChannel}
+          >
+            {t('add_channel', 'Add Channel')}
+          </Button>
+        </EmptyState>
       </div>
     );
   }
