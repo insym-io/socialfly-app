@@ -292,7 +292,7 @@ export function withContinueProvider<TItem, TSelection>(
           className={clsx(
             'select-none cursor-pointer',
             getSearchText
-              ? 'flex flex-col gap-[6px] max-h-[50vh] overflow-y-auto scrollbar scrollbar-thumb-newColColor scrollbar-track-newBgColorInner'
+              ? 'flex flex-col gap-[6px] max-h-[calc(100dvh-460px)] min-h-[200px] pe-[4px] overflow-y-auto scrollbar scrollbar-thumb-newColColor scrollbar-track-newBgColorInner'
               : 'grid grid-cols-3 justify-items-center gap-[10px]'
           )}
         >

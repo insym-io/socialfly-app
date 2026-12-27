@@ -202,7 +202,7 @@ export const DeletePublishedBar: FC<{
               {t('cancel', 'Cancel')}
             </Button>
             <Button
-              className="!h-[36px] !bg-bad !text-white"
+              className="!h-[36px] !bg-[#d02c20] !text-white"
               disabled={!selected.length || !!progress}
               onClick={state.remove}
             >

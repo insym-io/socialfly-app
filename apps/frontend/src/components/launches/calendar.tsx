@@ -953,7 +953,20 @@ export const ListView = () => {
                         <Tick checked={checked} />
                       </button>
                     )}
-                    <div className="flex-1 min-w-0">
+                    <div
+                      className="flex-1 min-w-0"
+                      // while selecting, a tap on the post selects it instead of opening it
+                      onClickCapture={
+                        picking
+                          ? (event) => {
+                              event.stopPropagation();
+                              if (!deleter.progress) {
+                                deleter.toggle(post.group);
+                              }
+                            }
+                          : undefined
+                      }
+                    >
                       <PostRow post={post} />
                     </div>
                   </div>
