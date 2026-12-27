@@ -1,4 +1,8 @@
 'use client';
+import {
+  SettingsList,
+  SettingsRow,
+} from '@gitroom/frontend/components/settings/settings.list';
 import 'reflect-metadata';
 
 import React, { FC, Fragment, useCallback, useMemo, useState } from 'react';
@@ -166,47 +170,24 @@ export const Sets: FC = () => {
   const t = useT();
 
   return (
-    <div className="flex flex-col">
-      <h3 className="text-[20px]">Sets ({data?.length || 0})</h3>
-      <div className="text-customColor18 mt-[4px]">
-        Manage your content sets for easy reuse across posts.
-      </div>
-      <div className="my-[16px] mt-[16px] bg-sixth border-fifth items-center border rounded-[4px] p-[24px] flex gap-[24px]">
-        <div className="flex flex-col w-full">
-          {!!data?.length && (
-            <div className="grid grid-cols-[2fr,1fr,1fr] w-full gap-y-[10px]">
-              <div>{t('name', 'Name')}</div>
-              <div>{t('edit', 'Edit')}</div>
-              <div>{t('delete', 'Delete')}</div>
-              {data?.map((p: any) => (
-                <Fragment key={p.id}>
-                  <div className="flex flex-col justify-center">{p.name}</div>
-                  <div className="flex flex-col justify-center">
-                    <div>
-                      <Button onClick={addSet(p)}>{t('edit', 'Edit')}</Button>
-                    </div>
-                  </div>
-                  <div className="flex flex-col justify-center">
-                    <div>
-                      <Button onClick={deleteSet(p)}>
-                        {t('delete', 'Delete')}
-                      </Button>
-                    </div>
-                  </div>
-                </Fragment>
-              ))}
-            </div>
-          )}
-          <div>
-            <Button
-              onClick={addSet()}
-              className={clsx((data?.length || 0) > 0 && 'my-[16px]')}
-            >
-              Add a set
-            </Button>
-          </div>
-        </div>
-      </div>
-    </div>
+    <SettingsList
+      title={t('sets', 'Sets')}
+      description={t(
+        'sets_description',
+        'A set keeps channels and content together, so you can start a post from it.'
+      )}
+      addLabel={t('add_a_set', 'Add a set')}
+      onAdd={addSet()}
+      empty={t('no_sets_yet', 'No sets yet.')}
+    >
+      {data?.map((p: any) => (
+        <SettingsRow
+          key={p.id}
+          title={p.name}
+          onEdit={addSet(p)}
+          onDelete={deleteSet(p)}
+        />
+      ))}
+    </SettingsList>
   );
 };

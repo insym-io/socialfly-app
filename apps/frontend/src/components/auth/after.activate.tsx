@@ -1,5 +1,9 @@
 'use client';
 
+import {
+  AuthHeader,
+  authLink,
+} from '@gitroom/frontend/components/auth/auth.header';
 import { useFetch } from '@gitroom/helpers/utils/custom.fetch';
 import { LoadingComponent } from '@gitroom/frontend/components/layout/loading';
 import { useCallback, useEffect, useRef, useState } from 'react';
@@ -48,14 +52,16 @@ export const AfterActivate = () => {
         <LoadingComponent />
       ) : (
         <>
-          This user is already activated,
-          <br />
-          <Link href="/auth/login" className="underline">
-            {t(
-              'click_here_to_go_back_to_login',
-              'Click here to go back to login'
+          <AuthHeader
+            title={t(
+              'account_already_active',
+              'This account is already active'
             )}
-          </Link>
+          >
+            <Link href="/auth/login" className={authLink}>
+              {t('sign_in_1', 'Sign in')}
+            </Link>
+          </AuthHeader>
         </>
       )}
     </>

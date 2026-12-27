@@ -1,5 +1,9 @@
 'use client';
 
+import {
+  AuthHeader,
+  authLink,
+} from '@gitroom/frontend/components/auth/auth.header';
 import { useForm, SubmitHandler, FormProvider } from 'react-hook-form';
 import { useFetch } from '@gitroom/helpers/utils/custom.fetch';
 import Link from 'next/link';
@@ -68,76 +72,54 @@ export function Login() {
   };
   return (
     <FormProvider {...form}>
-      <form className="flex-1 flex" onSubmit={form.handleSubmit(onSubmit)}>
-        <div className="flex flex-col flex-1">
-          <div>
-            <h1 className="text-[32px] leading-[1.15] font-[700] tracking-[-0.02em] text-start">
-              {t('sign_in', 'Sign In')}
-            </h1>
-          </div>
-          <div className="flex flex-col mt-[32px]">
-            <div className="flex flex-col gap-[12px]">
-              <div className="text-textColor">
-                <Input
-                  label="Email"
-                  translationKey="label_email"
-                  {...form.register('email')}
-                  type="email"
-                  placeholder={t('email_address', 'Email Address')}
-                />
-                <Input
-                  label="Password"
-                  translationKey="label_password"
-                  {...form.register('password')}
-                  autoComplete="off"
-                  type="password"
-                  placeholder={t('label_password', 'Password')}
-                />
-              </div>
-              {notActivated && (
-                <div className="bg-amber-500/10 border border-amber-500/30 rounded-[10px] p-4 mb-4">
-                  <p className="text-amber-400 text-sm mb-2">
-                    {t(
-                      'account_not_activated',
-                      'Your account is not activated yet. Please check your email for the activation link.'
-                    )}
-                  </p>
-                  <Link
-                    href="/auth/activate"
-                    className="text-amber-400 underline hover:text-textItemFocused text-sm"
-                  >
-                    {t('resend_activation_email', 'Resend Activation Email')}
-                  </Link>
-                </div>
+      <form onSubmit={form.handleSubmit(onSubmit)}>
+        <AuthHeader title={t('sign_in_to_socialfly', 'Sign in to SocialFLy')} />
+        <Input
+          label="Email"
+          translationKey="label_email"
+          {...form.register('email')}
+          type="email"
+          autoComplete="email"
+          className="!h-[48px]"
+        />
+        <Input
+          label="Password"
+          translationKey="label_password"
+          labelEnd={
+            <Link
+              href="/auth/forgot"
+              className="text-[13px] text-textItemBlur hover:text-newTextColor"
+            >
+              {t('forgot_password_question', 'Forgot password?')}
+            </Link>
+          }
+          {...form.register('password')}
+          type="password"
+          autoComplete="current-password"
+          className="!h-[48px]"
+        />
+        {notActivated && (
+          <div className="border border-newTableBorder bg-newTableHeader rounded-[12px] p-[14px] mb-[16px] text-[14px]">
+            <p className="mb-[6px]">
+              {t(
+                'account_not_activated',
+                'Your account is not activated yet. Please check your email for the activation link.'
               )}
-              <div className="text-center mt-6">
-                <div className="w-full flex">
-                  <Button
-                    type="submit"
-                    className="flex-1 rounded-[10px] !h-[48px]"
-                    loading={loading}
-                  >
-                    {t('sign_in_1', 'Sign in')}
-                  </Button>
-                </div>
-                <p className="mt-4 text-sm">
-                  {t('don_t_have_an_account', "Don't Have An Account?")}&nbsp;
-                  <Link href="/auth" className="underline cursor-pointer">
-                    {t('sign_up', 'Sign Up')}
-                  </Link>
-                </p>
-                <p className="mt-4 text-sm">
-                  <Link
-                    href="/auth/forgot"
-                    className="underline hover:text-textItemFocused cursor-pointer"
-                  >
-                    {t('forgot_password', 'Forgot password')}
-                  </Link>
-                </p>
-              </div>
-            </div>
+            </p>
+            <Link href="/auth/activate" className={authLink}>
+              {t('resend_activation_email', 'Resend Activation Email')}
+            </Link>
           </div>
-        </div>
+        )}
+        <Button type="submit" className="w-full !h-[48px]" loading={loading}>
+          {t('sign_in_1', 'Sign in')}
+        </Button>
+        <p className="mt-[24px] text-center text-[14px] text-textItemBlur">
+          {t('new_to_socialfly', 'New to SocialFLy?')}{' '}
+          <Link href="/auth" className={authLink}>
+            {t('create_an_account', 'Create an account')}
+          </Link>
+        </p>
       </form>
     </FormProvider>
   );

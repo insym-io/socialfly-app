@@ -127,7 +127,7 @@ const ThirdPartyMediaLibraryBrowser: FC<{
                         <VideoFrame url={item.thumbnail || item.url} />
                       ) : (
                         <img
-                          className="w-full h-full object-cover rounded-[4px]"
+                          className="w-full h-full object-cover rounded-[10px]"
                           src={item.thumbnail || item.url}
                           alt={item.name || ''}
                         />

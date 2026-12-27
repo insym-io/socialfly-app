@@ -43,8 +43,10 @@ const AuthenticationComponent = () => {
   }
 
   return (
-    <div className="my-[16px] mt-[16px] bg-sixth border-fifth border rounded-[4px] p-[24px] flex flex-col gap-[24px]">
-      <div className="mt-[4px]">{t('authentication', 'Authentication')}</div>
+    <div className="my-[16px] border-newTableBorder border rounded-[14px] p-[20px] mobile:p-[16px] flex flex-col gap-[24px]">
+      <div className="text-[15px] font-[700]">
+        {t('authentication', 'Authentication')}
+      </div>
       <div className="flex items-center justify-between gap-[24px]">
         <div className="text-[14px]">{method.label}</div>
         {method.showEmail && (

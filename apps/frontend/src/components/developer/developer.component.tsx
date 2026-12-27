@@ -237,12 +237,11 @@ export const DeveloperComponent: FC = () => {
   if (!app && !creating) {
     return (
       <div className="flex flex-col gap-[40px]">
-        <div className="text-[14px] text-textColor leading-[1.7]">
+        <div className="text-[14px] text-textItemBlur leading-[1.6] max-w-[72ch]">
           {t(
             'oauth_app_note_line1',
             'Create an OAuth App to let other SocialFLy users authorize your product to post on their behalf.'
-          )}
-          <br />
+          )}{' '}
           {t(
             'oauth_app_note_line2',
             'After a user completes the OAuth2 flow, you receive a pos_ prefixed token that works everywhere an API Key does — API, MCP, and CLI.'
@@ -254,7 +253,7 @@ export const DeveloperComponent: FC = () => {
               <div className="text-[15px] font-[600]">
                 {t('oauth_application', 'OAuth Application')}
               </div>
-              <div className="text-[13px] text-customColor18 mt-[2px]">
+              <div className="text-[13px] text-textItemBlur mt-[2px]">
                 {t(
                   'create_an_oauth_application',
                   'Create an OAuth application to allow third-party integrations with SocialFLy on behalf of your users.'
@@ -282,12 +281,11 @@ export const DeveloperComponent: FC = () => {
   if (creating && !app) {
     return (
       <div className="flex flex-col gap-[40px]">
-        <div className="text-[14px] text-textColor leading-[1.7]">
+        <div className="text-[14px] text-textItemBlur leading-[1.6] max-w-[72ch]">
           {t(
             'oauth_app_note_line1',
             'Create an OAuth App to let other SocialFLy users authorize your product to post on their behalf.'
-          )}
-          <br />
+          )}{' '}
           {t(
             'oauth_app_note_line2',
             'After a user completes the OAuth2 flow, you receive a pos_ prefixed token that works everywhere an API Key does — API, MCP, and CLI.'
@@ -298,7 +296,7 @@ export const DeveloperComponent: FC = () => {
             <div className="text-[15px] font-[600]">
               {t('create_oauth_app', 'Create OAuth App')}
             </div>
-            <div className="text-[13px] text-customColor18 mt-[2px]">
+            <div className="text-[13px] text-textItemBlur mt-[2px]">
               {t(
                 'fill_in_the_details_for_your_oauth_application',
                 'Fill in the details for your OAuth application.'
@@ -307,7 +305,7 @@ export const DeveloperComponent: FC = () => {
           </div>
           <div className="p-[20px] mobile:p-[14px] flex flex-col gap-[16px]">
             <div className="flex flex-col gap-[6px]">
-              <label className="text-[13px] font-[600] text-customColor18">
+              <label className="text-[13px] font-[600] text-textItemBlur">
                 {t('app_name', 'App Name')} *
               </label>
               <input
@@ -319,7 +317,7 @@ export const DeveloperComponent: FC = () => {
               />
             </div>
             <div className="flex flex-col gap-[6px]">
-              <label className="text-[13px] font-[600] text-customColor18">
+              <label className="text-[13px] font-[600] text-textItemBlur">
                 {t('description', 'Description')}
               </label>
               <textarea
@@ -331,7 +329,7 @@ export const DeveloperComponent: FC = () => {
               />
             </div>
             <div className="flex flex-col gap-[6px]">
-              <label className="text-[13px] font-[600] text-customColor18">
+              <label className="text-[13px] font-[600] text-textItemBlur">
                 {t('profile_picture', 'Profile Picture')}
               </label>
               <div className="flex items-center gap-[12px]">
@@ -342,7 +340,7 @@ export const DeveloperComponent: FC = () => {
                     className="w-[48px] h-[48px] rounded-full object-cover"
                   />
                 ) : (
-                  <div className="w-[48px] h-[48px] rounded-full bg-btnSimple flex items-center justify-center text-customColor18">
+                  <div className="w-[48px] h-[48px] rounded-full bg-btnSimple flex items-center justify-center text-textItemBlur">
                     ?
                   </div>
                 )}
@@ -356,7 +354,7 @@ export const DeveloperComponent: FC = () => {
               </div>
             </div>
             <div className="flex flex-col gap-[6px]">
-              <label className="text-[13px] font-[600] text-customColor18">
+              <label className="text-[13px] font-[600] text-textItemBlur">
                 {t('redirect_url', 'Redirect URL')} *
               </label>
               <input
@@ -391,12 +389,11 @@ export const DeveloperComponent: FC = () => {
   // App exists — show details
   return (
     <div className="flex flex-col gap-[40px]">
-      <div className="text-[14px] text-textColor leading-[1.7]">
+      <div className="text-[14px] text-textItemBlur leading-[1.6] max-w-[72ch]">
         {t(
           'oauth_app_note_line1',
           'Create an OAuth App to let other SocialFLy users authorize your product to post on their behalf.'
-        )}
-        <br />
+        )}{' '}
         {t(
           'oauth_app_note_line2',
           'After a user completes the OAuth2 flow, you receive a pos_ prefixed token that works everywhere an API Key does — API, MCP, and CLI.'
@@ -409,7 +406,7 @@ export const DeveloperComponent: FC = () => {
             <div className="text-[15px] font-[600]">
               {t('oauth_application', 'OAuth Application')}
             </div>
-            <div className="text-[13px] text-customColor18 mt-[2px]">
+            <div className="text-[13px] text-textItemBlur mt-[2px]">
               {t(
                 'manage_your_oauth_application',
                 'Manage your OAuth application for third-party integrations.'
@@ -423,7 +420,7 @@ export const DeveloperComponent: FC = () => {
         {editing ? (
           <div className="p-[20px] mobile:p-[14px] flex flex-col gap-[16px]">
             <div className="flex flex-col gap-[6px]">
-              <label className="text-[13px] font-[600] text-customColor18">
+              <label className="text-[13px] font-[600] text-textItemBlur">
                 {t('app_name', 'App Name')} *
               </label>
               <input
@@ -435,7 +432,7 @@ export const DeveloperComponent: FC = () => {
               />
             </div>
             <div className="flex flex-col gap-[6px]">
-              <label className="text-[13px] font-[600] text-customColor18">
+              <label className="text-[13px] font-[600] text-textItemBlur">
                 {t('description', 'Description')}
               </label>
               <textarea
@@ -447,7 +444,7 @@ export const DeveloperComponent: FC = () => {
               />
             </div>
             <div className="flex flex-col gap-[6px]">
-              <label className="text-[13px] font-[600] text-customColor18">
+              <label className="text-[13px] font-[600] text-textItemBlur">
                 {t('profile_picture', 'Profile Picture')}
               </label>
               <div className="flex items-center gap-[12px]">
@@ -458,7 +455,7 @@ export const DeveloperComponent: FC = () => {
                     className="w-[48px] h-[48px] rounded-full object-cover"
                   />
                 ) : (
-                  <div className="w-[48px] h-[48px] rounded-full bg-btnSimple flex items-center justify-center text-customColor18">
+                  <div className="w-[48px] h-[48px] rounded-full bg-btnSimple flex items-center justify-center text-textItemBlur">
                     ?
                   </div>
                 )}
@@ -472,7 +469,7 @@ export const DeveloperComponent: FC = () => {
               </div>
             </div>
             <div className="flex flex-col gap-[6px]">
-              <label className="text-[13px] font-[600] text-customColor18">
+              <label className="text-[13px] font-[600] text-textItemBlur">
                 {t('redirect_url', 'Redirect URL')} *
               </label>
               <input
@@ -509,21 +506,21 @@ export const DeveloperComponent: FC = () => {
                   className="w-[48px] h-[48px] rounded-full object-cover"
                 />
               ) : (
-                <div className="w-[48px] h-[48px] rounded-full bg-btnSimple flex items-center justify-center text-customColor18 text-[18px] font-[600]">
+                <div className="w-[48px] h-[48px] rounded-full bg-btnSimple flex items-center justify-center text-textItemBlur text-[18px] font-[600]">
                   {app.name?.[0]?.toUpperCase() || '?'}
                 </div>
               )}
               <div>
                 <div className="text-[15px] font-[600]">{app.name}</div>
                 {app.description && (
-                  <div className="text-customColor18 text-[13px]">
+                  <div className="text-textItemBlur text-[13px]">
                     {app.description}
                   </div>
                 )}
               </div>
             </div>
             <div className="flex flex-col gap-[4px]">
-              <div className="text-[13px] font-[600] text-customColor18">
+              <div className="text-[13px] font-[600] text-textItemBlur">
                 {t('redirect_url', 'Redirect URL')}
               </div>
               <div className="text-[14px] break-all">{app.redirectUrl}</div>
@@ -551,7 +548,7 @@ export const DeveloperComponent: FC = () => {
         </div>
         <div className="p-[20px] mobile:p-[14px] flex flex-col gap-[16px]">
           <div className="flex flex-col gap-[6px]">
-            <div className="text-[13px] font-[600] text-customColor18">
+            <div className="text-[13px] font-[600] text-textItemBlur">
               {t('client_id', 'Client ID')}
             </div>
             <div className="bg-newBgColorInner border border-newBorder rounded-[8px] px-[16px] h-[44px] flex items-center overflow-hidden">
@@ -559,7 +556,7 @@ export const DeveloperComponent: FC = () => {
             </div>
           </div>
           <div className="flex flex-col gap-[6px]">
-            <div className="text-[13px] font-[600] text-customColor18">
+            <div className="text-[13px] font-[600] text-textItemBlur">
               {t('client_secret', 'Client Secret')}
             </div>
             <div className="bg-newBgColorInner border border-newBorder rounded-[8px] px-[16px] h-[44px] mobile:h-auto mobile:min-h-[44px] mobile:py-[10px] flex items-center overflow-hidden">
@@ -568,7 +565,7 @@ export const DeveloperComponent: FC = () => {
                   {plaintextSecret}
                 </code>
               ) : (
-                <span className="text-customColor18 text-[13px]">
+                <span className="text-textItemBlur text-[13px]">
                   {t(
                     'secret_only_shown_on_creation',
                     'Secret is only shown on creation or rotation'
@@ -596,7 +593,7 @@ export const DeveloperComponent: FC = () => {
             <button
               type="button"
               onClick={deleteApp}
-              className="cursor-pointer px-[16px] h-[36px] bg-red-600 hover:bg-red-700 text-white transition-colors rounded-[8px] text-[13px] font-[600] flex items-center gap-[6px]"
+              className="cursor-pointer px-[16px] h-[36px] bg-[#d02c20] hover:brightness-110 text-white transition-colors rounded-[8px] text-[13px] font-[600] flex items-center gap-[6px]"
             >
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polyline points="3 6 5 6 21 6" /><path d="M19 6v14a2 2 0 01-2 2H7a2 2 0 01-2-2V6m3 0V4a2 2 0 012-2h4a2 2 0 012 2v2" /></svg>
               {t('delete_app', 'Delete App')}

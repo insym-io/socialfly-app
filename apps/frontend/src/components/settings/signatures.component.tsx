@@ -1,3 +1,7 @@
+import {
+  SettingsList,
+  SettingsRow,
+} from '@gitroom/frontend/components/settings/settings.list';
 import React, { FC, useCallback } from 'react';
 import { useFetch } from '@gitroom/helpers/utils/custom.fetch';
 import useSWR from 'swr';
@@ -59,104 +63,39 @@ export const SignaturesComponent: FC<{
   const t = useT();
 
   return (
-    <div className="flex flex-col">
-      <h3 className="text-[20px]">{t('signatures', 'Signatures')}</h3>
-      <div className="text-customColor18 mt-[4px]">
-        {t(
-          'you_can_add_signatures_to_your_account_to_be_used_in_your_posts',
-          'You can add signatures to your account to be used in your posts.'
-        )}
-      </div>
-      <div className="my-[16px] mt-[16px] bg-sixth border-fifth items-center border rounded-[4px] p-[24px] mobile:p-[12px] flex gap-[24px]">
-        <div className="flex flex-col w-full">
-          {!!data?.length && (
-            <div
-              className={`grid ${
-                !!appendSignature
-                  ? 'grid-cols-[1fr,1fr,1fr,1fr,1fr]'
-                  : 'grid-cols-[1fr,1fr,1fr,1fr]'
-              } mobile:grid-cols-1 w-full gap-y-[10px] mobile:gap-y-[8px]`}
-            >
-              <div className="mobile:hidden">{t('content', 'Content')}</div>
-              <div className="text-center mobile:hidden">
-                {t('auto_add', 'Auto Add?')}
-              </div>
-              {!!appendSignature && (
-                <div className="text-center mobile:hidden">
-                  {t('actions', 'Actions')}
-                </div>
-              )}
-              <div className="text-center mobile:hidden">{t('edit', 'Edit')}</div>
-              <div className="text-center mobile:hidden">
-                {t('delete', 'Delete')}
-              </div>
-              {data?.map((p: any) => (
-                // a row of the table, a card on phones
-                <div
-                  key={p.id}
-                  className="contents mobile:flex mobile:flex-wrap mobile:gap-[8px] mobile:p-[12px] mobile:rounded-[8px] mobile:border mobile:border-newColColor"
-                >
-                  <div className="relative flex-1 me-[20px] overflow-x-hidden mobile:basis-full mobile:me-0">
-                    <div className="absolute start-0 line-clamp-1 top-[50%] -translate-y-[50%] text-ellipsis mobile:static mobile:translate-y-0">
-                      {p.content.slice(0, 15) + '...'}
-                    </div>
-                  </div>
-                  <div className="flex flex-col justify-center relative me-[20px] mobile:basis-full mobile:me-0">
-                    <div className="text-center w-full absolute start-0 line-clamp-1 top-[50%] -translate-y-[50%] mobile:static mobile:translate-y-0 mobile:text-start mobile:text-[12px] mobile:text-newTextColor/60">
-                      <span className="hidden mobile:inline">
-                        {t('auto_add', 'Auto Add?')}{' '}
-                      </span>
-                      {p.autoAdd ? 'Yes' : 'No'}
-                    </div>
-                  </div>
-                  {!!appendSignature && (
-                    <div className="flex justify-center mobile:basis-full">
-                      <Button
-                        className="mobile:w-full mobile:px-[12px]"
-                        onClick={() => appendSignature(p.content)}
-                      >
-                        {t('use_signature', 'Use Signature')}
-                      </Button>
-                    </div>
-                  )}
-                  <div className="flex justify-center mobile:flex-1">
-                    <div className="mobile:w-full">
-                      <Button
-                        className="mobile:w-full mobile:px-[12px]"
-                        onClick={addSignature(p)}
-                      >
-                        {t('edit', 'Edit')}
-                      </Button>
-                    </div>
-                  </div>
-                  <div className="flex justify-center mobile:flex-1">
-                    <div className="mobile:w-full">
-                      <Button
-                        className="mobile:w-full mobile:px-[12px]"
-                        onClick={deleteSignature(p)}
-                      >
-                        {t('delete', 'Delete')}
-                      </Button>
-                    </div>
-                  </div>
-                </div>
-              ))}
-            </div>
-          )}
-          <div>
+    <SettingsList
+      title={t('signatures', 'Signatures')}
+      description={t(
+        'you_can_add_signatures_to_your_account_to_be_used_in_your_posts',
+        'You can add signatures to your account to be used in your posts.'
+      )}
+      addLabel={t('add_a_signature', 'Add a signature')}
+      onAdd={addSignature()}
+      empty={t('no_signatures_yet', 'No signatures yet.')}
+    >
+      {data?.map((p: any) => (
+        <SettingsRow
+          key={p.id}
+          title={p.content}
+          detail={
+            p.autoAdd
+              ? t('added_to_every_post', 'Added to every new post')
+              : undefined
+          }
+          onEdit={addSignature(p)}
+          onDelete={deleteSignature(p)}
+        >
+          {!!appendSignature && (
             <Button
-              onClick={addSignature()}
-              className={clsx(
-                (data?.length || 0) > 0 && 'my-[16px]',
-                'mobile:w-full'
-              )}
+              className="!h-[36px] !px-[14px] !text-[13px]"
+              onClick={() => appendSignature(p.content)}
             >
-              {t('add_a_signature', 'Add a signature')}
+              {t('use_signature', 'Use Signature')}
             </Button>
-          </div>
-        </div>
-      </div>
-    </div>
+          )}
+        </SettingsRow>
+      ))}
+    </SettingsList>
   );
 };
 const details = object().shape({
@@ -203,7 +142,7 @@ const AddOrRemoveSignature: FC<{
   return (
     <FormProvider {...form}>
       <form onSubmit={form.handleSubmit(callBack)}>
-        <div className="relative flex gap-[20px] flex-col flex-1 rounded-[4px] pt-0">
+        <div className="relative flex gap-[20px] flex-col flex-1 rounded-[10px] pt-0">
           <button
             className="outline-none absolute end-[20px] top-[15px] mantine-UnstyledButton-root mantine-ActionIcon-root hover:bg-tableBorder cursor-pointer mantine-Modal-close mantine-1dcetaa"
             type="button"
@@ -225,7 +164,7 @@ const AddOrRemoveSignature: FC<{
             </svg>
           </button>
 
-          <div className="relative bg-customColor2">
+          <div className="relative bg-newBgColorInner">
             <CopilotTextarea
               disableBranding={true}
               className={clsx(
@@ -250,12 +189,8 @@ const AddOrRemoveSignature: FC<{
               setValueAs: (value) => value === 'true',
             })}
           >
-            <option value="false">
-              {t('no', 'No')}
-            </option>
-            <option value="true">
-              {t('yes', 'Yes')}
-            </option>
+            <option value="false">{t('no', 'No')}</option>
+            <option value="true">{t('yes', 'Yes')}</option>
           </Select>
 
           <Button type="submit">{t('save', 'Save')}</Button>

@@ -158,13 +158,13 @@ export const StatisticsModal: FC<{
               </div>
             ) : (
               <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,2fr)_80px] rounded-[12px] overflow-hidden border border-newTableBorder text-[14px]">
-                <div className="bg-newTableHeader px-[12px] py-[8px] text-[12px] font-[500] uppercase text-textItemBlur">
+                <div className="bg-newTableHeader px-[12px] py-[8px] text-[12px] font-[500] text-textItemBlur">
                   {t('short_link', 'Short Link')}
                 </div>
-                <div className="bg-newTableHeader px-[12px] py-[8px] text-[12px] font-[500] uppercase text-textItemBlur">
+                <div className="bg-newTableHeader px-[12px] py-[8px] text-[12px] font-[500] text-textItemBlur">
                   {t('original_link', 'Original Link')}
                 </div>
-                <div className="bg-newTableHeader px-[12px] py-[8px] text-[12px] font-[500] uppercase text-textItemBlur text-end">
+                <div className="bg-newTableHeader px-[12px] py-[8px] text-[12px] font-[500] text-textItemBlur text-end">
                   {t('clicks', 'Clicks')}
                 </div>
                 {statisticsData?.clicks?.map((p: any) => (

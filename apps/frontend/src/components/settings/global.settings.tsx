@@ -1,5 +1,6 @@
 'use client';
 
+import { SourceCodeComponent } from '@gitroom/frontend/components/settings/source.code.component';
 import React from 'react';
 import { useT } from '@gitroom/react/translation/get.transation.service.client';
 import dynamic from 'next/dynamic';
@@ -20,13 +21,16 @@ export const GlobalSettings = () => {
   const t = useT();
   return (
     <div className="flex flex-col">
-      <h3 className="text-[20px]">{t('global_settings', 'Global Settings')}</h3>
+      <h3 className="text-[20px] font-[700] tracking-[-0.01em]">
+        {t('global_settings', 'Global Settings')}
+      </h3>
       <AuthenticationComponent />
       <MetricComponent />
       <EmailNotificationsComponent />
       <ShortlinkPreferenceComponent />
       <AutoLinkPreviewComponent />
       <DeleteAccountComponent />
+      <SourceCodeComponent />
     </div>
   );
 };

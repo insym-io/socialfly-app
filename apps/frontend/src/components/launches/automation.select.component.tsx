@@ -30,7 +30,7 @@ const RunStat: FC<{ label: string; value: number; tone?: string }> = (
   const { label, value, tone } = props;
   return (
     <div className="flex-1 flex flex-col gap-[2px] px-[10px] py-[8px] rounded-[8px] bg-newBgColorInner border border-newTableBorder">
-      <div className="text-[11px] font-[500] uppercase tracking-[0.04em] text-textItemBlur">
+      <div className="text-[12px] font-[500] text-textItemBlur">
         {label}
       </div>
       <div className={clsx('text-[16px] font-[600] tabular-nums', tone)}>
@@ -338,7 +338,7 @@ export const AutomationSelect: FC = () => {
               <div className="flex gap-[8px] items-center min-w-0">
                 <span
                   className={clsx(
-                    'shrink-0 text-[11px] font-[600] uppercase tracking-[0.04em]',
+                    'shrink-0 text-[12px] font-[600]',
                     run.status === 'SENT' && 'text-newTextColor',
                     run.status === 'FAILED' && 'text-red-400',
                     (run.status === 'SKIPPED' || run.status === 'QUEUED') &&

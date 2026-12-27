@@ -15,7 +15,9 @@ export const AppsComponent: FC<{ canManageApps: boolean }> = ({
 
   return (
     <div className="flex flex-col gap-[20px]">
-      <h3 className="text-[20px]">{t('apps', 'Apps')}</h3>
+      <h3 className="text-[20px] font-[700] tracking-[-0.01em]">
+        {t('apps', 'Apps')}
+      </h3>
       {canManageApps && (
         <div className="flex gap-[6px]">
           {(['apps', 'approved_apps'] as const).map((tab) => (
@@ -26,7 +28,7 @@ export const AppsComponent: FC<{ canManageApps: boolean }> = ({
                 'cursor-pointer px-[20px] h-[44px] text-[15px] font-[600] rounded-[8px] transition-colors',
                 current === tab
                   ? 'bg-btnPrimary text-white'
-                  : 'bg-btnSimple text-customColor18 hover:bg-boxHover hover:text-textColor'
+                  : 'bg-btnSimple text-textItemBlur hover:bg-boxHover hover:text-textColor'
               )}
               onClick={() => setSubTab(tab)}
             >

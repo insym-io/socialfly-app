@@ -457,7 +457,7 @@ export const MediaBox: FC<{
       <button
         disabled={loading}
         onClick={() => uploaderRef?.current?.click()}
-        className="relative cursor-pointer bg-btnSimple changeColor flex gap-[8px] h-[44px] px-[18px] justify-center items-center rounded-[8px]"
+        className="relative cursor-pointer bg-btnSimple changeColor flex gap-[8px] h-[44px] px-[18px] justify-center items-center rounded-[10px]"
       >
         {loading ? (
           <div className="absolute left-[50%] top-[50%] -translate-y-[50%] -translate-x-[50%]">
@@ -476,7 +476,7 @@ export const MediaBox: FC<{
       <div className="flex flex-col flex-1">
         <div
           className={clsx(
-            'flex items-center gap-[12px] mobile:flex-wrap',
+            'flex items-center gap-[12px] pb-[9px] mobile:pb-0 mobile:flex-wrap',
             !isLoading &&
               !data?.results?.length &&
               !debouncedSearch &&
@@ -489,7 +489,7 @@ export const MediaBox: FC<{
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder={t('search_media_by_name', 'Search by file name')}
-              className="w-full h-[44px] px-[14px] rounded-[8px] bg-newBgColorInner border border-newColColor text-[14px] outline-none focus:border-btnPrimary"
+              className="w-full h-[44px] px-[14px] rounded-[10px] bg-newBgColorInner border border-newColColor text-[14px] outline-none focus:border-btnPrimary"
             />
           </div>
           <input
@@ -595,11 +595,11 @@ export const MediaBox: FC<{
                 {[...new Array(16)].map((_, i) => (
                   <div
                     className={clsx(
-                      'px-[3px] py-[3px] mobile:p-[6px] float-left rounded-[6px] cursor-pointer w8-max mobile:!w-1/2 mobile:!max-w-[50%] aspect-square'
+                      'px-[3px] py-[3px] mobile:p-[6px] float-left rounded-[10px] cursor-pointer w8-max mobile:!w-1/2 mobile:!max-w-[50%] aspect-square'
                     )}
                     key={i}
                   >
-                    <div className="w-full h-full bg-newSep rounded-[6px] animate-pulse" />
+                    <div className="w-full h-full bg-newSep rounded-[10px] animate-pulse" />
                   </div>
                 ))}
               </>
@@ -620,14 +620,14 @@ export const MediaBox: FC<{
               .map((media: any) => (
                 <div
                   className={clsx(
-                    'group px-[3px] py-[3px] mobile:p-[6px] float-left rounded-[6px] w8-max mobile:!w-1/2 mobile:!max-w-[50%] aspect-square',
+                    'group px-[3px] py-[3px] mobile:p-[6px] float-left rounded-[10px] w8-max mobile:!w-1/2 mobile:!max-w-[50%] aspect-square',
                     !standalone && 'cursor-pointer'
                   )}
                   key={media.id}
                 >
                   <div
                     className={clsx(
-                      'w-full h-full rounded-[6px] border-[4px] relative',
+                      'w-full h-full rounded-[10px] border-[4px] relative',
                       !!selected.find((p) => p.id === media.id)
                         ? 'border-btnPrimary'
                         : 'border-transparent'
@@ -656,7 +656,7 @@ export const MediaBox: FC<{
                     >
                       {media.originalName}
                     </div>
-                    <div className="w-full h-full rounded-[6px] overflow-hidden relative">
+                    <div className="w-full h-full rounded-[10px] overflow-hidden relative">
                       <div className="absolute z-[20] left-[50%] top-[50%] -translate-x-[50%] -translate-y-[50%]">
                         <div
                           onClick={maximize(media)}
@@ -963,7 +963,7 @@ export const MultiMediaComponent: FC<{
               <div className="flex py-[10px] mobile:py-0 mobile:shrink-0 b2 items-center gap-[4px]">
                 <div
                   onClick={showModal}
-                  className="cursor-pointer h-[30px] mobile:h-[40px] mobile:min-w-[40px] rounded-[6px] mobile:rounded-[8px] justify-center items-center flex bg-newColColor mobile:bg-newSettings px-[8px]"
+                  className="cursor-pointer h-[30px] mobile:h-[40px] mobile:min-w-[40px] rounded-[10px] mobile:rounded-[8px] justify-center items-center flex bg-newColColor mobile:bg-newSettings px-[8px]"
                 >
                   <div className="flex gap-[8px] items-center">
                     <div>

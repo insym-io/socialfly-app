@@ -17,63 +17,222 @@ index a14d7a50..89a13466 100644
    @Delete('/:group')
    deletePost(
      @GetOrgFromRequest() org: Organization,
+diff --git a/apps/frontend/src/app/(app)/(site)/err/page.tsx b/apps/frontend/src/app/(app)/(site)/err/page.tsx
+index a2ba0e5c..54f5f289 100644
+--- a/apps/frontend/src/app/(app)/(site)/err/page.tsx
++++ b/apps/frontend/src/app/(app)/(site)/err/page.tsx
+@@ -1,3 +1,5 @@
++export const dynamic = 'force-dynamic';
++
+ import { Metadata } from 'next';
+ import { getT } from '@gitroom/react/translation/get.translation.service.backend';
+ export const metadata: Metadata = {
+@@ -7,11 +9,22 @@ export const metadata: Metadata = {
+ export default async function Page() {
+   const t = await getT();
+   return (
+-    <div>
+-      {t(
+-        'we_are_experiencing_some_difficulty_try_to_refresh_the_page',
+-        'We are experiencing some difficulty, try to refresh the page'
+-      )}
++    <div className="bg-newBgColorInner flex-1 flex flex-col items-center justify-center text-center gap-[20px] p-[24px]">
++      <h2 className="text-[20px] font-[700] text-balance">
++        {t('page_did_not_load', 'This page did not load')}
++      </h2>
++      <p className="max-w-[44ch] text-[15px] leading-[1.5] text-textItemBlur">
++        {t(
++          'we_are_experiencing_some_difficulty_try_to_refresh_the_page',
++          'We are experiencing some difficulty, try to refresh the page'
++        )}
++      </p>
++      <a
++        href="/launches"
++        className="h-[44px] px-[20px] rounded-[10px] bg-btnPrimary text-white text-[14px] font-[600] flex items-center"
++      >
++        {t('go_to_calendar', 'Go to the calendar')}
++      </a>
+     </div>
+   );
+ }
 diff --git a/apps/frontend/src/app/(app)/auth/layout.tsx b/apps/frontend/src/app/(app)/auth/layout.tsx
-index 14ed1043..0ba847d6 100644
+index 14ed1043..52b1d6fd 100644
 --- a/apps/frontend/src/app/(app)/auth/layout.tsx
 +++ b/apps/frontend/src/app/(app)/auth/layout.tsx
-@@ -3,6 +3,7 @@ import { getT } from '@gitroom/react/translation/get.translation.service.backend
+@@ -3,7 +3,6 @@ import { getT } from '@gitroom/react/translation/get.translation.service.backend
  export const dynamic = 'force-dynamic';
  import { ReactNode } from 'react';
  import loadDynamic from 'next/dynamic';
-+import { FlightPanel } from '@gitroom/frontend/components/auth/flight.panel';
- import { LogoTextComponent } from '@gitroom/frontend/components/ui/logo-text.component';
+-import { LogoTextComponent } from '@gitroom/frontend/components/ui/logo-text.component';
  import { MantineWrapper } from '@gitroom/react/helpers/mantine.wrapper';
  import { Toaster } from '@gitroom/react/toaster/toaster';
-@@ -17,27 +18,30 @@ export default async function AuthLayout({
+ const ReturnUrlComponent = loadDynamic(() => import('./return.url.component'));
+@@ -17,28 +16,25 @@ export default async function AuthLayout({
    return (
      <MantineWrapper>
        <Toaster />
 -      <div className="bg-[#0E0E0E] flex flex-1 p-[12px] gap-[12px] min-h-screen w-screen text-white">
 -        {/*<style>{`html, body {overflow-x: hidden;}`}</style>*/}
-+      <div className="bg-newBgColor flex flex-1 p-[12px] mobile:p-0 gap-[12px] min-h-dvh w-full text-newTextColor">
++      <div className="relative overflow-hidden flex flex-1 flex-col items-center min-h-dvh w-full px-[24px] bg-newBgColor text-newTextColor">
          <ReturnUrlComponent />
 -        <div className="flex flex-col py-[40px] px-[20px] flex-1 lg:w-[600px] lg:flex-none rounded-[12px] text-white p-[12px] bg-[#1A1919]">
 -          <div className="w-full max-w-[440px] mx-auto justify-center gap-[20px] h-full flex flex-col text-white">
 -            <LogoTextComponent />
 -            <div className="flex">{children}</div>
-+        <div className="flex flex-col flex-1 lg:w-[560px] lg:flex-none rounded-[20px] mobile:rounded-none px-[24px] py-[28px] bg-newBgColorInner">
-+          <LogoTextComponent />
-+          <div className="w-full max-w-[400px] mx-auto flex-1 flex items-center py-[32px]">
-+            {children}
-+          </div>
-+          <div className="text-[13px] text-textItemBlur">
-+            Open source under AGPL-3.0.{' '}
-+            <a
-+              className="underline hover:text-newTextColor"
-+              href="https://github.com/insym-io/socialfly-app/tree/socialfly"
-+            >
-+              Source code
-+            </a>
-           </div>
-         </div>
+-          </div>
+-        </div>
 -        <div className="text-[36px] flex-1 pt-[88px] hidden lg:flex flex-col items-center">
 -          <div className="text-center">
-+        <div className="relative flex-1 hidden lg:flex items-end rounded-[20px] overflow-hidden bg-[#1f5eff] text-white">
-+          <FlightPanel days={['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']} />
-+          <div className="relative p-[40px] pt-[120px] w-full bg-gradient-to-t from-[#1f5eff] from-40% to-transparent text-[40px] leading-[1.1] font-[700] tracking-[-0.025em]">
-             Plan and publish your social posts
-             <br />
-             from one calendar
-           </div>
+-            Plan and publish your social posts
+-            <br />
+-            from one calendar
+-          </div>
 -          <div className="mt-auto pb-[24px] text-[13px] text-[#A3A3A3]">
 -            Open source under AGPL-3.0.{' '}
 -            <a className="underline" href="https://github.com/insym-io/socialfly-app/tree/socialfly">
 -              Source code
 -            </a>
 -          </div>
-         </div>
+-        </div>
++        <main className="w-full max-w-[360px] flex-1 flex flex-col justify-center py-[48px]">
++          {children}
++        </main>
++        <footer className="pb-[28px] flex gap-[20px] text-[13px] text-textItemBlur">
++          <a
++            className="hover:text-newTextColor"
++            href="https://socialfly.site/terms"
++          >
++            {t('terms_of_service', 'Terms of Service')}
++          </a>
++          <a
++            className="hover:text-newTextColor"
++            href="https://socialfly.site/privacy"
++          >
++            {t('privacy_policy', 'Privacy Policy')}
++          </a>
++        </footer>
        </div>
      </MantineWrapper>
+   );
+diff --git a/apps/frontend/src/app/(app)/auth/login-required/page.tsx b/apps/frontend/src/app/(app)/auth/login-required/page.tsx
+index 9e167388..1ea439fc 100644
+--- a/apps/frontend/src/app/(app)/auth/login-required/page.tsx
++++ b/apps/frontend/src/app/(app)/auth/login-required/page.tsx
+@@ -1,7 +1,16 @@
++import Link from 'next/link';
++import {
++  AuthHeader,
++  authLink,
++} from '@gitroom/frontend/components/auth/auth.header';
++
+ export default async function LoginRequiredPage() {
+   return (
+-    <div className="fixed left-0 top-0 w-full h-full bg-[#121212] z-[100] flex justify-center items-center text-4xl">
+-      Login to use the wizard to generate API code
+-    </div>
++    <AuthHeader title="Sign in first">
++      The wizard writes API code for your own account.{' '}
++      <Link href="/auth/login" className={authLink}>
++        Sign in
++      </Link>
++    </AuthHeader>
+   );
+ }
+diff --git a/apps/frontend/src/app/(app)/error.tsx b/apps/frontend/src/app/(app)/error.tsx
+new file mode 100644
+index 00000000..18a6d78f
+--- /dev/null
++++ b/apps/frontend/src/app/(app)/error.tsx
+@@ -0,0 +1,50 @@
++'use client';
++
++import { useEffect } from 'react';
++import * as Sentry from '@sentry/nextjs';
++
++// Shown instead of a page that crashed. Hard-coded words: the translations
++// may be what crashed.
++export default function ErrorPage({
++  error,
++  reset,
++}: {
++  error: Error;
++  reset: () => void;
++}) {
++  useEffect(() => {
++    Sentry.captureException(error);
++  }, [error]);
++
++  return (
++    <div className="min-h-dvh w-full bg-newBgColor text-newTextColor flex flex-col items-center justify-center text-center gap-[16px] p-[24px]">
++      <img
++        src="/brand.svg"
++        width="48"
++        height="48"
++        alt="SocialFLy"
++        className="rounded-[13px]"
++      />
++      <h1 className="text-[22px] font-[700]">This page stopped working</h1>
++      <p className="max-w-[40ch] text-[15px] leading-[1.5] text-textItemBlur">
++        Your scheduled posts are not affected. Try again, or go back to the
++        calendar.
++      </p>
++      <div className="flex gap-[8px] mt-[8px]">
++        <button
++          type="button"
++          onClick={reset}
++          className="h-[44px] px-[20px] rounded-[10px] bg-btnPrimary text-white text-[14px] font-[600]"
++        >
++          Try again
++        </button>
++        <a
++          href="/launches"
++          className="h-[44px] px-[20px] rounded-[10px] bg-btnSimple text-[14px] font-[600] flex items-center"
++        >
++          Calendar
++        </a>
++      </div>
++    </div>
++  );
++}
+diff --git a/apps/frontend/src/app/(app)/integrations/connect/layout.tsx b/apps/frontend/src/app/(app)/integrations/connect/layout.tsx
+index 1fb970a3..080ddf7d 100644
+--- a/apps/frontend/src/app/(app)/integrations/connect/layout.tsx
++++ b/apps/frontend/src/app/(app)/integrations/connect/layout.tsx
+@@ -13,7 +13,7 @@ export default async function ConnectLinkLayout({
+   // w-full: the page can be taller than a small window, and w-screen then adds
+   // a horizontal scrollbar next to the vertical one
+   return (
+-    <div className="bg-[#0B0A0A] flex flex-1 min-h-screen w-full">
++    <div className="bg-[#0d1320] flex flex-1 min-h-screen w-full">
+       {children}
+     </div>
+   );
+diff --git a/apps/frontend/src/app/(app)/integrations/social/layout.tsx b/apps/frontend/src/app/(app)/integrations/social/layout.tsx
+index af980b6c..3339afe0 100644
+--- a/apps/frontend/src/app/(app)/integrations/social/layout.tsx
++++ b/apps/frontend/src/app/(app)/integrations/social/layout.tsx
+@@ -6,7 +6,7 @@ export default async function IntegrationLayout({
+   children: ReactNode;
+ }) {
+   return (
+-    <div className="bg-[#0B0A0A] flex flex-1 min-h-screen w-screen">
++    <div className="bg-[#0d1320] flex flex-1 min-h-screen w-screen">
+       {children}
+     </div>
+   );
+diff --git a/apps/frontend/src/app/(app)/oauth/authorize/layout.tsx b/apps/frontend/src/app/(app)/oauth/authorize/layout.tsx
+index fd32dcea..ac503af3 100644
+--- a/apps/frontend/src/app/(app)/oauth/authorize/layout.tsx
++++ b/apps/frontend/src/app/(app)/oauth/authorize/layout.tsx
+@@ -11,7 +11,7 @@ export default async function OAuthLayout({
+   children: ReactNode;
+ }) {
+   return (
+-    <div className="bg-[#0B0A0A] flex flex-1 min-h-screen w-screen">
++    <div className="bg-[#0d1320] flex flex-1 min-h-screen w-screen">
+       {children}
+     </div>
+   );
 diff --git a/apps/frontend/src/app/colors.scss b/apps/frontend/src/app/colors.scss
 index 28614776..afc35c0c 100644
 --- a/apps/frontend/src/app/colors.scss
@@ -277,7 +436,7 @@ index 28614776..afc35c0c 100644
      --color-custom2: #f8f8f8;
      --color-custom3: #fff;
 diff --git a/apps/frontend/src/app/global.scss b/apps/frontend/src/app/global.scss
-index 61a057e8..f387ed4f 100644
+index 61a057e8..30e4de8b 100644
 --- a/apps/frontend/src/app/global.scss
 +++ b/apps/frontend/src/app/global.scss
 @@ -16,9 +16,37 @@ body {
@@ -364,7 +523,18 @@ index 61a057e8..f387ed4f 100644
  }
  
  .mantine-Modal-inner {
-@@ -827,11 +838,6 @@ html[dir='rtl'] [dir='ltr'] {
+@@ -817,6 +828,10 @@ html[dir='rtl'] [dir='ltr'] {
+ }
+ 
+ /* native picker icons follow the theme */
++// the browser's own scrollbars and pickers follow the theme
++html:has(body.dark) {
++  color-scheme: dark;
++}
+ .dark input[type='date'],
+ .dark input[type='time'] {
+   color-scheme: dark;
+@@ -827,11 +842,6 @@ html[dir='rtl'] [dir='ltr'] {
    box-shadow: 0 8px 30px 0 rgba(0, 0, 0, 0.5);
  }
  
@@ -377,193 +547,618 @@ index 61a057e8..f387ed4f 100644
  .uppyChange .uppy-Dashboard-inner {
    width: 100% !important;
 diff --git a/apps/frontend/src/components/auth/activate.tsx b/apps/frontend/src/components/auth/activate.tsx
-index 3f3f3cf1..37106790 100644
+index 3f3f3cf1..5eb0f449 100644
 --- a/apps/frontend/src/components/auth/activate.tsx
 +++ b/apps/frontend/src/components/auth/activate.tsx
-@@ -69,7 +69,7 @@ export function Activate() {
+@@ -1,5 +1,9 @@
+ 'use client';
+ 
++import {
++  AuthHeader,
++  authLink,
++} from '@gitroom/frontend/components/auth/auth.header';
+ import { useT } from '@gitroom/react/translation/get.transation.service.client';
+ import { FormProvider, SubmitHandler, useForm } from 'react-hook-form';
+ import { useFetch } from '@gitroom/helpers/utils/custom.fetch';
+@@ -26,7 +30,7 @@ export function Activate() {
+ 
+   useEffect(() => {
+     if (cooldown <= 0) return;
+-    
++
+     const timer = setInterval(() => {
+       setCooldown((prev) => prev - 1);
+     }, 1000);
+@@ -54,7 +58,9 @@ export function Activate() {
+         setStatus('already_activated');
+       } else {
+         form.setError('email', {
+-          message: result.message || t('failed_to_resend', 'Failed to resend activation email'),
++          message:
++            result.message ||
++            t('failed_to_resend', 'Failed to resend activation email'),
+         });
+       }
+     } catch (e) {
+@@ -67,28 +73,21 @@ export function Activate() {
+   };
+ 
    return (
-     <div className="flex flex-col flex-1">
-       <div>
+-    <div className="flex flex-col flex-1">
+-      <div>
 -        <h1 className="text-3xl font-bold text-start mb-4 cursor-pointer">
-+        <h1 className="text-[32px] leading-[1.15] font-[700] tracking-[-0.02em] text-start mb-4">
-           {t('activate_your_account', 'Activate your account')}
-         </h1>
-       </div>
-@@ -101,7 +101,7 @@ export function Activate() {
+-          {t('activate_your_account', 'Activate your account')}
+-        </h1>
+-      </div>
+-      <div className="text-textColor">
+-        {t('thank_you_for_registering', 'Thank you for registering!')}
+-        <br />
++    <div className="flex flex-col">
++      <AuthHeader title={t('check_your_email', 'Check your email')}>
+         {t(
+-          'please_check_your_email_to_activate_your_account',
+-          'Please check your email to activate your account.'
++          'activation_link_sent',
++          'We sent you a link to activate your account.'
+         )}
+-      </div>
++      </AuthHeader>
+ 
+-      <div className="mt-8 border-t border-fifth pt-6">
+-        <h2 className="text-lg font-semibold mb-4">
++      <div className="border-t border-newTableBorder pt-[24px]">
++        <h2 className="text-[15px] font-[700] mb-[16px]">
+           {t('didnt_receive_email', "Didn't receive the email?")}
+         </h2>
+         {status === 'sent' ? (
+-          <div className="flex flex-col gap-4">
+-            <div className="text-green-400">
++          <div className="flex flex-col gap-[8px]">
++            <div className="text-ok text-[14px]">
+               {t(
+                 'activation_email_sent',
+                 'Activation email has been sent! Please check your inbox.'
+@@ -99,55 +98,59 @@ export function Activate() {
+                 {t('resend_available_in', 'You can resend in')} {cooldown}s
+               </p>
              ) : (
-               <Button
-                 onClick={resetToForm}
+-              <Button
+-                onClick={resetToForm}
 -                className="rounded-[10px] !h-[52px]"
-+                className="rounded-[10px] !h-[48px]"
-               >
+-              >
++              <Button onClick={resetToForm} className="!h-[48px]">
                  {t('send_again', 'Send Again')}
                </Button>
-@@ -116,7 +116,7 @@ export function Activate() {
+             )}
+           </div>
+         ) : status === 'already_activated' ? (
+-          <div className="flex flex-col gap-4">
+-            <div className="text-green-400">
++          <div className="flex flex-col gap-[8px]">
++            <div className="text-ok text-[14px]">
+               {t(
+                 'account_already_activated',
+                 'Great news! Your account is already activated.'
                )}
              </div>
              <Link href="/auth/login">
 -              <Button className="rounded-[10px] !h-[52px] w-full">
-+              <Button className="rounded-[10px] !h-[48px] w-full">
++              <Button className="!h-[48px] w-full">
                  {t('go_to_login', 'Go to Login')}
                </Button>
              </Link>
-@@ -133,7 +133,7 @@ export function Activate() {
+           </div>
+         ) : (
+           <FormProvider {...form}>
+-            <form onSubmit={form.handleSubmit(onSubmit)} className="flex flex-col gap-4">
++            <form
++              onSubmit={form.handleSubmit(onSubmit)}
++              className="flex flex-col gap-[8px]"
++            >
+               <Input
+                 label={t('label_email', 'Email')}
+                 translationKey="label_email"
+                 {...form.register('email', { required: true })}
+                 type="email"
+-                placeholder={t('email_address', 'Email Address')}
++                autoComplete="email"
++                className="!h-[48px]"
                />
                <Button
                  type="submit"
 -                className="rounded-[10px] !h-[52px]"
-+                className="rounded-[10px] !h-[48px]"
++                className="!h-[48px]"
                  loading={loading}
                  disabled={cooldown > 0}
                >
-diff --git a/apps/frontend/src/components/auth/flight.panel.tsx b/apps/frontend/src/components/auth/flight.panel.tsx
-new file mode 100644
-index 00000000..7b9683cc
---- /dev/null
-+++ b/apps/frontend/src/components/auth/flight.panel.tsx
-@@ -0,0 +1,67 @@
-+import { FC } from 'react';
-+
-+// Where the flight crosses a day, a planned post waits: [x, y, picture colour]
-+const POSTS: [number, number, string][] = [
-+  [6, 512, '#b9ccff'],
-+  [206, 443, '#ffd9a8'],
-+  [406, 262, '#bfeccb'],
-+];
-+
-+// The picture next to the sign in form: the plane of the logo flies over a week
-+// of planned posts. Decoration only, the words next to it say the same.
-+export const FlightPanel: FC<{ days: string[] }> = ({ days }) => {
-+  return (
-+    <svg
-+      viewBox="0 0 700 760"
-+      preserveAspectRatio="xMidYMid slice"
-+      className="absolute inset-0 w-full h-full"
-+      aria-hidden="true"
-+    >
-+      {days.map((day, index) => (
-+        <g key={day}>
-+          {index > 0 && (
-+            <line
-+              x1={index * 100}
-+              x2={index * 100}
-+              y1="0"
-+              y2="760"
-+              stroke="#fff"
-+              strokeOpacity="0.14"
-+            />
-+          )}
-+          <text
-+            x={index * 100 + 50}
-+            y="52"
-+            textAnchor="middle"
-+            fill="#fff"
-+            fillOpacity="0.7"
-+            fontSize="15"
-+            fontWeight="600"
+                 {cooldown > 0
+-                  ? `${t('resend_available_in', 'You can resend in')} ${cooldown}s`
++                  ? `${t(
++                      'resend_available_in',
++                      'You can resend in'
++                    )} ${cooldown}s`
+                   : t('resend_activation_email', 'Resend Activation Email')}
+               </Button>
+             </form>
+           </FormProvider>
+         )}
+         {status !== 'already_activated' && (
+-          <p className="mt-4 text-sm text-textColor">
++          <p className="mt-[24px] text-center text-[14px] text-textItemBlur">
+             {t('already_activated', 'Already activated?')}&nbsp;
+-            <Link href="/auth/login" className="underline cursor-pointer">
++            <Link href="/auth/login" className={authLink}>
+               {t('sign_in', 'Sign In')}
+             </Link>
+           </p>
+diff --git a/apps/frontend/src/components/auth/after.activate.tsx b/apps/frontend/src/components/auth/after.activate.tsx
+index 70f36c44..017168b1 100644
+--- a/apps/frontend/src/components/auth/after.activate.tsx
++++ b/apps/frontend/src/components/auth/after.activate.tsx
+@@ -1,5 +1,9 @@
+ 'use client';
+ 
++import {
++  AuthHeader,
++  authLink,
++} from '@gitroom/frontend/components/auth/auth.header';
+ import { useFetch } from '@gitroom/helpers/utils/custom.fetch';
+ import { LoadingComponent } from '@gitroom/frontend/components/layout/loading';
+ import { useCallback, useEffect, useRef, useState } from 'react';
+@@ -48,14 +52,16 @@ export const AfterActivate = () => {
+         <LoadingComponent />
+       ) : (
+         <>
+-          This user is already activated,
+-          <br />
+-          <Link href="/auth/login" className="underline">
+-            {t(
+-              'click_here_to_go_back_to_login',
+-              'Click here to go back to login'
++          <AuthHeader
++            title={t(
++              'account_already_active',
++              'This account is already active'
+             )}
+-          </Link>
 +          >
-+            {day}
-+          </text>
-+        </g>
-+      ))}
-+      <path
-+        d="M-20 545 C 150 530 290 470 390 350 S 520 220 588 184"
-+        fill="none"
-+        stroke="#fff"
-+        strokeWidth="3"
-+        strokeLinecap="round"
-+        strokeDasharray="1 11"
-+      />
-+      {POSTS.map(([x, y, colour]) => (
-+        <g key={x} transform={`translate(${x} ${y})`}>
-+          <rect width="88" height="46" rx="10" fill="#fff" />
-+          <rect x="8" y="8" width="30" height="30" rx="7" fill={colour} />
-+          <rect x="45" y="14" width="35" height="6" rx="3" fill="#0d1320" />
-+          <rect x="45" y="26" width="24" height="6" rx="3" fill="#c6d0e4" />
-+        </g>
-+      ))}
-+      <g transform="translate(520 68) scale(0.17)">
-+        <path d="M196 520 828 236 640 800 486 610Z" fill="#fff" />
-+        <path d="M486 610 828 236 420 566 434 752Z" fill="#b9ccff" />
-+      </g>
-+    </svg>
++            <Link href="/auth/login" className={authLink}>
++              {t('sign_in_1', 'Sign in')}
++            </Link>
++          </AuthHeader>
+         </>
+       )}
+     </>
+diff --git a/apps/frontend/src/components/auth/auth.header.tsx b/apps/frontend/src/components/auth/auth.header.tsx
+new file mode 100644
+index 00000000..c7b9d7ba
+--- /dev/null
++++ b/apps/frontend/src/components/auth/auth.header.tsx
+@@ -0,0 +1,53 @@
++import { FC, ReactNode } from 'react';
++
++// The logo, the title and one line under it, on every page before signing in.
++// The dotted line is the way the plane of the logo came.
++export const AuthHeader: FC<{ title: string; children?: ReactNode }> = ({
++  title,
++  children,
++}) => {
++  return (
++    <div className="flex flex-col items-center text-center mb-[32px]">
++      <div className="relative">
++        <svg
++          viewBox="0 0 560 260"
++          className="absolute end-[calc(100%+10px)] top-[34px] w-[560px] h-[260px] hidden lg:block pointer-events-none rtl:-scale-x-100"
++          fill="none"
++          aria-hidden="true"
++        >
++          <defs>
++            <linearGradient id="flight" x1="0" x2="1" y1="0" y2="0">
++              <stop offset="0" stopColor="#1f5eff" stopOpacity="0" />
++              <stop offset="1" stopColor="#1f5eff" />
++            </linearGradient>
++          </defs>
++          <path
++            d="M558 2 C 420 12 280 70 2 256"
++            stroke="url(#flight)"
++            strokeWidth="3"
++            strokeLinecap="round"
++            strokeDasharray="0.5 11"
++          />
++        </svg>
++        <img
++          src="/brand.svg"
++          width="60"
++          height="60"
++          alt="SocialFLy"
++          className="rounded-[16px]"
++        />
++      </div>
++      <h1 className="mt-[24px] text-[28px] leading-[1.2] font-[700] tracking-[-0.02em] text-balance">
++        {title}
++      </h1>
++      {!!children && (
++        <div className="mt-[8px] text-[15px] leading-[1.5] text-textItemBlur text-balance">
++          {children}
++        </div>
++      )}
++    </div>
 +  );
 +};
++
++export const authLink =
++  'font-[600] text-textItemFocused hover:underline underline-offset-2';
 diff --git a/apps/frontend/src/components/auth/forgot-return.tsx b/apps/frontend/src/components/auth/forgot-return.tsx
-index 4b79ab25..c539e3ec 100644
+index 4b79ab25..e0710edc 100644
 --- a/apps/frontend/src/components/auth/forgot-return.tsx
 +++ b/apps/frontend/src/components/auth/forgot-return.tsx
-@@ -52,7 +52,7 @@ export function ForgotReturn({ token }: { token: string }) {
+@@ -1,4 +1,8 @@
+ 'use client';
++import {
++  AuthHeader,
++  authLink,
++} from '@gitroom/frontend/components/auth/auth.header';
+ import { useForm, SubmitHandler, FormProvider } from 'react-hook-form';
+ import { useFetch } from '@gitroom/helpers/utils/custom.fetch';
+ import Link from 'next/link';
+@@ -42,7 +46,10 @@ export function ForgotReturn({ token }: { token: string }) {
+     if (!reset) {
+       form.setError('password', {
+         type: 'manual',
+-        message: t('password_reset_link_expired', 'Your password reset link has expired. Please try again.'),
++        message: t(
++          'password_reset_link_expired',
++          'Your password reset link has expired. Please try again.'
++        ),
+       });
+       return false;
+     }
+@@ -51,57 +58,48 @@ export function ForgotReturn({ token }: { token: string }) {
+   return (
      <FormProvider {...form}>
        <form onSubmit={form.handleSubmit(onSubmit)}>
-         <div>
+-        <div>
 -          <h1 className="text-3xl font-bold text-start mb-4 cursor-pointer">
-+          <h1 className="text-[32px] leading-[1.15] font-[700] tracking-[-0.02em] text-start mb-4">
-             {t('forgot_password_1', 'Forgot Password')}
-           </h1>
-         </div>
+-            {t('forgot_password_1', 'Forgot Password')}
+-          </h1>
+-        </div>
+         {!state ? (
+           <>
+-            <div className="space-y-4 text-textColor">
+-              <Input
+-                label="New Password"
+-                translationKey="label_new_password"
+-                {...form.register('password')}
+-                type="password"
+-                placeholder={t('label_password', 'Password')}
+-              />
+-              <Input
+-                label="Repeat Password"
+-                translationKey="label_repeat_password"
+-                {...form.register('repeatPassword')}
+-                type="password"
+-                placeholder={t('label_repeat_password', 'Repeat Password')}
+-              />
+-            </div>
+-            <div className="text-center mt-6">
+-              <div className="w-full flex">
+-                <Button type="submit" className="flex-1" loading={loading}>
+-                  {t('change_password', 'Change Password')}
+-                </Button>
+-              </div>
+-              <p className="mt-4 text-sm">
+-                <Link href="/auth/login" className="underline cursor-pointer">
+-                  {t('go_back_to_login', 'Go back to login')}
+-                </Link>
+-              </p>
+-            </div>
++            <AuthHeader
++              title={t('choose_a_new_password', 'Choose a new password')}
++            />
++            <Input
++              label="New Password"
++              translationKey="label_new_password"
++              {...form.register('password')}
++              type="password"
++              autoComplete="new-password"
++              className="!h-[48px]"
++            />
++            <Input
++              label="Repeat Password"
++              translationKey="label_repeat_password"
++              {...form.register('repeatPassword')}
++              type="password"
++              autoComplete="new-password"
++              className="!h-[48px]"
++            />
++            <Button
++              type="submit"
++              className="w-full !h-[48px]"
++              loading={loading}
++            >
++              {t('change_password', 'Change Password')}
++            </Button>
+           </>
+         ) : (
+-          <>
+-            <div className="text-start mt-6">
+-              {t(
+-                'we_successfully_reset_your_password_you_can_now_login_with_your',
+-                'We successfully reset your password. You can now login with your'
+-              )}
+-            </div>
+-            <p className="mt-4 text-sm">
+-              <Link href="/auth/login" className="underline cursor-pointer">
+-                {t('go_back_to_login', 'Go back to login')}
+-              </Link>
+-            </p>
+-          </>
++          <AuthHeader title={t('password_changed', 'Password changed')}>
++            {t(
++              'sign_in_with_new_password',
++              'You can now sign in with your new password.'
++            )}
++          </AuthHeader>
+         )}
++        <p className="mt-[24px] text-center text-[14px]">
++          <Link href="/auth/login" className={authLink}>
++            {t('back_to_sign_in', 'Back to sign in')}
++          </Link>
++        </p>
+       </form>
+     </FormProvider>
+   );
 diff --git a/apps/frontend/src/components/auth/forgot.tsx b/apps/frontend/src/components/auth/forgot.tsx
-index 070404b0..4f235917 100644
+index 070404b0..96db7ce5 100644
 --- a/apps/frontend/src/components/auth/forgot.tsx
 +++ b/apps/frontend/src/components/auth/forgot.tsx
-@@ -40,7 +40,7 @@ export function Forgot() {
-       <FormProvider {...form}>
-         <form onSubmit={form.handleSubmit(onSubmit)}>
-           <div>
+@@ -1,5 +1,9 @@
+ 'use client';
+ 
++import {
++  AuthHeader,
++  authLink,
++} from '@gitroom/frontend/components/auth/auth.header';
+ import { useForm, SubmitHandler, FormProvider } from 'react-hook-form';
+ import { useFetch } from '@gitroom/helpers/utils/custom.fetch';
+ import Link from 'next/link';
+@@ -36,58 +40,46 @@ export function Forgot() {
+     setLoading(false);
+   };
+   return (
+-    <div className="flex flex-1 flex-col">
+-      <FormProvider {...form}>
+-        <form onSubmit={form.handleSubmit(onSubmit)}>
+-          <div>
 -            <h1 className="text-3xl font-bold text-start mb-4 cursor-pointer">
-+            <h1 className="text-[32px] leading-[1.15] font-[700] tracking-[-0.02em] text-start mb-4">
-               {t('forgot_password_1', 'Forgot Password')}
-             </h1>
-           </div>
-@@ -57,7 +57,7 @@ export function Forgot() {
-               </div>
-               <div className="text-center mt-6">
-                 <div className="w-full flex">
+-              {t('forgot_password_1', 'Forgot Password')}
+-            </h1>
+-          </div>
+-          {!state ? (
+-            <>
+-              <div className="space-y-4 text-textColor">
+-                <Input
+-                  label="Email"
+-                  translationKey="label_email"
+-                  {...form.register('email')}
+-                  type="email"
+-                  placeholder={t('email_address', 'Email Address')}
+-                />
+-              </div>
+-              <div className="text-center mt-6">
+-                <div className="w-full flex">
 -                  <Button type="submit" className="flex-1 !h-[52px] !rounded-[10px]" loading={loading}>
-+                  <Button type="submit" className="flex-1 !h-[48px] !rounded-[10px]" loading={loading}>
-                     {t(
-                       'send_password_reset_email',
-                       'Send Password Reset Email'
+-                    {t(
+-                      'send_password_reset_email',
+-                      'Send Password Reset Email'
+-                    )}
+-                  </Button>
+-                </div>
+-                <p className="mt-4 text-sm">
+-                  <Link href="/auth/login" className="underline cursor-pointer">
+-                    {t('go_back_to_login', 'Go back to login')}
+-                  </Link>
+-                </p>
+-              </div>
+-            </>
+-          ) : (
+-            <>
+-              <div className="text-start mt-6">
+-                {t(
+-                  'we_have_send_you_an_email_with_a_link_to_reset_your_password',
+-                  'We have send you an email with a link to reset your password.'
+-                )}
+-              </div>
+-              <p className="mt-4 text-sm">
+-                <Link href="/auth/login" className="underline cursor-pointer">
+-                  {t('go_back_to_login', 'Go back to login')}
+-                </Link>
+-              </p>
+-            </>
+-          )}
+-        </form>
+-      </FormProvider>
+-    </div>
++    <FormProvider {...form}>
++      <form onSubmit={form.handleSubmit(onSubmit)}>
++        {!state ? (
++          <>
++            <AuthHeader title={t('reset_your_password', 'Reset your password')}>
++              {t(
++                'reset_password_explanation',
++                'Enter your email and we will send you a link to choose a new one.'
++              )}
++            </AuthHeader>
++            <Input
++              label="Email"
++              translationKey="label_email"
++              {...form.register('email')}
++              type="email"
++              autoComplete="email"
++              className="!h-[48px]"
++            />
++            <Button
++              type="submit"
++              className="w-full !h-[48px]"
++              loading={loading}
++            >
++              {t('send_reset_link', 'Send the link')}
++            </Button>
++          </>
++        ) : (
++          <AuthHeader title={t('check_your_email', 'Check your email')}>
++            {t(
++              'reset_link_on_its_way',
++              'If there is an account for this address, a link to choose a new password is on its way.'
++            )}
++          </AuthHeader>
++        )}
++        <p className="mt-[24px] text-center text-[14px]">
++          <Link href="/auth/login" className={authLink}>
++            {t('back_to_sign_in', 'Back to sign in')}
++          </Link>
++        </p>
++      </form>
++    </FormProvider>
+   );
+ }
 diff --git a/apps/frontend/src/components/auth/login.tsx b/apps/frontend/src/components/auth/login.tsx
-index 3e571bb6..fbf65f25 100644
+index 3e571bb6..be730a59 100644
 --- a/apps/frontend/src/components/auth/login.tsx
 +++ b/apps/frontend/src/components/auth/login.tsx
-@@ -71,7 +71,7 @@ export function Login() {
-       <form className="flex-1 flex" onSubmit={form.handleSubmit(onSubmit)}>
-         <div className="flex flex-col flex-1">
-           <div>
+@@ -1,5 +1,9 @@
+ 'use client';
+ 
++import {
++  AuthHeader,
++  authLink,
++} from '@gitroom/frontend/components/auth/auth.header';
+ import { useForm, SubmitHandler, FormProvider } from 'react-hook-form';
+ import { useFetch } from '@gitroom/helpers/utils/custom.fetch';
+ import Link from 'next/link';
+@@ -68,76 +72,54 @@ export function Login() {
+   };
+   return (
+     <FormProvider {...form}>
+-      <form className="flex-1 flex" onSubmit={form.handleSubmit(onSubmit)}>
+-        <div className="flex flex-col flex-1">
+-          <div>
 -            <h1 className="text-[40px] font-[500] -tracking-[0.8px] text-start cursor-pointer">
-+            <h1 className="text-[32px] leading-[1.15] font-[700] tracking-[-0.02em] text-start">
-               {t('sign_in', 'Sign In')}
-             </h1>
-           </div>
-@@ -104,7 +104,7 @@ export function Login() {
-                   </p>
-                   <Link
-                     href="/auth/activate"
+-              {t('sign_in', 'Sign In')}
+-            </h1>
+-          </div>
+-          <div className="flex flex-col mt-[32px]">
+-            <div className="flex flex-col gap-[12px]">
+-              <div className="text-textColor">
+-                <Input
+-                  label="Email"
+-                  translationKey="label_email"
+-                  {...form.register('email')}
+-                  type="email"
+-                  placeholder={t('email_address', 'Email Address')}
+-                />
+-                <Input
+-                  label="Password"
+-                  translationKey="label_password"
+-                  {...form.register('password')}
+-                  autoComplete="off"
+-                  type="password"
+-                  placeholder={t('label_password', 'Password')}
+-                />
+-              </div>
+-              {notActivated && (
+-                <div className="bg-amber-500/10 border border-amber-500/30 rounded-[10px] p-4 mb-4">
+-                  <p className="text-amber-400 text-sm mb-2">
+-                    {t(
+-                      'account_not_activated',
+-                      'Your account is not activated yet. Please check your email for the activation link.'
+-                    )}
+-                  </p>
+-                  <Link
+-                    href="/auth/activate"
 -                    className="text-amber-400 underline hover:font-bold text-sm"
-+                    className="text-amber-400 underline hover:text-textItemFocused text-sm"
-                   >
-                     {t('resend_activation_email', 'Resend Activation Email')}
-                   </Link>
-@@ -114,7 +114,7 @@ export function Login() {
-                 <div className="w-full flex">
-                   <Button
-                     type="submit"
+-                  >
+-                    {t('resend_activation_email', 'Resend Activation Email')}
+-                  </Link>
+-                </div>
++      <form onSubmit={form.handleSubmit(onSubmit)}>
++        <AuthHeader title={t('sign_in_to_socialfly', 'Sign in to SocialFLy')} />
++        <Input
++          label="Email"
++          translationKey="label_email"
++          {...form.register('email')}
++          type="email"
++          autoComplete="email"
++          className="!h-[48px]"
++        />
++        <Input
++          label="Password"
++          translationKey="label_password"
++          labelEnd={
++            <Link
++              href="/auth/forgot"
++              className="text-[13px] text-textItemBlur hover:text-newTextColor"
++            >
++              {t('forgot_password_question', 'Forgot password?')}
++            </Link>
++          }
++          {...form.register('password')}
++          type="password"
++          autoComplete="current-password"
++          className="!h-[48px]"
++        />
++        {notActivated && (
++          <div className="border border-newTableBorder bg-newTableHeader rounded-[12px] p-[14px] mb-[16px] text-[14px]">
++            <p className="mb-[6px]">
++              {t(
++                'account_not_activated',
++                'Your account is not activated yet. Please check your email for the activation link.'
+               )}
+-              <div className="text-center mt-6">
+-                <div className="w-full flex">
+-                  <Button
+-                    type="submit"
 -                    className="flex-1 rounded-[10px] !h-[52px]"
-+                    className="flex-1 rounded-[10px] !h-[48px]"
-                     loading={loading}
-                   >
-                     {t('sign_in_1', 'Sign in')}
-@@ -129,7 +129,7 @@ export function Login() {
-                 <p className="mt-4 text-sm">
-                   <Link
-                     href="/auth/forgot"
+-                    loading={loading}
+-                  >
+-                    {t('sign_in_1', 'Sign in')}
+-                  </Button>
+-                </div>
+-                <p className="mt-4 text-sm">
+-                  {t('don_t_have_an_account', "Don't Have An Account?")}&nbsp;
+-                  <Link href="/auth" className="underline cursor-pointer">
+-                    {t('sign_up', 'Sign Up')}
+-                  </Link>
+-                </p>
+-                <p className="mt-4 text-sm">
+-                  <Link
+-                    href="/auth/forgot"
 -                    className="underline hover:font-bold cursor-pointer"
-+                    className="underline hover:text-textItemFocused cursor-pointer"
-                   >
-                     {t('forgot_password', 'Forgot password')}
-                   </Link>
+-                  >
+-                    {t('forgot_password', 'Forgot password')}
+-                  </Link>
+-                </p>
+-              </div>
+-            </div>
++            </p>
++            <Link href="/auth/activate" className={authLink}>
++              {t('resend_activation_email', 'Resend Activation Email')}
++            </Link>
+           </div>
+-        </div>
++        )}
++        <Button type="submit" className="w-full !h-[48px]" loading={loading}>
++          {t('sign_in_1', 'Sign in')}
++        </Button>
++        <p className="mt-[24px] text-center text-[14px] text-textItemBlur">
++          {t('new_to_socialfly', 'New to SocialFLy?')}{' '}
++          <Link href="/auth" className={authLink}>
++            {t('create_an_account', 'Create an account')}
++          </Link>
++        </p>
+       </form>
+     </FormProvider>
+   );
 diff --git a/apps/frontend/src/components/auth/login.with.oidc.tsx b/apps/frontend/src/components/auth/login.with.oidc.tsx
 index 4218faba..ed4f40b4 100644
 --- a/apps/frontend/src/components/auth/login.with.oidc.tsx
@@ -578,54 +1173,446 @@ index 4218faba..ed4f40b4 100644
          </h1>
        </div>
 diff --git a/apps/frontend/src/components/auth/register.tsx b/apps/frontend/src/components/auth/register.tsx
-index dd052b01..4ae29f9a 100644
+index dd052b01..40a9660d 100644
 --- a/apps/frontend/src/components/auth/register.tsx
 +++ b/apps/frontend/src/components/auth/register.tsx
-@@ -92,7 +92,7 @@ export function Register() {
+@@ -1,5 +1,9 @@
+ 'use client';
+ 
++import {
++  AuthHeader,
++  authLink,
++} from '@gitroom/frontend/components/auth/auth.header';
+ import { FormProvider, SubmitHandler, useForm } from 'react-hook-form';
+ import { useFetch } from '@gitroom/helpers/utils/custom.fetch';
+ import Link from 'next/link';
+@@ -92,7 +96,10 @@ export function Register() {
            'We could not sign you in. The sign-in may have expired or continued in another browser. Please try again.'
          )}
          <br />
 -        <Link className="underline hover:font-bold" href="/auth/login">
-+        <Link className="underline hover:text-textItemFocused" href="/auth/login">
++        <Link
++          className="underline hover:text-textItemFocused"
++          href="/auth/login"
++        >
            {t('sign_in', 'Sign In')}
          </Link>
        </div>
-@@ -195,7 +195,7 @@ export function RegisterAfter({
-       <form className="flex-1 flex" onSubmit={form.handleSubmit(onSubmit)}>
-         <div className="flex flex-col flex-1">
-           <div>
+@@ -192,92 +199,64 @@ export function RegisterAfter({
+   };
+   return (
+     <FormProvider {...form}>
+-      <form className="flex-1 flex" onSubmit={form.handleSubmit(onSubmit)}>
+-        <div className="flex flex-col flex-1">
+-          <div>
 -            <h1 className="text-[40px] font-[500] -tracking-[0.8px] text-start cursor-pointer">
-+            <h1 className="text-[32px] leading-[1.15] font-[700] tracking-[-0.02em] text-start">
-               {t('sign_up', 'Sign Up')}
-             </h1>
-           </div>
-@@ -238,7 +238,7 @@ export function RegisterAfter({
-                 &nbsp;
-                 <a
-                   href={`https://socialfly.site/terms`}
+-              {t('sign_up', 'Sign Up')}
+-            </h1>
+-          </div>
+-          <div className="flex flex-col text-[14px] mt-[32px]">
+-            <div className="flex flex-col gap-[12px]">
+-              <div className="text-textColor">
+-                {!isAfterProvider && (
+-                  <>
+-                    <Input
+-                      label="Email"
+-                      translationKey="label_email"
+-                      {...form.register('email')}
+-                      type="email"
+-                      placeholder={t('email_address', 'Email Address')}
+-                    />
+-                    <Input
+-                      label="Password"
+-                      translationKey="label_password"
+-                      {...form.register('password')}
+-                      autoComplete="off"
+-                      type="password"
+-                      placeholder={t('label_password', 'Password')}
+-                    />
+-                  </>
+-                )}
+-                <Input
+-                  label="Company"
+-                  translationKey="label_company"
+-                  {...form.register('company')}
+-                  autoComplete="off"
+-                  type="text"
+-                  placeholder={t('label_company', 'Company')}
+-                />
+-              </div>
+-              <div className={clsx('text-[12px]')}>
+-                {t(
+-                  'by_registering_you_agree_to_our',
+-                  'By registering you agree to our'
+-                )}
+-                &nbsp;
+-                <a
+-                  href={`https://socialfly.site/terms`}
 -                  className="underline hover:font-bold"
-+                  className="underline hover:text-textItemFocused"
-                   rel="nofollow"
-                 >
-                   {t('terms_of_service', 'Terms of Service')}
-@@ -248,7 +248,7 @@ export function RegisterAfter({
-                 <a
-                   href={`https://socialfly.site/privacy`}
-                   rel="nofollow"
+-                  rel="nofollow"
+-                >
+-                  {t('terms_of_service', 'Terms of Service')}
+-                </a>
+-                &nbsp;
+-                {t('and', 'and')}&nbsp;
+-                <a
+-                  href={`https://socialfly.site/privacy`}
+-                  rel="nofollow"
 -                  className="underline hover:font-bold"
-+                  className="underline hover:text-textItemFocused"
-                 >
-                   {t('privacy_policy', 'Privacy Policy')}
-                 </a>
-@@ -258,7 +258,7 @@ export function RegisterAfter({
-                 <div className="w-full flex">
-                   <Button
-                     type="submit"
+-                >
+-                  {t('privacy_policy', 'Privacy Policy')}
+-                </a>
+-                &nbsp;
+-              </div>
+-              <div className="text-center mt-6">
+-                <div className="w-full flex">
+-                  <Button
+-                    type="submit"
 -                    className="flex-1 rounded-[10px] !h-[52px]"
-+                    className="flex-1 rounded-[10px] !h-[48px]"
-                     loading={loading}
-                   >
-                     {t('create_account', 'Create Account')}
+-                    loading={loading}
+-                  >
+-                    {t('create_account', 'Create Account')}
+-                  </Button>
+-                </div>
+-                <p className="mt-4 text-sm">
+-                  {t('already_have_an_account', 'Already Have An Account?')}
+-                  &nbsp;
+-                  <Link
+-                    href="/auth/login"
+-                    className="underline  cursor-pointer"
+-                  >
+-                    {t('sign_in', 'Sign In')}
+-                  </Link>
+-                </p>
+-              </div>
+-            </div>
+-          </div>
+-        </div>
++      <form onSubmit={form.handleSubmit(onSubmit)}>
++        <AuthHeader title={t('create_your_account', 'Create your account')} />
++        {!isAfterProvider && (
++          <>
++            <Input
++              label="Email"
++              translationKey="label_email"
++              {...form.register('email')}
++              type="email"
++              autoComplete="email"
++              className="!h-[48px]"
++            />
++            <Input
++              label="Password"
++              translationKey="label_password"
++              {...form.register('password')}
++              type="password"
++              autoComplete="new-password"
++              className="!h-[48px]"
++            />
++          </>
++        )}
++        <Input
++          label="Company"
++          translationKey="label_company"
++          {...form.register('company')}
++          type="text"
++          autoComplete="organization"
++          className="!h-[48px]"
++        />
++        <Button type="submit" className="w-full !h-[48px]" loading={loading}>
++          {t('create_account', 'Create Account')}
++        </Button>
++        <p className="mt-[14px] text-center text-[13px] leading-[1.5] text-textItemBlur text-balance">
++          {t(
++            'by_registering_you_agree_to_our',
++            'By registering you agree to our'
++          )}{' '}
++          <a
++            href="https://socialfly.site/terms"
++            className="underline hover:text-newTextColor"
++          >
++            {t('terms_of_service', 'Terms of Service')}
++          </a>{' '}
++          {t('and', 'and')}{' '}
++          <a
++            href="https://socialfly.site/privacy"
++            className="underline hover:text-newTextColor"
++          >
++            {t('privacy_policy', 'Privacy Policy')}
++          </a>
++        </p>
++        <p className="mt-[24px] text-center text-[14px] text-textItemBlur">
++          {t('have_an_account', 'Already have an account?')}{' '}
++          <Link href="/auth/login" className={authLink}>
++            {t('sign_in_1', 'Sign in')}
++          </Link>
++        </p>
+       </form>
+     </FormProvider>
+   );
+diff --git a/apps/frontend/src/components/automations/automation.preview.tsx b/apps/frontend/src/components/automations/automation.preview.tsx
+index 6edf7c18..5d92459a 100644
+--- a/apps/frontend/src/components/automations/automation.preview.tsx
++++ b/apps/frontend/src/components/automations/automation.preview.tsx
+@@ -71,7 +71,7 @@ export const AutomationPreview: FC<{
+ 
+   const variationsNote = (count: number) =>
+     count > 1 ? (
+-      <span className="text-[11px] text-textItemBlur">
++      <span className="text-[12px] text-textItemBlur">
+         {t('preview_one_of_variations', '1 of {{count}}, picked at random', {
+           count,
+         })}
+@@ -80,12 +80,12 @@ export const AutomationPreview: FC<{
+ 
+   return (
+     <div className="flex flex-col gap-[12px]">
+-      <div className="text-[12px] font-[600] uppercase tracking-[0.04em] text-textItemBlur">
++      <div className="text-[12px] font-[600] text-textItemBlur">
+         {t('preview', 'Preview')}
+       </div>
+       <div className="rounded-[24px] border border-newTableBorder bg-newBgColor p-[14px] flex flex-col gap-[14px]">
+         <div className="flex flex-col gap-[10px]">
+-          <div className="text-[11px] font-[600] uppercase tracking-[0.04em] text-textItemBlur">
++          <div className="text-[12px] font-[600] text-textItemBlur">
+             {t('preview_under_your_post', 'Under your post')}
+           </div>
+           <div className="flex gap-[8px] items-start">
+@@ -110,7 +110,7 @@ export const AutomationPreview: FC<{
+         </div>
+         <div className="h-[1px] bg-newTableBorder" />
+         <div className="flex flex-col gap-[10px]">
+-          <div className="text-[11px] font-[600] uppercase tracking-[0.04em] text-textItemBlur">
++          <div className="text-[12px] font-[600] text-textItemBlur">
+             {t('preview_in_their_messages', 'In their messages')}
+           </div>
+           {dm ? (
+diff --git a/apps/frontend/src/components/automations/automations.tsx b/apps/frontend/src/components/automations/automations.tsx
+index 41e7844d..d730d146 100644
+--- a/apps/frontend/src/components/automations/automations.tsx
++++ b/apps/frontend/src/components/automations/automations.tsx
+@@ -144,7 +144,7 @@ const Stat: FC<{ label: string; value: number; danger?: boolean }> = (
+   const { label, value, danger } = props;
+   return (
+     <div className="flex flex-col items-end min-w-[56px]">
+-      <div className="text-[11px] font-[500] uppercase tracking-[0.04em] text-textItemBlur">
++      <div className="text-[12px] font-[500] text-textItemBlur">
+         {label}
+       </div>
+       <div
+diff --git a/apps/frontend/src/components/autopost/autopost.tsx b/apps/frontend/src/components/autopost/autopost.tsx
+index a9f85234..f7b2ab56 100644
+--- a/apps/frontend/src/components/autopost/autopost.tsx
++++ b/apps/frontend/src/components/autopost/autopost.tsx
+@@ -1,5 +1,9 @@
+ 'use client';
+ 
++import {
++  SettingsList,
++  SettingsRow,
++} from '@gitroom/frontend/components/settings/settings.list';
+ import React, { FC, Fragment, useCallback, useMemo, useState } from 'react';
+ import { useFetch } from '@gitroom/helpers/utils/custom.fetch';
+ import useSWR from 'swr';
+@@ -29,7 +33,9 @@ export const Autopost: FC = () => {
+   const addWebhook = useCallback(
+     (data?: any) => () => {
+       modal.openModal({
+-        title: data ? t('edit_autopost', 'Edit Autopost') : t('add_autopost_title', 'Add Autopost'),
++        title: data
++          ? t('edit_autopost', 'Edit Autopost')
++          : t('add_autopost_title', 'Add Autopost'),
+         withCloseButton: true,
+         children: <AddOrEditWebhook data={data} reload={mutate} />,
+       });
+@@ -51,7 +57,10 @@ export const Autopost: FC = () => {
+           method: 'DELETE',
+         });
+         mutate();
+-        toaster.show(t('webhook_deleted_successfully', 'Webhook deleted successfully'), 'success');
++        toaster.show(
++          t('webhook_deleted_successfully', 'Webhook deleted successfully'),
++          'success'
++        );
+       }
+     },
+     []
+@@ -69,63 +78,34 @@ export const Autopost: FC = () => {
+     [mutate]
+   );
+   return (
+-    <div className="flex flex-col">
+-      <h3 className="text-[20px]">{t('autopost', 'Autopost')}</h3>
+-      <div className="text-customColor18 mt-[4px]">
+-        {t(
+-          'autopost_creates_drafts_from_your_rss_new_items',
+-          'Autopost creates drafts from your RSS new items, review and schedule them from the calendar to publish them'
+-        )}
+-      </div>
+-      <div className="my-[16px] mt-[16px] bg-sixth border-fifth items-center border rounded-[4px] p-[24px] flex gap-[24px]">
+-        <div className="flex flex-col w-full">
+-          {!!data?.length && (
+-            <div className="grid grid-cols-[1fr,1fr,1fr,1fr,1fr] w-full gap-y-[10px]">
+-              <div>{t('title', 'Title')}</div>
+-              <div>{t('url', 'URL')}</div>
+-              <div>{t('edit', 'Edit')}</div>
+-              <div>{t('delete', 'Delete')}</div>
+-              <div>{t('active', 'Active')}</div>
+-              {data?.map((p: any) => (
+-                <Fragment key={p.id}>
+-                  <div className="flex flex-col justify-center">{p.title}</div>
+-                  <div className="flex flex-col justify-center">{p.url}</div>
+-                  <div className="flex flex-col justify-center">
+-                    <div>
+-                      <Button onClick={addWebhook(p)}>
+-                        {t('edit', 'Edit')}
+-                      </Button>
+-                    </div>
+-                  </div>
+-                  <div className="flex flex-col justify-center">
+-                    <div>
+-                      <Button onClick={deleteHook(p)}>
+-                        {t('delete', 'Delete')}
+-                      </Button>
+-                    </div>
+-                  </div>
+-                  <div>
+-                    <Slider
+-                      value={p.active ? 'on' : 'off'}
+-                      onChange={changeActive(p)}
+-                      fill={true}
+-                    />
+-                  </div>
+-                </Fragment>
+-              ))}
+-            </div>
+-          )}
+-          <div>
+-            <Button
+-              onClick={addWebhook()}
+-              className={clsx((data?.length || 0) > 0 && 'my-[16px]')}
+-            >
+-              {t('add_an_autopost', 'Add an autopost')}
+-            </Button>
++    <SettingsList
++      title={t('autopost', 'Autopost')}
++      description={t(
++        'autopost_creates_drafts_from_your_rss_new_items',
++        'Autopost creates drafts from your RSS new items, review and schedule them from the calendar to publish them'
++      )}
++      addLabel={t('add_an_autopost', 'Add an autopost')}
++      onAdd={addWebhook()}
++      empty={t('no_autoposts_yet', 'No feeds yet.')}
++    >
++      {data?.map((p: any) => (
++        <SettingsRow
++          key={p.id}
++          title={p.title}
++          detail={p.url}
++          onEdit={addWebhook(p)}
++          onDelete={deleteHook(p)}
++        >
++          <div className="me-[8px]">
++            <Slider
++              value={p.active ? 'on' : 'off'}
++              onChange={changeActive(p)}
++              fill={true}
++            />
+           </div>
+-        </div>
+-      </div>
+-    </div>
++        </SettingsRow>
++      ))}
++    </SettingsList>
+   );
+ };
+ const details = object().shape({
+@@ -229,24 +209,27 @@ export const AddOrEditWebhook: FC<{
+   });
+   const callBack = useCallback(
+     async (values: any) => {
+-      const response = await fetch(data?.id ? `/autopost/${data?.id}` : '/autopost', {
+-        method: data?.id ? 'PUT' : 'POST',
+-        body: JSON.stringify({
+-          ...(data?.id
+-            ? {
+-                id: data.id,
+-              }
+-            : {}),
+-          ...values,
+-          ...(!syncLast
+-            ? {
+-                lastUrl,
+-              }
+-            : {
+-                lastUrl: '',
+-              }),
+-        }),
+-      });
++      const response = await fetch(
++        data?.id ? `/autopost/${data?.id}` : '/autopost',
++        {
++          method: data?.id ? 'PUT' : 'POST',
++          body: JSON.stringify({
++            ...(data?.id
++              ? {
++                  id: data.id,
++                }
++              : {}),
++            ...values,
++            ...(!syncLast
++              ? {
++                  lastUrl,
++                }
++              : {
++                  lastUrl: '',
++                }),
++          }),
++        }
++      );
+       if (!response.ok) {
+         return;
+       }
+@@ -274,7 +257,10 @@ export const AddOrEditWebhook: FC<{
+       ).json();
+       if (!success) {
+         setValid('');
+-        toast.show(t('could_not_use_rss_feed', 'Could not use this RSS feed'), 'warning');
++        toast.show(
++          t('could_not_use_rss_feed', 'Could not use this RSS feed'),
++          'warning'
++        );
+         return;
+       }
+       toast.show(t('rss_valid', 'RSS valid!'), 'success');
+@@ -288,7 +274,7 @@ export const AddOrEditWebhook: FC<{
+   return (
+     <FormProvider {...form}>
+       <form onSubmit={form.handleSubmit(callBack)}>
+-        <div className="relative flex gap-[20px] flex-col flex-1 rounded-[4px] border border-customColor6 pt-0">
++        <div className="relative flex gap-[20px] flex-col flex-1 pt-0">
+           <div>
+             <Input
+               label="Title"
+@@ -336,13 +322,16 @@ export const AddOrEditWebhook: FC<{
+                 <CopilotTextarea
+                   disableBranding={true}
+                   className={clsx(
+-                    '!min-h-40 !max-h-80 p-2 overflow-x-hidden scrollbar scrollbar-thumb-[#1f5eff] bg-customColor2 outline-none mb-[16px] border-fifth border rounded-[4px]'
++                    '!min-h-40 !max-h-80 p-2 overflow-x-hidden scrollbar scrollbar-thumb-[#1f5eff] bg-newBgColorInner outline-none mb-[16px] border-newTableBorder border rounded-[10px]'
+                   )}
+                   value={content}
+                   onChange={(e) => {
+                     form.setValue('content', e.target.value);
+                   }}
+-                  placeholder={t('write_your_post_placeholder', 'Write your post...')}
++                  placeholder={t(
++                    'write_your_post_placeholder',
++                    'Write your post...'
++                  )}
+                   autosuggestionsConfig={{
+                     textareaPurpose: `Assist me in writing social media post`,
+                     chatApiConfigs: {},
 diff --git a/apps/frontend/src/components/billing/billing.history.component.tsx b/apps/frontend/src/components/billing/billing.history.component.tsx
 index de7774f8..cd3ea509 100644
 --- a/apps/frontend/src/components/billing/billing.history.component.tsx
@@ -706,10 +1693,34 @@ index c6d8bceb..bcd1506c 100644
                xmlns="http://www.w3.org/2000/svg"
                width="24"
 diff --git a/apps/frontend/src/components/developer/developer.component.tsx b/apps/frontend/src/components/developer/developer.component.tsx
-index 832c1207..92cb390d 100644
+index 832c1207..96d217a0 100644
 --- a/apps/frontend/src/components/developer/developer.component.tsx
 +++ b/apps/frontend/src/components/developer/developer.component.tsx
-@@ -268,7 +268,7 @@ export const DeveloperComponent: FC = () => {
+@@ -237,12 +237,11 @@ export const DeveloperComponent: FC = () => {
+   if (!app && !creating) {
+     return (
+       <div className="flex flex-col gap-[40px]">
+-        <div className="text-[14px] text-textColor leading-[1.7]">
++        <div className="text-[14px] text-textItemBlur leading-[1.6] max-w-[72ch]">
+           {t(
+             'oauth_app_note_line1',
+             'Create an OAuth App to let other SocialFLy users authorize your product to post on their behalf.'
+-          )}
+-          <br />
++          )}{' '}
+           {t(
+             'oauth_app_note_line2',
+             'After a user completes the OAuth2 flow, you receive a pos_ prefixed token that works everywhere an API Key does — API, MCP, and CLI.'
+@@ -254,7 +253,7 @@ export const DeveloperComponent: FC = () => {
+               <div className="text-[15px] font-[600]">
+                 {t('oauth_application', 'OAuth Application')}
+               </div>
+-              <div className="text-[13px] text-customColor18 mt-[2px]">
++              <div className="text-[13px] text-textItemBlur mt-[2px]">
+                 {t(
+                   'create_an_oauth_application',
+                   'Create an OAuth application to allow third-party integrations with SocialFLy on behalf of your users.'
+@@ -268,7 +267,7 @@ export const DeveloperComponent: FC = () => {
              <button
                type="button"
                onClick={() => setCreating(true)}
@@ -718,7 +1729,76 @@ index 832c1207..92cb390d 100644
              >
                {t('create_oauth_app', 'Create OAuth App')}
              </button>
-@@ -370,7 +370,7 @@ export const DeveloperComponent: FC = () => {
+@@ -282,12 +281,11 @@ export const DeveloperComponent: FC = () => {
+   if (creating && !app) {
+     return (
+       <div className="flex flex-col gap-[40px]">
+-        <div className="text-[14px] text-textColor leading-[1.7]">
++        <div className="text-[14px] text-textItemBlur leading-[1.6] max-w-[72ch]">
+           {t(
+             'oauth_app_note_line1',
+             'Create an OAuth App to let other SocialFLy users authorize your product to post on their behalf.'
+-          )}
+-          <br />
++          )}{' '}
+           {t(
+             'oauth_app_note_line2',
+             'After a user completes the OAuth2 flow, you receive a pos_ prefixed token that works everywhere an API Key does — API, MCP, and CLI.'
+@@ -298,7 +296,7 @@ export const DeveloperComponent: FC = () => {
+             <div className="text-[15px] font-[600]">
+               {t('create_oauth_app', 'Create OAuth App')}
+             </div>
+-            <div className="text-[13px] text-customColor18 mt-[2px]">
++            <div className="text-[13px] text-textItemBlur mt-[2px]">
+               {t(
+                 'fill_in_the_details_for_your_oauth_application',
+                 'Fill in the details for your OAuth application.'
+@@ -307,7 +305,7 @@ export const DeveloperComponent: FC = () => {
+           </div>
+           <div className="p-[20px] mobile:p-[14px] flex flex-col gap-[16px]">
+             <div className="flex flex-col gap-[6px]">
+-              <label className="text-[13px] font-[600] text-customColor18">
++              <label className="text-[13px] font-[600] text-textItemBlur">
+                 {t('app_name', 'App Name')} *
+               </label>
+               <input
+@@ -319,7 +317,7 @@ export const DeveloperComponent: FC = () => {
+               />
+             </div>
+             <div className="flex flex-col gap-[6px]">
+-              <label className="text-[13px] font-[600] text-customColor18">
++              <label className="text-[13px] font-[600] text-textItemBlur">
+                 {t('description', 'Description')}
+               </label>
+               <textarea
+@@ -331,7 +329,7 @@ export const DeveloperComponent: FC = () => {
+               />
+             </div>
+             <div className="flex flex-col gap-[6px]">
+-              <label className="text-[13px] font-[600] text-customColor18">
++              <label className="text-[13px] font-[600] text-textItemBlur">
+                 {t('profile_picture', 'Profile Picture')}
+               </label>
+               <div className="flex items-center gap-[12px]">
+@@ -342,7 +340,7 @@ export const DeveloperComponent: FC = () => {
+                     className="w-[48px] h-[48px] rounded-full object-cover"
+                   />
+                 ) : (
+-                  <div className="w-[48px] h-[48px] rounded-full bg-btnSimple flex items-center justify-center text-customColor18">
++                  <div className="w-[48px] h-[48px] rounded-full bg-btnSimple flex items-center justify-center text-textItemBlur">
+                     ?
+                   </div>
+                 )}
+@@ -356,7 +354,7 @@ export const DeveloperComponent: FC = () => {
+               </div>
+             </div>
+             <div className="flex flex-col gap-[6px]">
+-              <label className="text-[13px] font-[600] text-customColor18">
++              <label className="text-[13px] font-[600] text-textItemBlur">
+                 {t('redirect_url', 'Redirect URL')} *
+               </label>
+               <input
+@@ -370,7 +368,7 @@ export const DeveloperComponent: FC = () => {
                <button
                  type="button"
                  onClick={createApp}
@@ -727,7 +1807,76 @@ index 832c1207..92cb390d 100644
                >
                  {t('create', 'Create')}
                </button>
-@@ -486,7 +486,7 @@ export const DeveloperComponent: FC = () => {
+@@ -391,12 +389,11 @@ export const DeveloperComponent: FC = () => {
+   // App exists — show details
+   return (
+     <div className="flex flex-col gap-[40px]">
+-      <div className="text-[14px] text-textColor leading-[1.7]">
++      <div className="text-[14px] text-textItemBlur leading-[1.6] max-w-[72ch]">
+         {t(
+           'oauth_app_note_line1',
+           'Create an OAuth App to let other SocialFLy users authorize your product to post on their behalf.'
+-        )}
+-        <br />
++        )}{' '}
+         {t(
+           'oauth_app_note_line2',
+           'After a user completes the OAuth2 flow, you receive a pos_ prefixed token that works everywhere an API Key does — API, MCP, and CLI.'
+@@ -409,7 +406,7 @@ export const DeveloperComponent: FC = () => {
+             <div className="text-[15px] font-[600]">
+               {t('oauth_application', 'OAuth Application')}
+             </div>
+-            <div className="text-[13px] text-customColor18 mt-[2px]">
++            <div className="text-[13px] text-textItemBlur mt-[2px]">
+               {t(
+                 'manage_your_oauth_application',
+                 'Manage your OAuth application for third-party integrations.'
+@@ -423,7 +420,7 @@ export const DeveloperComponent: FC = () => {
+         {editing ? (
+           <div className="p-[20px] mobile:p-[14px] flex flex-col gap-[16px]">
+             <div className="flex flex-col gap-[6px]">
+-              <label className="text-[13px] font-[600] text-customColor18">
++              <label className="text-[13px] font-[600] text-textItemBlur">
+                 {t('app_name', 'App Name')} *
+               </label>
+               <input
+@@ -435,7 +432,7 @@ export const DeveloperComponent: FC = () => {
+               />
+             </div>
+             <div className="flex flex-col gap-[6px]">
+-              <label className="text-[13px] font-[600] text-customColor18">
++              <label className="text-[13px] font-[600] text-textItemBlur">
+                 {t('description', 'Description')}
+               </label>
+               <textarea
+@@ -447,7 +444,7 @@ export const DeveloperComponent: FC = () => {
+               />
+             </div>
+             <div className="flex flex-col gap-[6px]">
+-              <label className="text-[13px] font-[600] text-customColor18">
++              <label className="text-[13px] font-[600] text-textItemBlur">
+                 {t('profile_picture', 'Profile Picture')}
+               </label>
+               <div className="flex items-center gap-[12px]">
+@@ -458,7 +455,7 @@ export const DeveloperComponent: FC = () => {
+                     className="w-[48px] h-[48px] rounded-full object-cover"
+                   />
+                 ) : (
+-                  <div className="w-[48px] h-[48px] rounded-full bg-btnSimple flex items-center justify-center text-customColor18">
++                  <div className="w-[48px] h-[48px] rounded-full bg-btnSimple flex items-center justify-center text-textItemBlur">
+                     ?
+                   </div>
+                 )}
+@@ -472,7 +469,7 @@ export const DeveloperComponent: FC = () => {
+               </div>
+             </div>
+             <div className="flex flex-col gap-[6px]">
+-              <label className="text-[13px] font-[600] text-customColor18">
++              <label className="text-[13px] font-[600] text-textItemBlur">
+                 {t('redirect_url', 'Redirect URL')} *
+               </label>
+               <input
+@@ -486,7 +483,7 @@ export const DeveloperComponent: FC = () => {
                <button
                  type="button"
                  onClick={updateApp}
@@ -736,6 +1885,67 @@ index 832c1207..92cb390d 100644
                >
                  {t('save', 'Save')}
                </button>
+@@ -509,21 +506,21 @@ export const DeveloperComponent: FC = () => {
+                   className="w-[48px] h-[48px] rounded-full object-cover"
+                 />
+               ) : (
+-                <div className="w-[48px] h-[48px] rounded-full bg-btnSimple flex items-center justify-center text-customColor18 text-[18px] font-[600]">
++                <div className="w-[48px] h-[48px] rounded-full bg-btnSimple flex items-center justify-center text-textItemBlur text-[18px] font-[600]">
+                   {app.name?.[0]?.toUpperCase() || '?'}
+                 </div>
+               )}
+               <div>
+                 <div className="text-[15px] font-[600]">{app.name}</div>
+                 {app.description && (
+-                  <div className="text-customColor18 text-[13px]">
++                  <div className="text-textItemBlur text-[13px]">
+                     {app.description}
+                   </div>
+                 )}
+               </div>
+             </div>
+             <div className="flex flex-col gap-[4px]">
+-              <div className="text-[13px] font-[600] text-customColor18">
++              <div className="text-[13px] font-[600] text-textItemBlur">
+                 {t('redirect_url', 'Redirect URL')}
+               </div>
+               <div className="text-[14px] break-all">{app.redirectUrl}</div>
+@@ -551,7 +548,7 @@ export const DeveloperComponent: FC = () => {
+         </div>
+         <div className="p-[20px] mobile:p-[14px] flex flex-col gap-[16px]">
+           <div className="flex flex-col gap-[6px]">
+-            <div className="text-[13px] font-[600] text-customColor18">
++            <div className="text-[13px] font-[600] text-textItemBlur">
+               {t('client_id', 'Client ID')}
+             </div>
+             <div className="bg-newBgColorInner border border-newBorder rounded-[8px] px-[16px] h-[44px] flex items-center overflow-hidden">
+@@ -559,7 +556,7 @@ export const DeveloperComponent: FC = () => {
+             </div>
+           </div>
+           <div className="flex flex-col gap-[6px]">
+-            <div className="text-[13px] font-[600] text-customColor18">
++            <div className="text-[13px] font-[600] text-textItemBlur">
+               {t('client_secret', 'Client Secret')}
+             </div>
+             <div className="bg-newBgColorInner border border-newBorder rounded-[8px] px-[16px] h-[44px] mobile:h-auto mobile:min-h-[44px] mobile:py-[10px] flex items-center overflow-hidden">
+@@ -568,7 +565,7 @@ export const DeveloperComponent: FC = () => {
+                   {plaintextSecret}
+                 </code>
+               ) : (
+-                <span className="text-customColor18 text-[13px]">
++                <span className="text-textItemBlur text-[13px]">
+                   {t(
+                     'secret_only_shown_on_creation',
+                     'Secret is only shown on creation or rotation'
+@@ -596,7 +593,7 @@ export const DeveloperComponent: FC = () => {
+             <button
+               type="button"
+               onClick={deleteApp}
+-              className="cursor-pointer px-[16px] h-[36px] bg-red-600 hover:bg-red-700 text-white transition-colors rounded-[8px] text-[13px] font-[600] flex items-center gap-[6px]"
++              className="cursor-pointer px-[16px] h-[36px] bg-[#d02c20] hover:brightness-110 text-white transition-colors rounded-[8px] text-[13px] font-[600] flex items-center gap-[6px]"
+             >
+               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polyline points="3 6 5 6 21 6" /><path d="M19 6v14a2 2 0 01-2 2H7a2 2 0 01-2-2V6m3 0V4a2 2 0 012-2h4a2 2 0 012 2v2" /></svg>
+               {t('delete_app', 'Delete App')}
 diff --git a/apps/frontend/src/components/launches/add.provider.component.tsx b/apps/frontend/src/components/launches/add.provider.component.tsx
 index 5a62ed7d..f2467b0b 100644
 --- a/apps/frontend/src/components/launches/add.provider.component.tsx
@@ -870,6 +2080,28 @@ index cc3bd529..f676e3ff 100644
                    : 'bg-newColColor border-newBgLineColor'
                )}
              >
+diff --git a/apps/frontend/src/components/launches/automation.select.component.tsx b/apps/frontend/src/components/launches/automation.select.component.tsx
+index 1f65ed87..5e0a297a 100644
+--- a/apps/frontend/src/components/launches/automation.select.component.tsx
++++ b/apps/frontend/src/components/launches/automation.select.component.tsx
+@@ -30,7 +30,7 @@ const RunStat: FC<{ label: string; value: number; tone?: string }> = (
+   const { label, value, tone } = props;
+   return (
+     <div className="flex-1 flex flex-col gap-[2px] px-[10px] py-[8px] rounded-[8px] bg-newBgColorInner border border-newTableBorder">
+-      <div className="text-[11px] font-[500] uppercase tracking-[0.04em] text-textItemBlur">
++      <div className="text-[12px] font-[500] text-textItemBlur">
+         {label}
+       </div>
+       <div className={clsx('text-[16px] font-[600] tabular-nums', tone)}>
+@@ -338,7 +338,7 @@ export const AutomationSelect: FC = () => {
+               <div className="flex gap-[8px] items-center min-w-0">
+                 <span
+                   className={clsx(
+-                    'shrink-0 text-[11px] font-[600] uppercase tracking-[0.04em]',
++                    'shrink-0 text-[12px] font-[600]',
+                     run.status === 'SENT' && 'text-newTextColor',
+                     run.status === 'FAILED' && 'text-red-400',
+                     (run.status === 'SKIPPED' || run.status === 'QUEUED') &&
 diff --git a/apps/frontend/src/components/launches/calendar.context.tsx b/apps/frontend/src/components/launches/calendar.context.tsx
 index 6c4b43c5..e99bb56a 100644
 --- a/apps/frontend/src/components/launches/calendar.context.tsx
@@ -2449,19 +3681,22 @@ index fc00e021..2730b1ad 100644
    const t = useT();
    return (
 diff --git a/apps/frontend/src/components/launches/connect.link.tsx b/apps/frontend/src/components/launches/connect.link.tsx
-index 1e86a6ec..30a1267f 100644
+index 1e86a6ec..6fb7230a 100644
 --- a/apps/frontend/src/components/launches/connect.link.tsx
 +++ b/apps/frontend/src/components/launches/connect.link.tsx
-@@ -35,7 +35,7 @@ const Wrapper: FC<{ children: ReactNode }> = ({ children }) => (
+@@ -33,11 +33,6 @@ const useConnectLink = (token: string) => {
+ 
+ const Wrapper: FC<{ children: ReactNode }> = ({ children }) => (
    <div className="flex flex-1 items-center justify-center text-white relative overflow-hidden">
-     {/* Background gradient decoration */}
-     <div className="absolute inset-0 opacity-30">
+-    {/* Background gradient decoration */}
+-    <div className="absolute inset-0 opacity-30">
 -      <div className="absolute top-[20%] left-[10%] w-[300px] h-[300px] bg-[#1f5eff] rounded-full blur-[120px]" />
-+      <div className="absolute top-[20%] left-[10%] w-[300px] h-[300px] bg-btnPrimary rounded-full blur-[120px]" />
-       <div className="absolute bottom-[20%] right-[10%] w-[250px] h-[250px] bg-[#7fa6ff] rounded-full blur-[120px]" />
-     </div>
+-      <div className="absolute bottom-[20%] right-[10%] w-[250px] h-[250px] bg-[#7fa6ff] rounded-full blur-[120px]" />
+-    </div>
      {children}
-@@ -99,7 +99,7 @@ export const ConnectLink: FC<{ token: string }> = ({ token }) => {
+   </div>
+ );
+@@ -99,7 +94,7 @@ export const ConnectLink: FC<{ token: string }> = ({ token }) => {
      return (
        <Wrapper>
          <div className="relative z-10 flex justify-center">
@@ -2470,7 +3705,7 @@ index 1e86a6ec..30a1267f 100644
          </div>
        </Wrapper>
      );
-@@ -125,7 +125,7 @@ export const ConnectLink: FC<{ token: string }> = ({ token }) => {
+@@ -125,7 +120,7 @@ export const ConnectLink: FC<{ token: string }> = ({ token }) => {
            <div className="text-[28px] font-semibold mb-[12px]">
              {t('connect_link_expired', 'This link is no longer valid')}
            </div>
@@ -2479,19 +3714,19 @@ index 1e86a6ec..30a1267f 100644
              {t(
                'connect_link_expired_description',
                'Connection links work for one hour. Ask whoever sent it to you for a new one.'
-@@ -146,19 +146,19 @@ export const ConnectLink: FC<{ token: string }> = ({ token }) => {
+@@ -146,19 +141,16 @@ export const ConnectLink: FC<{ token: string }> = ({ token }) => {
    return (
      <Wrapper>
        <div className="relative z-10 w-full max-w-[500px] mx-auto px-[20px] py-[40px]">
 -        <div className="bg-[#1A1919] rounded-[16px] overflow-hidden flex flex-col">
-+        <div className="bg-[#151c2b] rounded-[16px] overflow-hidden flex flex-col">
-           <div className="relative h-[140px] bg-[#141313] overflow-hidden flex items-center justify-center gap-[14px]">
+-          <div className="relative h-[140px] bg-[#141313] overflow-hidden flex items-center justify-center gap-[14px]">
 -            <div className="absolute -top-[70px] left-[5%] w-[260px] h-[200px] bg-[#1f5eff] rounded-full blur-[60px] opacity-80" />
-+            <div className="absolute -top-[70px] left-[5%] w-[260px] h-[200px] bg-btnPrimary rounded-full blur-[60px] opacity-80" />
-             <div className="absolute -bottom-[90px] right-0 w-[240px] h-[200px] bg-[#7fa6ff] rounded-full blur-[70px] opacity-60" />
-             <div className="absolute inset-0 bg-[radial-gradient(rgba(255,255,255,0.22)_1px,transparent_1px)] bg-[length:7px_7px]" />
+-            <div className="absolute -bottom-[90px] right-0 w-[240px] h-[200px] bg-[#7fa6ff] rounded-full blur-[70px] opacity-60" />
+-            <div className="absolute inset-0 bg-[radial-gradient(rgba(255,255,255,0.22)_1px,transparent_1px)] bg-[length:7px_7px]" />
 -            <div className="relative w-[72px] h-[72px] rounded-[18px] bg-[#0B0A0A] border-[2px] border-white/20 shadow-[0_8px_24px_rgba(0,0,0,0.45)] flex items-center justify-center">
-+            <div className="relative w-[72px] h-[72px] rounded-[18px] bg-[#0d1320] border-[2px] border-white/20 shadow-[0_8px_24px_rgba(0,0,0,0.45)] flex items-center justify-center">
++        <div className="bg-[#151c2b] rounded-[16px] overflow-hidden flex flex-col">
++          <div className="relative h-[128px] bg-[#0d1320] overflow-hidden flex items-center justify-center gap-[14px]">
++            <div className="relative w-[72px] h-[72px] rounded-[18px] bg-[#0d1320] border border-[#263046] flex items-center justify-center">
                <img
                  src="/brand.svg"
                  alt="SocialFLy"
@@ -2503,16 +3738,16 @@ index 1e86a6ec..30a1267f 100644
                <svg
                  className="w-[18px] h-[18px]"
                  viewBox="0 0 24 24"
-@@ -173,7 +173,7 @@ export const ConnectLink: FC<{ token: string }> = ({ token }) => {
+@@ -173,7 +165,7 @@ export const ConnectLink: FC<{ token: string }> = ({ token }) => {
                  <path d="M8 12h8" />
                </svg>
              </div>
 -            <div className="relative w-[72px] h-[72px] rounded-[18px] bg-[#0B0A0A] border-[2px] border-white/20 shadow-[0_8px_24px_rgba(0,0,0,0.45)] flex items-center justify-center">
-+            <div className="relative w-[72px] h-[72px] rounded-[18px] bg-[#0d1320] border-[2px] border-white/20 shadow-[0_8px_24px_rgba(0,0,0,0.45)] flex items-center justify-center">
++            <div className="relative w-[72px] h-[72px] rounded-[18px] bg-[#0d1320] border border-[#263046] flex items-center justify-center">
                <PlatformIcon
                  identifier={data.identifier}
                  size={44}
-@@ -192,7 +192,7 @@ export const ConnectLink: FC<{ token: string }> = ({ token }) => {
+@@ -192,7 +184,7 @@ export const ConnectLink: FC<{ token: string }> = ({ token }) => {
                )}
              </h1>
  
@@ -2521,25 +3756,36 @@ index 1e86a6ec..30a1267f 100644
                <Row
                  icon={
                    <path d="M12 3l7 3v5c0 4.5-3 8.5-7 10-4-1.5-7-5.5-7-10V6l7-3z" />
-@@ -245,7 +245,7 @@ export const ConnectLink: FC<{ token: string }> = ({ token }) => {
+@@ -203,9 +195,7 @@ export const ConnectLink: FC<{ token: string }> = ({ token }) => {
+                   'Only continue if you trust whoever sent you this link'
+                 )}
+               </Row>
+-              <Row
+-                icon={<path d="M13 3L5 13.5h6L10 21l8-10.5h-6L13 3z" />}
+-              >
++              <Row icon={<path d="M13 3L5 13.5h6L10 21l8-10.5h-6L13 3z" />}>
+                 {t(
+                   'connect_link_automate',
+                   'SocialFLy will automate your {{platform}} account: it can schedule and publish posts on your behalf',
+@@ -245,7 +235,7 @@ export const ConnectLink: FC<{ token: string }> = ({ token }) => {
                )}
              </div>
  
 -            <div className="text-[12px] uppercase tracking-[0.5px] text-[#9C9C9C] text-center">
-+            <div className="text-[12px] uppercase tracking-[0.5px] text-[#96a3bb] text-center">
++            <div className="text-[13px] leading-[1.5] text-[#96a3bb] text-center text-balance">
                {t(
                  'connect_link_next',
                  'You will be taken to {{platform}} to sign in and approve the access',
-@@ -257,7 +257,7 @@ export const ConnectLink: FC<{ token: string }> = ({ token }) => {
+@@ -257,7 +247,7 @@ export const ConnectLink: FC<{ token: string }> = ({ token }) => {
                <button
                  onClick={connect}
                  disabled={submitting}
 -                className="bg-[#1f5eff] hover:bg-[#3b74ff] disabled:opacity-50 text-white rounded-[8px] py-[12px] px-[16px] text-[14px] font-semibold transition-colors"
-+                className="bg-btnPrimary hover:bg-btnPrimary disabled:opacity-50 text-white rounded-[8px] py-[12px] px-[16px] text-[14px] font-semibold transition-colors"
++                className="bg-btnPrimary hover:bg-btnPrimary disabled:opacity-50 text-white rounded-[10px] h-[48px] px-[16px] text-[14px] font-semibold transition-[filter] hover:brightness-110"
                >
                  {submitting
                    ? t('connect_link_connecting', 'Connecting...')
-@@ -276,7 +276,7 @@ export const ConnectLink: FC<{ token: string }> = ({ token }) => {
+@@ -276,7 +266,7 @@ export const ConnectLink: FC<{ token: string }> = ({ token }) => {
                      )}
                  </div>
                )}
@@ -2548,36 +3794,50 @@ index 1e86a6ec..30a1267f 100644
                  {t(
                    'connect_link_close',
                    'Not what you expected? Close this page and nothing will be connected.'
-@@ -286,7 +286,7 @@ export const ConnectLink: FC<{ token: string }> = ({ token }) => {
+@@ -286,8 +276,7 @@ export const ConnectLink: FC<{ token: string }> = ({ token }) => {
            </div>
          </div>
  
 -        <div className="mt-[20px] flex items-center justify-center gap-[8px] text-[14px] text-[#9C9C9C]">
+-          {t('connect_link_secured_by', 'Secured by')}
 +        <div className="mt-[20px] flex items-center justify-center gap-[8px] text-[14px] text-[#96a3bb]">
-           {t('connect_link_secured_by', 'Secured by')}
            <span className="text-white flex">
              <LogoTextComponent />
+           </span>
 diff --git a/apps/frontend/src/components/launches/continue.integration.tsx b/apps/frontend/src/components/launches/continue.integration.tsx
-index 65fcd57a..36613986 100644
+index 65fcd57a..b82c87e8 100644
 --- a/apps/frontend/src/components/launches/continue.integration.tsx
 +++ b/apps/frontend/src/components/launches/continue.integration.tsx
-@@ -436,7 +436,7 @@ export const ContinueIntegration: FC<{
+@@ -434,11 +434,6 @@ export const ContinueIntegration: FC<{
+   if (successState) {
+     return (
        <div className="flex flex-1 items-center justify-center text-white relative overflow-hidden">
-         {/* Background gradient decoration */}
-         <div className="absolute inset-0 opacity-30">
+-        {/* Background gradient decoration */}
+-        <div className="absolute inset-0 opacity-30">
 -          <div className="absolute top-[20%] left-[10%] w-[300px] h-[300px] bg-[#1f5eff] rounded-full blur-[120px]" />
-+          <div className="absolute top-[20%] left-[10%] w-[300px] h-[300px] bg-btnPrimary rounded-full blur-[120px]" />
-           <div className="absolute bottom-[20%] right-[10%] w-[250px] h-[250px] bg-[#7fa6ff] rounded-full blur-[120px]" />
-         </div>
+-          <div className="absolute bottom-[20%] right-[10%] w-[250px] h-[250px] bg-[#7fa6ff] rounded-full blur-[120px]" />
+-        </div>
  
-@@ -480,12 +480,12 @@ export const ContinueIntegration: FC<{
+         <div className="relative z-10 text-center">
+           <div className="w-[80px] h-[80px] mx-auto mb-[24px] rounded-full bg-green-500/20 flex items-center justify-center">
+@@ -457,7 +452,7 @@ export const ContinueIntegration: FC<{
+           <div className="text-[28px] font-semibold mb-[12px]">
+             {t('channel_connected', 'Channel Connected!')}
+           </div>
+-          <div className="text-[16px] text-gray-400 max-w-[400px]">
++          <div className="text-[16px] text-[#96a3bb] max-w-[400px]">
+             {successState.message ||
+               t(
+                 'channel_connected_description',
+@@ -478,14 +473,9 @@ export const ContinueIntegration: FC<{
+     };
+     return (
        <div className="flex flex-1 items-center justify-center text-white relative overflow-hidden">
-         {/* Background gradient decoration */}
-         <div className="absolute inset-0 opacity-30">
+-        {/* Background gradient decoration */}
+-        <div className="absolute inset-0 opacity-30">
 -          <div className="absolute top-[20%] left-[10%] w-[300px] h-[300px] bg-[#1f5eff] rounded-full blur-[120px]" />
-+          <div className="absolute top-[20%] left-[10%] w-[300px] h-[300px] bg-btnPrimary rounded-full blur-[120px]" />
-           <div className="absolute bottom-[20%] right-[10%] w-[250px] h-[250px] bg-[#7fa6ff] rounded-full blur-[120px]" />
-         </div>
+-          <div className="absolute bottom-[20%] right-[10%] w-[250px] h-[250px] bg-[#7fa6ff] rounded-full blur-[120px]" />
+-        </div>
  
          <div className="relative z-10 w-full max-w-[550px] mx-auto px-[20px]">
 -          <div className="bg-[#1A1919] rounded-[16px] p-[32px] flex flex-col gap-[24px]">
@@ -2585,7 +3845,7 @@ index 65fcd57a..36613986 100644
              <h1 className="text-[24px] leading-[32px] font-semibold text-center">
                {t(
                  'connect_confirm_title',
-@@ -494,7 +494,7 @@ export const ContinueIntegration: FC<{
+@@ -494,7 +484,7 @@ export const ContinueIntegration: FC<{
                )}
              </h1>
  
@@ -2594,7 +3854,7 @@ index 65fcd57a..36613986 100644
                <Row
                  icon={
                    <path d="M12 3l7 3v5c0 4.5-3 8.5-7 10-4-1.5-7-5.5-7-10V6l7-3z" />
-@@ -528,11 +528,11 @@ export const ContinueIntegration: FC<{
+@@ -528,11 +518,11 @@ export const ContinueIntegration: FC<{
                    setConfirmState(null);
                    connect(true);
                  }}
@@ -2608,23 +3868,36 @@ index 65fcd57a..36613986 100644
                  {t(
                    'connect_link_close',
                    'Not what you expected? Close this page and nothing will be connected.'
-@@ -550,7 +550,7 @@ export const ContinueIntegration: FC<{
+@@ -548,11 +538,6 @@ export const ContinueIntegration: FC<{
+   if (error) {
+     return (
        <div className="flex flex-1 items-center justify-center text-white relative overflow-hidden">
-         {/* Background gradient decoration */}
-         <div className="absolute inset-0 opacity-30">
+-        {/* Background gradient decoration */}
+-        <div className="absolute inset-0 opacity-30">
 -          <div className="absolute top-[20%] left-[10%] w-[300px] h-[300px] bg-[#1f5eff] rounded-full blur-[120px]" />
-+          <div className="absolute top-[20%] left-[10%] w-[300px] h-[300px] bg-btnPrimary rounded-full blur-[120px]" />
-           <div className="absolute bottom-[20%] right-[10%] w-[250px] h-[250px] bg-[#7fa6ff] rounded-full blur-[120px]" />
-         </div>
+-          <div className="absolute bottom-[20%] right-[10%] w-[250px] h-[250px] bg-[#7fa6ff] rounded-full blur-[120px]" />
+-        </div>
  
-@@ -595,13 +595,13 @@ export const ContinueIntegration: FC<{
+         <div className="relative z-10 text-center">
+           <div className="w-[80px] h-[80px] mx-auto mb-[24px] rounded-full bg-red-500/20 flex items-center justify-center">
+@@ -571,7 +556,7 @@ export const ContinueIntegration: FC<{
+           <div className="text-[28px] font-semibold mb-[12px]">
+             {t('could_not_add_provider', 'Could not add provider')}
+           </div>
+-          <div className="text-[16px] text-gray-400 max-w-[400px]">
++          <div className="text-[16px] text-[#96a3bb] max-w-[400px]">
+             {errorMessage ||
+               t(
+                 'you_are_being_redirected_back',
+@@ -593,22 +578,17 @@ export const ContinueIntegration: FC<{
+     return (
+       <div className="flex flex-1 items-center justify-center text-white relative overflow-hidden">
          <ToolTip />
-         {/* Background gradient decoration */}
-         <div className="absolute inset-0 opacity-30">
+-        {/* Background gradient decoration */}
+-        <div className="absolute inset-0 opacity-30">
 -          <div className="absolute top-[20%] left-[10%] w-[300px] h-[300px] bg-[#1f5eff] rounded-full blur-[120px]" />
-+          <div className="absolute top-[20%] left-[10%] w-[300px] h-[300px] bg-btnPrimary rounded-full blur-[120px]" />
-           <div className="absolute bottom-[20%] right-[10%] w-[250px] h-[250px] bg-[#7fa6ff] rounded-full blur-[120px]" />
-         </div>
+-          <div className="absolute bottom-[20%] right-[10%] w-[250px] h-[250px] bg-[#7fa6ff] rounded-full blur-[120px]" />
+-        </div>
  
          {/* Content */}
          <div className="relative z-10 w-full max-w-[550px] mx-auto px-[20px]">
@@ -2633,16 +3906,31 @@ index 65fcd57a..36613986 100644
              <div className="flex flex-col gap-[8px] text-center">
                <h1 className="text-[24px] font-semibold">
                  {multiple
-@@ -680,7 +680,7 @@ export const ContinueIntegration: FC<{
+                   ? t('configure_your_channels', 'Configure Your Channel(s)')
+                   : t('configure_your_channel', 'Configure Your Channel')}
+               </h1>
+-              <p className="text-[14px] text-gray-400">
++              <p className="text-[14px] text-[#96a3bb]">
+                 {multiple
+                   ? t(
+                       'select_the_pages_or_accounts',
+@@ -678,22 +658,17 @@ export const ContinueIntegration: FC<{
+   // Loading state
+   return (
      <div className="flex flex-1 items-center justify-center text-white relative overflow-hidden">
-       {/* Background gradient decoration */}
-       <div className="absolute inset-0 opacity-30">
+-      {/* Background gradient decoration */}
+-      <div className="absolute inset-0 opacity-30">
 -        <div className="absolute top-[20%] left-[10%] w-[300px] h-[300px] bg-[#1f5eff] rounded-full blur-[120px]" />
-+        <div className="absolute top-[20%] left-[10%] w-[300px] h-[300px] bg-btnPrimary rounded-full blur-[120px]" />
-         <div className="absolute bottom-[20%] right-[10%] w-[250px] h-[250px] bg-[#7fa6ff] rounded-full blur-[120px]" />
-       </div>
+-        <div className="absolute bottom-[20%] right-[10%] w-[250px] h-[250px] bg-[#7fa6ff] rounded-full blur-[120px]" />
+-      </div>
  
-@@ -693,7 +693,7 @@ export const ContinueIntegration: FC<{
+       <div className="relative z-10 text-center">
+         <div className="text-[28px] font-semibold mb-[12px]">
+           {t('adding_channel', 'Adding Channel')}
+         </div>
+-        <div className="text-[16px] text-gray-400">
++        <div className="text-[16px] text-[#96a3bb]">
+           {t('please_wait', 'Please wait while we connect your account...')}
          </div>
          {/* Loading spinner */}
          <div className="mt-[32px] flex justify-center">
@@ -3959,6 +5247,27 @@ index 2f370445..20de892a 100644
          )}
        >
          <UserIcon />
+diff --git a/apps/frontend/src/components/launches/statistics.tsx b/apps/frontend/src/components/launches/statistics.tsx
+index dc6519a6..88854119 100644
+--- a/apps/frontend/src/components/launches/statistics.tsx
++++ b/apps/frontend/src/components/launches/statistics.tsx
+@@ -158,13 +158,13 @@ export const StatisticsModal: FC<{
+               </div>
+             ) : (
+               <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,2fr)_80px] rounded-[12px] overflow-hidden border border-newTableBorder text-[14px]">
+-                <div className="bg-newTableHeader px-[12px] py-[8px] text-[12px] font-[500] uppercase text-textItemBlur">
++                <div className="bg-newTableHeader px-[12px] py-[8px] text-[12px] font-[500] text-textItemBlur">
+                   {t('short_link', 'Short Link')}
+                 </div>
+-                <div className="bg-newTableHeader px-[12px] py-[8px] text-[12px] font-[500] uppercase text-textItemBlur">
++                <div className="bg-newTableHeader px-[12px] py-[8px] text-[12px] font-[500] text-textItemBlur">
+                   {t('original_link', 'Original Link')}
+                 </div>
+-                <div className="bg-newTableHeader px-[12px] py-[8px] text-[12px] font-[500] uppercase text-textItemBlur text-end">
++                <div className="bg-newTableHeader px-[12px] py-[8px] text-[12px] font-[500] text-textItemBlur text-end">
+                   {t('clicks', 'Clicks')}
+                 </div>
+                 {statisticsData?.clicks?.map((p: any) => (
 diff --git a/apps/frontend/src/components/launches/tags.component.tsx b/apps/frontend/src/components/launches/tags.component.tsx
 index 5fa6ed68..a20afda3 100644
 --- a/apps/frontend/src/components/launches/tags.component.tsx
@@ -4061,6 +5370,72 @@ index ce70ea95..2842c19c 100644
                  : 'bg-btnSimple text-customColor18 hover:bg-boxHover hover:text-textColor'
              )}
              onClick={() => setTab(m)}
+diff --git a/apps/frontend/src/components/layout/language.component.tsx b/apps/frontend/src/components/layout/language.component.tsx
+index 39f2d839..a2c7ff47 100644
+--- a/apps/frontend/src/components/layout/language.component.tsx
++++ b/apps/frontend/src/components/layout/language.component.tsx
+@@ -93,12 +93,16 @@ export const ChangeLanguageComponent = () => {
+ 
+   return (
+     <div className="relative">
+-      <div className="grid grid-cols-4 gap-2">
++      <div className="grid grid-cols-3 mobile:grid-cols-2 gap-[4px]">
+         {availableLanguages.map((language) => (
+-          <div
++          <button
++            type="button"
++            aria-pressed={language === currentLanguage}
+             className={clsx(
+-              'flex items-center flex-col bg-newTableHeader hover:bg-newTableBorder p-[20px] cursor-pointer gap-2',
+-              language === currentLanguage ? 'border border-textColor' : ''
++              'flex items-center h-[46px] px-[12px] gap-[12px] rounded-[10px] text-start text-[14px] transition-colors',
++              language === currentLanguage
++                ? 'bg-boxFocused text-textItemFocused font-[600]'
++                : 'hover:bg-boxHover'
+             )}
+             key={language}
+             onClick={() => handleLanguageChange(language)}
+@@ -107,15 +111,15 @@ export const ChangeLanguageComponent = () => {
+               countryCode={getCountryCodeForFlag(language)}
+               svg
+               style={{
+-                width: '1.5em',
+-                height: '1.5em',
++                width: '20px',
++                height: '20px',
++                borderRadius: '50%',
++                objectFit: 'cover',
+               }}
+               title={language}
+             />
+-            <Text weight={language === currentLanguage ? 'bold' : 'normal'}>
+-              {getLanguageName(language)}
+-            </Text>
+-          </div>
++            <span className="truncate">{getLanguageName(language)}</span>
++          </button>
+         ))}
+       </div>
+     </div>
+@@ -133,7 +137,9 @@ export const LanguageComponent = () => {
+     });
+   };
+   return (
+-    <div
++    <button
++      type="button"
++      aria-label={t('change_language', 'Change Language')}
+       onClick={openModal}
+       className="rounded-full overflow-hidden h-[22px] w-[22px] relative cursor-pointer"
+     >
+@@ -151,6 +157,6 @@ export const LanguageComponent = () => {
+         }}
+         title={currentLanguage}
+       />
+-    </div>
++    </button>
+   );
+ };
 diff --git a/apps/frontend/src/components/layout/logout.component.tsx b/apps/frontend/src/components/layout/logout.component.tsx
 index 4a9783d7..a3385e6c 100644
 --- a/apps/frontend/src/components/layout/logout.component.tsx
@@ -4137,8 +5512,49 @@ index 73e19df0..955524ef 100644
                        type="button"
                        onClick={closeModalFunction}
                      >
+diff --git a/apps/frontend/src/components/layout/organization.selector.tsx b/apps/frontend/src/components/layout/organization.selector.tsx
+index a5638732..c02e4746 100644
+--- a/apps/frontend/src/components/layout/organization.selector.tsx
++++ b/apps/frontend/src/components/layout/organization.selector.tsx
+@@ -46,7 +46,7 @@ export const OrganizationSelector: FC<{ asOpenSelect?: boolean }> = ({
+       <div className="hover:text-newTextColor">
+         <div className="group text-[12px] relative">
+           {asOpenSelect && (
+-            <div className="bg-btnPrimary !flex !relative max-w-[500px] mx-auto py-[12px] px-[12px]">Select Organization</div>
++            <div className="!flex !relative max-w-[500px] mx-auto pb-[12px] text-[16px] font-[700]">Choose an organization</div>
+           )}
+           {!asOpenSelect && (
+             <div className="flex items-center gap-[6px]">
+@@ -71,7 +71,7 @@ export const OrganizationSelector: FC<{ asOpenSelect?: boolean }> = ({
+           {data?.length > 1 && (
+             <div
+               className={clsx(
+-                'hidden py-[12px] px-[12px] group-hover:flex absolute top-[100%] end-0 w-max max-w-[400px] bg-third border-tableBorder border gap-[12px] cursor-pointer flex-col',
++                'hidden p-[6px] group-hover:flex absolute top-[100%] end-0 w-max min-w-[200px] max-w-[min(400px,90vw)] bg-newBgColorInner text-newTextColor text-[14px] border-newTableBorder border rounded-[12px] shadow-menu gap-[2px] cursor-pointer flex-col z-[600]',
+                 asOpenSelect ? '!flex !relative max-w-[500px] mx-auto mb-[10px]' : '',
+               )}
+             >
+@@ -84,15 +84,15 @@ export const OrganizationSelector: FC<{ asOpenSelect?: boolean }> = ({
+                   <div
+                     key={org?.id}
+                     onClick={changeOrg(org)}
+-                    className="whitespace-nowrap truncate"
++                    className="whitespace-nowrap truncate px-[12px] py-[10px] rounded-[8px] hover:bg-boxHover"
+                   >
+                     {org?.name}
+                     {!!org?.users?.[0]?.role && (
+-                      <span className="text-customColor18">
++                      <span className="text-textItemBlur">
+                         {' '}
+                         (
+                         {org?.users?.[0]?.role === 'SUPERADMIN'
+-                          ? 'Super-Admin'
++                          ? 'Super Admin'
+                           : org?.users?.[0]?.role === 'ADMIN'
+                           ? 'Admin'
+                           : 'User'}
 diff --git a/apps/frontend/src/components/layout/settings.component.tsx b/apps/frontend/src/components/layout/settings.component.tsx
-index 2457faed..5a168d4e 100644
+index 2457faed..73458fc6 100644
 --- a/apps/frontend/src/components/layout/settings.component.tsx
 +++ b/apps/frontend/src/components/layout/settings.component.tsx
 @@ -29,7 +29,6 @@ import { Sets } from '@gitroom/frontend/components/sets/sets';
@@ -4149,7 +5565,7 @@ index 2457faed..5a168d4e 100644
  import { GlobalSettings } from '@gitroom/frontend/components/settings/global.settings';
  import { AppsComponent } from '@gitroom/frontend/components/settings/apps.component';
  import { ThirdPartyComponent } from '@gitroom/frontend/components/third-parties/third-party.component';
-@@ -131,32 +130,28 @@ export const SettingsPopup: FC<{
+@@ -131,32 +130,34 @@ export const SettingsPopup: FC<{
  
    return (
      <>
@@ -4161,6 +5577,12 @@ index 2457faed..5a168d4e 100644
 -            <div
 +            <button
 +              type="button"
++              // phones: the tabs scroll sideways, keep the open one in sight
++              ref={(el) => {
++                if (el && tabKey === tab) {
++                  el.scrollIntoView({ block: 'nearest', inline: 'nearest' });
++                }
++              }}
 +              aria-pressed={tabKey === tab}
                key={tabKey}
                className={clsx(
@@ -4193,7 +5615,7 @@ index 2457faed..5a168d4e 100644
                <LogoutComponent />
              </div>
            )}
-@@ -248,6 +243,12 @@ export const SettingsPopup: FC<{
+@@ -248,6 +249,12 @@ export const SettingsPopup: FC<{
                )}
              </div>
            </form>
@@ -4328,15 +5750,33 @@ index 9a4f00b2..2b27865c 100644
    );
  };
 diff --git a/apps/frontend/src/components/media/media.component.tsx b/apps/frontend/src/components/media/media.component.tsx
-index 461fefe0..b8fa00c2 100644
+index 461fefe0..6be8271c 100644
 --- a/apps/frontend/src/components/media/media.component.tsx
 +++ b/apps/frontend/src/components/media/media.component.tsx
+@@ -457,7 +457,7 @@ export const MediaBox: FC<{
+       <button
+         disabled={loading}
+         onClick={() => uploaderRef?.current?.click()}
+-        className="relative cursor-pointer bg-btnSimple changeColor flex gap-[8px] h-[44px] px-[18px] justify-center items-center rounded-[8px]"
++        className="relative cursor-pointer bg-btnSimple changeColor flex gap-[8px] h-[44px] px-[18px] justify-center items-center rounded-[10px]"
+       >
+         {loading ? (
+           <div className="absolute left-[50%] top-[50%] -translate-y-[50%] -translate-x-[50%]">
+@@ -476,7 +476,7 @@ export const MediaBox: FC<{
+       <div className="flex flex-col flex-1">
+         <div
+           className={clsx(
+-            'flex items-center gap-[12px] mobile:flex-wrap',
++            'flex items-center gap-[12px] pb-[9px] mobile:pb-0 mobile:flex-wrap',
+             !isLoading &&
+               !data?.results?.length &&
+               !debouncedSearch &&
 @@ -489,7 +489,7 @@ export const MediaBox: FC<{
                value={search}
                onChange={(e) => setSearch(e.target.value)}
                placeholder={t('search_media_by_name', 'Search by file name')}
 -              className="w-full h-[44px] px-[14px] rounded-[8px] bg-newBgColorInner border border-newColColor text-[14px] outline-none focus:border-[#1f5eff]"
-+              className="w-full h-[44px] px-[14px] rounded-[8px] bg-newBgColorInner border border-newColColor text-[14px] outline-none focus:border-btnPrimary"
++              className="w-full h-[44px] px-[14px] rounded-[10px] bg-newBgColorInner border border-newColColor text-[14px] outline-none focus:border-btnPrimary"
              />
            </div>
            <input
@@ -4378,9 +5818,34 @@ index 461fefe0..b8fa00c2 100644
                    {t(
                      'select_or_upload_pictures_max_1gb',
                      'Select or upload pictures (maximum 1 GB per upload).'
-@@ -629,13 +629,13 @@ export const MediaBox: FC<{
+@@ -595,11 +595,11 @@ export const MediaBox: FC<{
+                 {[...new Array(16)].map((_, i) => (
+                   <div
                      className={clsx(
-                       'w-full h-full rounded-[6px] border-[4px] relative',
+-                      'px-[3px] py-[3px] mobile:p-[6px] float-left rounded-[6px] cursor-pointer w8-max mobile:!w-1/2 mobile:!max-w-[50%] aspect-square'
++                      'px-[3px] py-[3px] mobile:p-[6px] float-left rounded-[10px] cursor-pointer w8-max mobile:!w-1/2 mobile:!max-w-[50%] aspect-square'
+                     )}
+                     key={i}
+                   >
+-                    <div className="w-full h-full bg-newSep rounded-[6px] animate-pulse" />
++                    <div className="w-full h-full bg-newSep rounded-[10px] animate-pulse" />
+                   </div>
+                 ))}
+               </>
+@@ -620,22 +620,22 @@ export const MediaBox: FC<{
+               .map((media: any) => (
+                 <div
+                   className={clsx(
+-                    'group px-[3px] py-[3px] mobile:p-[6px] float-left rounded-[6px] w8-max mobile:!w-1/2 mobile:!max-w-[50%] aspect-square',
++                    'group px-[3px] py-[3px] mobile:p-[6px] float-left rounded-[10px] w8-max mobile:!w-1/2 mobile:!max-w-[50%] aspect-square',
+                     !standalone && 'cursor-pointer'
+                   )}
+                   key={media.id}
+                 >
+                   <div
+                     className={clsx(
+-                      'w-full h-full rounded-[6px] border-[4px] relative',
++                      'w-full h-full rounded-[10px] border-[4px] relative',
                        !!selected.find((p) => p.id === media.id)
 -                        ? 'border-[#1f5eff]'
 +                        ? 'border-btnPrimary'
@@ -4394,6 +5859,15 @@ index 461fefe0..b8fa00c2 100644
                          {selected.findIndex((z: any) => z.id === media.id) + 1}
                        </div>
                      ) : (
+@@ -656,7 +656,7 @@ export const MediaBox: FC<{
+                     >
+                       {media.originalName}
+                     </div>
+-                    <div className="w-full h-full rounded-[6px] overflow-hidden relative">
++                    <div className="w-full h-full rounded-[10px] overflow-hidden relative">
+                       <div className="absolute z-[20] left-[50%] top-[50%] -translate-x-[50%] -translate-y-[50%]">
+                         <div
+                           onClick={maximize(media)}
 @@ -721,7 +721,7 @@ export const MediaBox: FC<{
                <button
                  onClick={standalone ? () => {} : addMedia}
@@ -4403,6 +5877,15 @@ index 461fefe0..b8fa00c2 100644
                >
                  {t('add_selected_media', 'Add selected media')}
                </button>
+@@ -963,7 +963,7 @@ export const MultiMediaComponent: FC<{
+               <div className="flex py-[10px] mobile:py-0 mobile:shrink-0 b2 items-center gap-[4px]">
+                 <div
+                   onClick={showModal}
+-                  className="cursor-pointer h-[30px] mobile:h-[40px] mobile:min-w-[40px] rounded-[6px] mobile:rounded-[8px] justify-center items-center flex bg-newColColor mobile:bg-newSettings px-[8px]"
++                  className="cursor-pointer h-[30px] mobile:h-[40px] mobile:min-w-[40px] rounded-[10px] mobile:rounded-[8px] justify-center items-center flex bg-newColColor mobile:bg-newSettings px-[8px]"
+                 >
+                   <div className="flex gap-[8px] items-center">
+                     <div>
 diff --git a/apps/frontend/src/components/new-launch/add.post.button.tsx b/apps/frontend/src/components/new-launch/add.post.button.tsx
 index 514be5a9..0954275f 100644
 --- a/apps/frontend/src/components/new-launch/add.post.button.tsx
@@ -5505,46 +6988,65 @@ index ac3ab8ca..492bfe26 100644
                  xmlns="http://www.w3.org/2000/svg"
                  width="24"
 diff --git a/apps/frontend/src/components/oauth/authorize.component.tsx b/apps/frontend/src/components/oauth/authorize.component.tsx
-index f42fa01a..176b5856 100644
+index f42fa01a..94b36799 100644
 --- a/apps/frontend/src/components/oauth/authorize.component.tsx
 +++ b/apps/frontend/src/components/oauth/authorize.component.tsx
-@@ -150,7 +150,7 @@ export const OAuthAuthorize: FC<{ logged: boolean }> = ({ logged }) => {
+@@ -149,19 +149,13 @@ export const OAuthAuthorize: FC<{ logged: boolean }> = ({ logged }) => {
+   if (loading) {
      return (
        <div className="flex flex-1 items-center justify-center text-white relative overflow-hidden">
-         <div className="absolute inset-0 opacity-30">
+-        <div className="absolute inset-0 opacity-30">
 -          <div className="absolute top-[20%] left-[10%] w-[300px] h-[300px] bg-[#1f5eff] rounded-full blur-[120px]" />
-+          <div className="absolute top-[20%] left-[10%] w-[300px] h-[300px] bg-btnPrimary rounded-full blur-[120px]" />
-           <div className="absolute bottom-[20%] right-[10%] w-[250px] h-[250px] bg-[#7fa6ff] rounded-full blur-[120px]" />
-         </div>
+-          <div className="absolute bottom-[20%] right-[10%] w-[250px] h-[250px] bg-[#7fa6ff] rounded-full blur-[120px]" />
+-        </div>
          <div className="relative z-10 text-center">
-@@ -161,7 +161,7 @@ export const OAuthAuthorize: FC<{ logged: boolean }> = ({ logged }) => {
-             Please wait...
+           <div className="flex justify-center mb-[24px]">
+             <Logo />
            </div>
+-          <div className="text-[16px] text-gray-400">
+-            Please wait...
+-          </div>
++          <div className="text-[16px] text-[#96a3bb]">Please wait...</div>
            <div className="mt-[32px] flex justify-center">
 -            <div className="w-[48px] h-[48px] border-[3px] border-[#1f5eff] border-t-transparent rounded-full animate-spin" />
 +            <div className="w-[48px] h-[48px] border-[3px] border-btnPrimary border-t-transparent rounded-full animate-spin" />
            </div>
          </div>
        </div>
-@@ -172,7 +172,7 @@ export const OAuthAuthorize: FC<{ logged: boolean }> = ({ logged }) => {
+@@ -171,10 +165,6 @@ export const OAuthAuthorize: FC<{ logged: boolean }> = ({ logged }) => {
+   if (error) {
      return (
        <div className="flex flex-1 items-center justify-center text-white relative overflow-hidden">
-         <div className="absolute inset-0 opacity-30">
+-        <div className="absolute inset-0 opacity-30">
 -          <div className="absolute top-[20%] left-[10%] w-[300px] h-[300px] bg-[#1f5eff] rounded-full blur-[120px]" />
-+          <div className="absolute top-[20%] left-[10%] w-[300px] h-[300px] bg-btnPrimary rounded-full blur-[120px]" />
-           <div className="absolute bottom-[20%] right-[10%] w-[250px] h-[250px] bg-[#7fa6ff] rounded-full blur-[120px]" />
-         </div>
+-          <div className="absolute bottom-[20%] right-[10%] w-[250px] h-[250px] bg-[#7fa6ff] rounded-full blur-[120px]" />
+-        </div>
          <div className="relative z-10 text-center">
-@@ -210,7 +210,7 @@ export const OAuthAuthorize: FC<{ logged: boolean }> = ({ logged }) => {
+           <div className="flex justify-center mb-[24px]">
+             <Logo />
+@@ -193,9 +183,9 @@ export const OAuthAuthorize: FC<{ logged: boolean }> = ({ logged }) => {
+             </svg>
+           </div>
+           <div className="text-[28px] font-semibold mb-[12px]">
+-            Authorization Error
++            Could not authorize
+           </div>
+-          <div className="text-[16px] text-gray-400 max-w-[400px]">
++          <div className="text-[16px] text-[#96a3bb] max-w-[400px]">
+             {error}
+           </div>
+         </div>
+@@ -209,17 +199,12 @@ export const OAuthAuthorize: FC<{ logged: boolean }> = ({ logged }) => {
+ 
    return (
      <div className="flex flex-1 items-center justify-center text-white relative overflow-hidden">
-       <div className="absolute inset-0 opacity-30">
+-      <div className="absolute inset-0 opacity-30">
 -        <div className="absolute top-[20%] left-[10%] w-[300px] h-[300px] bg-[#1f5eff] rounded-full blur-[120px]" />
-+        <div className="absolute top-[20%] left-[10%] w-[300px] h-[300px] bg-btnPrimary rounded-full blur-[120px]" />
-         <div className="absolute bottom-[20%] right-[10%] w-[250px] h-[250px] bg-[#7fa6ff] rounded-full blur-[120px]" />
-       </div>
- 
-@@ -219,7 +219,7 @@ export const OAuthAuthorize: FC<{ logged: boolean }> = ({ logged }) => {
+-        <div className="absolute bottom-[20%] right-[10%] w-[250px] h-[250px] bg-[#7fa6ff] rounded-full blur-[120px]" />
+-      </div>
+-
+       <div className="relative z-10 w-full max-w-[500px] mx-auto px-[20px]">
+         <div className="flex justify-center mb-[32px]">
            <Logo />
          </div>
  
@@ -5553,30 +7055,51 @@ index f42fa01a..176b5856 100644
            <div className="flex flex-col items-center gap-[16px]">
              {appInfo.app.picture?.path ? (
                <img
-@@ -228,7 +228,7 @@ export const OAuthAuthorize: FC<{ logged: boolean }> = ({ logged }) => {
+@@ -228,15 +213,15 @@ export const OAuthAuthorize: FC<{ logged: boolean }> = ({ logged }) => {
                  className="w-[64px] h-[64px] rounded-full object-cover"
                />
              ) : (
 -              <div className="w-[64px] h-[64px] rounded-full bg-[#2A2929] flex items-center justify-center text-[24px] text-gray-400">
-+              <div className="w-[64px] h-[64px] rounded-full bg-[#263046] flex items-center justify-center text-[24px] text-gray-400">
++              <div className="w-[64px] h-[64px] rounded-full bg-[#263046] flex items-center justify-center text-[24px] text-[#96a3bb]">
                  {appInfo.app.name?.[0]?.toUpperCase() || '?'}
                </div>
              )}
-@@ -258,7 +258,7 @@ export const OAuthAuthorize: FC<{ logged: boolean }> = ({ logged }) => {
+-            <h2 className="text-[24px] font-semibold text-center">
++            <h2 className="text-[22px] font-[700] text-center">
+               {appInfo.app.name}
+             </h2>
+             {appInfo.app.description && (
+-              <div className="text-gray-400 text-center text-[14px]">
++              <div className="text-[#96a3bb] text-center text-[14px]">
+                 {appInfo.app.description}
+               </div>
+             )}
+@@ -258,8 +243,8 @@ export const OAuthAuthorize: FC<{ logged: boolean }> = ({ logged }) => {
              />
            ) : (
              <>
 -              <div className="border-t border-[#2A2929] pt-[16px]">
+-                <div className="text-[14px] text-gray-400 mb-[12px]">
 +              <div className="border-t border-[#263046] pt-[16px]">
-                 <div className="text-[14px] text-gray-400 mb-[12px]">
++                <div className="text-[14px] text-[#96a3bb] mb-[12px]">
                    This application is requesting access to your SocialFLy
                    account. It will be able to:
-@@ -284,14 +284,14 @@ export const OAuthAuthorize: FC<{ logged: boolean }> = ({ logged }) => {
+                 </div>
+@@ -271,7 +256,7 @@ export const OAuthAuthorize: FC<{ logged: boolean }> = ({ logged }) => {
+               </div>
+ 
+               {logged && (
+-                <div className="text-[14px] text-gray-400">
++                <div className="text-[14px] text-[#96a3bb]">
+                   Access will be granted to the organization{' '}
+                   <span className="text-white font-semibold">
+                     {organization?.name || '...'}
+@@ -284,14 +269,14 @@ export const OAuthAuthorize: FC<{ logged: boolean }> = ({ logged }) => {
                    <button
                      onClick={() => handleAction('approve')}
                      disabled={submitting || !organization}
 -                    className="flex-1 bg-[#1f5eff] hover:bg-[#3b74ff] disabled:opacity-50 text-white rounded-[8px] py-[10px] px-[16px] text-[14px] font-semibold transition-colors"
-+                    className="flex-1 bg-btnPrimary hover:bg-btnPrimary disabled:opacity-50 text-white rounded-[8px] py-[10px] px-[16px] text-[14px] font-semibold transition-colors"
++                    className="flex-1 bg-btnPrimary hover:bg-btnPrimary disabled:opacity-50 text-white rounded-[10px] h-[48px] px-[16px] text-[14px] font-semibold transition-[filter] hover:brightness-110"
                    >
                      Authorize
                    </button>
@@ -5584,18 +7107,27 @@ index f42fa01a..176b5856 100644
                      onClick={() => handleAction('deny')}
                      disabled={submitting}
 -                    className="flex-1 bg-[#2A2929] hover:bg-[#3A3939] disabled:opacity-50 text-white rounded-[8px] py-[10px] px-[16px] text-[14px] font-semibold transition-colors"
-+                    className="flex-1 bg-[#263046] hover:bg-[#33405c] disabled:opacity-50 text-white rounded-[8px] py-[10px] px-[16px] text-[14px] font-semibold transition-colors"
++                    className="flex-1 bg-[#263046] hover:bg-[#33405c] disabled:opacity-50 text-white rounded-[10px] h-[48px] px-[16px] text-[14px] font-semibold transition-[filter] hover:brightness-110"
                    >
                      Deny
                    </button>
-@@ -299,7 +299,7 @@ export const OAuthAuthorize: FC<{ logged: boolean }> = ({ logged }) => {
+@@ -299,7 +284,7 @@ export const OAuthAuthorize: FC<{ logged: boolean }> = ({ logged }) => {
                ) : (
                  <button
                    onClick={signIn}
 -                  className="bg-[#1f5eff] hover:bg-[#3b74ff] text-white rounded-[8px] py-[10px] px-[16px] text-[14px] font-semibold transition-colors"
-+                  className="bg-btnPrimary hover:bg-btnPrimary text-white rounded-[8px] py-[10px] px-[16px] text-[14px] font-semibold transition-colors"
++                  className="bg-btnPrimary hover:bg-btnPrimary text-white rounded-[10px] h-[48px] px-[16px] text-[14px] font-semibold transition-[filter] hover:brightness-110"
                  >
                    Sign in to SocialFLy
+                 </button>
+@@ -309,7 +294,7 @@ export const OAuthAuthorize: FC<{ logged: boolean }> = ({ logged }) => {
+                 <button
+                   onClick={() => setSelfHosted(true)}
+                   disabled={submitting}
+-                  className="text-[14px] text-gray-400 hover:text-white disabled:opacity-50 transition-colors"
++                  className="text-[14px] text-[#96a3bb] hover:text-white disabled:opacity-50 transition-colors"
+                 >
+                   Use self-hosted
                  </button>
 diff --git a/apps/frontend/src/components/oauth/self.hosted.component.tsx b/apps/frontend/src/components/oauth/self.hosted.component.tsx
 index 82f313c5..bd49cc22 100644
@@ -5629,9 +7161,18 @@ index 82f313c5..bd49cc22 100644
            Back
          </button>
 diff --git a/apps/frontend/src/components/onboarding/onboarding.modal.tsx b/apps/frontend/src/components/onboarding/onboarding.modal.tsx
-index 0db84a63..06c261ac 100644
+index 0db84a63..3598d754 100644
 --- a/apps/frontend/src/components/onboarding/onboarding.modal.tsx
 +++ b/apps/frontend/src/components/onboarding/onboarding.modal.tsx
+@@ -239,7 +239,7 @@ const OnboardingStep1: FC<{ onNext: () => void; onSkip: () => void }> = ({
+       <div className="flex justify-end pt-[24px] mt-[8px]">
+         <button
+           onClick={onNext}
+-          className="group flex items-center gap-[12px] bg-gradient-to-r from-[#3b74ff] to-[#5c8aff] hover:from-[#3b74ff] hover:to-[#5c8aff] text-white font-semibold px-[32px] py-[14px] rounded-[12px] text-[16px] transition-all shadow-lg shadow-purple-500/25 hover:shadow-purple-500/40"
++          className="group flex items-center gap-[12px] bg-btnPrimary hover:brightness-110 text-white font-semibold px-[32px] py-[14px] rounded-[12px] text-[16px] transition-all shadow-lg shadow-purple-500/25 hover:shadow-purple-500/40"
+         >
+           {sortedIntegrations.length > 0
+             ? t('continue', 'Continue')
 @@ -440,7 +440,7 @@ const OnboardingStep2: FC<{ onBack: () => void; onNext: () => void }> = ({
          </div>
        </div>
@@ -5668,6 +7209,15 @@ index 0db84a63..06c261ac 100644
                        : 'bg-btnSimple text-customColor18 hover:bg-boxHover hover:text-textColor'
                    )}
                    onClick={() => setOtherAgent(item)}
+@@ -631,7 +631,7 @@ const OnboardingStep2: FC<{ onBack: () => void; onNext: () => void }> = ({
+         </div>
+         <button
+           onClick={onNext}
+-          className="group flex items-center gap-[12px] bg-gradient-to-r from-[#3b74ff] to-[#5c8aff] hover:from-[#3b74ff] hover:to-[#5c8aff] text-white font-semibold px-[32px] py-[14px] rounded-[12px] text-[16px] transition-all shadow-lg shadow-purple-500/25 hover:shadow-purple-500/40"
++          className="group flex items-center gap-[12px] bg-btnPrimary hover:brightness-110 text-white font-semibold px-[32px] py-[14px] rounded-[12px] text-[16px] transition-all shadow-lg shadow-purple-500/25 hover:shadow-purple-500/40"
+         >
+           {t('continue_skip', 'Continue / Skip')}
+           <svg
 diff --git a/apps/frontend/src/components/platform-analytics/analytics.breakdowns.tsx b/apps/frontend/src/components/platform-analytics/analytics.breakdowns.tsx
 index ead446a9..54aa8c66 100644
 --- a/apps/frontend/src/components/platform-analytics/analytics.breakdowns.tsx
@@ -5713,6 +7263,28 @@ index 1a03a252..632d2210 100644
          title={formatMetric(value, metric, false)}
        >
          {formatMetric(value, metric)}
+diff --git a/apps/frontend/src/components/platform-analytics/analytics.top.posts.tsx b/apps/frontend/src/components/platform-analytics/analytics.top.posts.tsx
+index b23890cd..a180600e 100644
+--- a/apps/frontend/src/components/platform-analytics/analytics.top.posts.tsx
++++ b/apps/frontend/src/components/platform-analytics/analytics.top.posts.tsx
+@@ -101,7 +101,7 @@ export const TopPosts: FC<{ integrationId: string; date: number }> = ({
+       <div className="text-[15px] font-[600] pb-[4px]">
+         {t('analytics_top_posts', 'Top posts')}
+       </div>
+-      <div className="flex items-center gap-[12px] px-[8px] text-[12px] font-[500] uppercase tracking-[0.04em] text-textItemBlur mobile:hidden">
++      <div className="flex items-center gap-[12px] px-[8px] text-[12px] font-[500] text-textItemBlur mobile:hidden">
+         <div className="flex-1">{t('post', 'Post')}</div>
+         <div className="w-[80px]">{t('published', 'Published')}</div>
+         {columns.map((column) => (
+@@ -110,7 +110,7 @@ export const TopPosts: FC<{ integrationId: string; date: number }> = ({
+             key={column}
+             onClick={() => setSortBy(column)}
+             className={clsx(
+-              'w-[110px] text-end uppercase truncate',
++              'w-[110px] text-end truncate',
+               column === sortColumn && 'text-newTextColor'
+             )}
+           >
 diff --git a/apps/frontend/src/components/platform-analytics/platform.analytics.tsx b/apps/frontend/src/components/platform-analytics/platform.analytics.tsx
 index 5c331c1e..891ebe15 100644
 --- a/apps/frontend/src/components/platform-analytics/platform.analytics.tsx
@@ -5905,10 +7477,69 @@ index 12c02f67..7845c9a0 100644
        >
          <svg
            width="16"
+diff --git a/apps/frontend/src/components/plugs/plug.tsx b/apps/frontend/src/components/plugs/plug.tsx
+index 91da85c7..7641911f 100644
+--- a/apps/frontend/src/components/plugs/plug.tsx
++++ b/apps/frontend/src/components/plugs/plug.tsx
+@@ -47,7 +47,7 @@ export const TextArea: FC<{
+         placeholder={props.placeHolder}
+         value={value}
+         className={clsx(
+-          '!min-h-40 !max-h-80 p-[24px] overflow-hidden bg-customColor2 outline-none rounded-[4px] border-fifth border'
++          '!min-h-40 !max-h-80 p-[24px] overflow-hidden bg-newBgColorInner outline-none rounded-[10px] border-newTableBorder border'
+         )}
+         onChange={(e) => {
+           onChange({
+diff --git a/apps/frontend/src/components/plugs/plugs.tsx b/apps/frontend/src/components/plugs/plugs.tsx
+index 1283f7a3..9ac09746 100644
+--- a/apps/frontend/src/components/plugs/plugs.tsx
++++ b/apps/frontend/src/components/plugs/plugs.tsx
+@@ -91,11 +91,11 @@ export const Plugs = () => {
+   return (
+     <div className="flex flex-col gap-[20px]">
+       <div className="flex flex-col">
+-        <h3 className="text-[20px]">{t('plugs', 'Plugs')}</h3>
++        <h3 className="text-[20px] font-[700] tracking-[-0.01em]">{t('plugs', 'Plugs')}</h3>
+       </div>
+       {!sortedIntegrations.length ? (
+-        <div className="bg-sixth border-fifth border rounded-[4px] p-[24px] flex flex-col gap-[16px] items-start">
+-          <div className="text-customColor18">
++        <div className="border-newTableBorder border rounded-[14px] p-[20px] mobile:p-[16px] flex flex-col gap-[16px] items-start">
++          <div className="text-textItemBlur">
+             {t(
+               'there_are_not_plugs_matching_your_channels',
+               'There are not plugs matching your channels'
+@@ -149,7 +149,7 @@ export const Plugs = () => {
+                   {(integration.inBetweenSteps ||
+                     integration.refreshNeeded) && (
+                     <div className="absolute start-0 top-0 w-[36px] h-[36px] cursor-pointer">
+-                      <div className="bg-red-500 w-[15px] h-[15px] rounded-full start-0 -top-[5px] absolute z-[200] text-[10px] flex justify-center items-center">
++                      <div className="bg-[#d02c20] text-white w-[15px] h-[15px] rounded-full start-0 -top-[5px] absolute z-[200] text-[10px] flex justify-center items-center">
+                         !
+                       </div>
+                       <div className="bg-primary/60 w-[36px] h-[36px] start-0 top-0 absolute rounded-full z-[199]" />
+@@ -165,7 +165,7 @@ export const Plugs = () => {
+                   />
+                   <SafeImage
+                     src={`/icons/platforms/${integration.identifier}.png`}
+-                    className="rounded-[8px] absolute z-10 bottom-[-5px] -end-[5px] border border-fifth"
++                    className="rounded-[8px] absolute z-10 bottom-[-5px] -end-[5px] border border-newTableBorder"
+                     alt={integration.identifier}
+                     width={18.41}
+                     height={18.41}
 diff --git a/apps/frontend/src/components/public-api/public.component.tsx b/apps/frontend/src/components/public-api/public.component.tsx
-index 094b002f..52ba9981 100644
+index 094b002f..cbd9b579 100644
 --- a/apps/frontend/src/components/public-api/public.component.tsx
 +++ b/apps/frontend/src/components/public-api/public.component.tsx
+@@ -351,7 +351,7 @@ const McpSection = ({
+           <div className="text-[15px] font-[600]">
+             {t('mcp_client_configuration', 'MCP Client Configuration')}
+           </div>
+-          <div className="text-[13px] text-customColor18 mt-[2px]">
++          <div className="text-[13px] text-textItemBlur mt-[2px]">
+             {t(
+               'connect_your_mcp_client_to_postiz_to_schedule_your_posts_faster',
+               'Connect SocialFLy MCP server to your client (Http streaming) to schedule your posts faster.'
 @@ -362,7 +362,7 @@ const McpSection = ({
            {officialConnectors && (
              <>
@@ -5927,15 +7558,35 @@ index 094b002f..52ba9981 100644
                  href={mcpConnectorUrls.ChatGPT}
                  target="_blank"
                >
-@@ -395,7 +395,7 @@ const McpSection = ({
+@@ -384,7 +384,7 @@ const McpSection = ({
+       <div className="p-[20px] mobile:p-[14px] flex flex-col gap-[16px]">
+         {(tab === 'official' || !chatOnly) && (
+           <div className="flex flex-col gap-[6px]">
+-            <div className="text-[13px] font-[600] text-customColor18">
++            <div className="text-[13px] font-[600] text-textItemBlur">
+               {t('auth_method', 'Authentication')}
+             </div>
+             <div className="flex flex-wrap gap-[6px]">
+@@ -395,8 +395,8 @@ const McpSection = ({
                    className={clsx(
                      'cursor-pointer px-[14px] h-[36px] text-[13px] font-[500] rounded-[8px] transition-colors',
                      tab === m
 -                      ? 'bg-[#1f5eff] text-white'
+-                      : 'bg-btnSimple text-customColor18 hover:bg-boxHover hover:text-textColor'
 +                      ? 'bg-btnPrimary text-white'
-                       : 'bg-btnSimple text-customColor18 hover:bg-boxHover hover:text-textColor'
++                      : 'bg-btnSimple text-textItemBlur hover:bg-boxHover hover:text-textColor'
                    )}
                    onClick={() => setTab(m)}
+                 >
+@@ -412,7 +412,7 @@ const McpSection = ({
+         )}
+         {tab === 'official' ? (
+           <div className="flex flex-col gap-[8px]">
+-            <div className="text-[12px] text-customColor18 font-[500]">
++            <div className="text-[13px] leading-[1.5] text-textItemBlur text-pretty font-[500]">
+               {isSelfHosted
+                 ? t(
+                     'connector_self_hosted_description',
 @@ -428,7 +428,7 @@ const McpSection = ({
                {officialConnectorClients.map((client) => (
                  <a
@@ -5945,15 +7596,35 @@ index 094b002f..52ba9981 100644
                    href={mcpConnectorUrls[client]}
                    target="_blank"
                  >
-@@ -461,7 +461,7 @@ const McpSection = ({
+@@ -447,7 +447,7 @@ const McpSection = ({
+         ) : (
+           <>
+         <div className="flex flex-col gap-[6px]">
+-          <div className="text-[13px] font-[600] text-customColor18">
++          <div className="text-[13px] font-[600] text-textItemBlur">
+             {t('mcp_client', 'Client')}
+           </div>
+           <div className="flex flex-wrap gap-[6px]">
+@@ -461,8 +461,8 @@ const McpSection = ({
                  className={clsx(
                    'cursor-pointer px-[14px] h-[36px] text-[13px] font-[500] rounded-[8px] transition-colors flex items-center gap-[8px]',
                    activeClient === client
 -                    ? 'bg-[#1f5eff] text-white'
+-                    : 'bg-btnSimple text-customColor18 hover:bg-boxHover hover:text-textColor'
 +                    ? 'bg-btnPrimary text-white'
-                     : 'bg-btnSimple text-customColor18 hover:bg-boxHover hover:text-textColor'
++                    : 'bg-btnSimple text-textItemBlur hover:bg-boxHover hover:text-textColor'
                  )}
                  onClick={() =>
+                   setActiveClient(client as AnyMcpClient)
+@@ -475,7 +475,7 @@ const McpSection = ({
+           </div>
+         </div>
+         <div className="flex flex-col gap-[8px]">
+-          <div className="text-[12px] text-customColor18 font-[500]">
++          <div className="text-[13px] leading-[1.5] text-textItemBlur text-pretty font-[500]">
+             {hint}
+             {auth === 'oauth' &&
+               !chatOnly &&
 @@ -526,7 +526,7 @@ const McpSection = ({
              )}
              {activeClient === 'Claude' && officialConnectors && (
@@ -5981,34 +7652,1086 @@ index 094b002f..52ba9981 100644
                  href={mcpConnectorUrls['Grok Bot']}
                  target="_blank"
                >
+@@ -600,23 +600,20 @@ const PublicApiContent = () => {
+   const mcpBase = mcpUrl || backendUrl;
+ 
+   return (
+-    <div className="flex flex-col gap-[40px]">
+-      <div className="text-[14px] text-textColor leading-[1.7]">
++    <div className="flex flex-col gap-[20px]">
++      <div className="text-[14px] text-textItemBlur leading-[1.6] max-w-[72ch]">
+         {t(
+           'api_auth_note_line1',
+           'Use your API Key to automate your own account.'
+-        )}
+-        <br />
++        )}{' '}
+         {t(
+           'api_auth_note_line2',
+           'If you are building a product that schedules posts on behalf of other SocialFLy users,'
+-        )}
+-        <br />
++        )}{' '}
+         {t(
+           'api_auth_note_line3',
+           'create an OAuth App under the "Apps" tab. Your users will authorize your app via OAuth2,'
+-        )}
+-        <br />
++        )}{' '}
+         {t(
+           'api_auth_note_line4',
+           'and you will receive a pos_ prefixed token that works with the API, MCP, and CLI — just like an API Key.'
+@@ -628,7 +625,7 @@ const PublicApiContent = () => {
+             <div className="text-[15px] font-[600]">
+               {t('api_key', 'API Key')}
+             </div>
+-            <div className="text-[13px] text-customColor18 mt-[2px]">
++            <div className="text-[13px] text-textItemBlur mt-[2px]">
+               {t(
+                 'use_postiz_api_to_integrate_with_your_tools',
+                 'Use SocialFLy API to integrate with your tools.'
+@@ -746,7 +743,7 @@ export const PublicComponent = () => {
+ 
+   return (
+     <div className="flex flex-col gap-[20px]">
+-      <h3 className="text-[20px]">{t('agents', 'Agents')}</h3>
++      <h3 className="text-[20px] font-[700] tracking-[-0.01em]">{t('agents', 'Agents')}</h3>
+       <PublicApiContent />
+     </div>
+   );
+diff --git a/apps/frontend/src/components/sets/sets.tsx b/apps/frontend/src/components/sets/sets.tsx
+index 1116b55a..60b39841 100644
+--- a/apps/frontend/src/components/sets/sets.tsx
++++ b/apps/frontend/src/components/sets/sets.tsx
+@@ -1,4 +1,8 @@
+ 'use client';
++import {
++  SettingsList,
++  SettingsRow,
++} from '@gitroom/frontend/components/settings/settings.list';
+ import 'reflect-metadata';
+ 
+ import React, { FC, Fragment, useCallback, useMemo, useState } from 'react';
+@@ -166,47 +170,24 @@ export const Sets: FC = () => {
+   const t = useT();
+ 
+   return (
+-    <div className="flex flex-col">
+-      <h3 className="text-[20px]">Sets ({data?.length || 0})</h3>
+-      <div className="text-customColor18 mt-[4px]">
+-        Manage your content sets for easy reuse across posts.
+-      </div>
+-      <div className="my-[16px] mt-[16px] bg-sixth border-fifth items-center border rounded-[4px] p-[24px] flex gap-[24px]">
+-        <div className="flex flex-col w-full">
+-          {!!data?.length && (
+-            <div className="grid grid-cols-[2fr,1fr,1fr] w-full gap-y-[10px]">
+-              <div>{t('name', 'Name')}</div>
+-              <div>{t('edit', 'Edit')}</div>
+-              <div>{t('delete', 'Delete')}</div>
+-              {data?.map((p: any) => (
+-                <Fragment key={p.id}>
+-                  <div className="flex flex-col justify-center">{p.name}</div>
+-                  <div className="flex flex-col justify-center">
+-                    <div>
+-                      <Button onClick={addSet(p)}>{t('edit', 'Edit')}</Button>
+-                    </div>
+-                  </div>
+-                  <div className="flex flex-col justify-center">
+-                    <div>
+-                      <Button onClick={deleteSet(p)}>
+-                        {t('delete', 'Delete')}
+-                      </Button>
+-                    </div>
+-                  </div>
+-                </Fragment>
+-              ))}
+-            </div>
+-          )}
+-          <div>
+-            <Button
+-              onClick={addSet()}
+-              className={clsx((data?.length || 0) > 0 && 'my-[16px]')}
+-            >
+-              Add a set
+-            </Button>
+-          </div>
+-        </div>
+-      </div>
+-    </div>
++    <SettingsList
++      title={t('sets', 'Sets')}
++      description={t(
++        'sets_description',
++        'A set keeps channels and content together, so you can start a post from it.'
++      )}
++      addLabel={t('add_a_set', 'Add a set')}
++      onAdd={addSet()}
++      empty={t('no_sets_yet', 'No sets yet.')}
++    >
++      {data?.map((p: any) => (
++        <SettingsRow
++          key={p.id}
++          title={p.name}
++          onEdit={addSet(p)}
++          onDelete={deleteSet(p)}
++        />
++      ))}
++    </SettingsList>
+   );
+ };
 diff --git a/apps/frontend/src/components/settings/apps.component.tsx b/apps/frontend/src/components/settings/apps.component.tsx
-index a28fa4c0..edf254a6 100644
+index a28fa4c0..ed551ae6 100644
 --- a/apps/frontend/src/components/settings/apps.component.tsx
 +++ b/apps/frontend/src/components/settings/apps.component.tsx
-@@ -25,7 +25,7 @@ export const AppsComponent: FC<{ canManageApps: boolean }> = ({
+@@ -15,7 +15,9 @@ export const AppsComponent: FC<{ canManageApps: boolean }> = ({
+ 
+   return (
+     <div className="flex flex-col gap-[20px]">
+-      <h3 className="text-[20px]">{t('apps', 'Apps')}</h3>
++      <h3 className="text-[20px] font-[700] tracking-[-0.01em]">
++        {t('apps', 'Apps')}
++      </h3>
+       {canManageApps && (
+         <div className="flex gap-[6px]">
+           {(['apps', 'approved_apps'] as const).map((tab) => (
+@@ -25,8 +27,8 @@ export const AppsComponent: FC<{ canManageApps: boolean }> = ({
                className={clsx(
                  'cursor-pointer px-[20px] h-[44px] text-[15px] font-[600] rounded-[8px] transition-colors',
                  current === tab
 -                  ? 'bg-[#1f5eff] text-white'
+-                  : 'bg-btnSimple text-customColor18 hover:bg-boxHover hover:text-textColor'
 +                  ? 'bg-btnPrimary text-white'
-                   : 'bg-btnSimple text-customColor18 hover:bg-boxHover hover:text-textColor'
++                  : 'bg-btnSimple text-textItemBlur hover:bg-boxHover hover:text-textColor'
                )}
                onClick={() => setSubTab(tab)}
+             >
+diff --git a/apps/frontend/src/components/settings/authentication.component.tsx b/apps/frontend/src/components/settings/authentication.component.tsx
+index c2e460af..422d802a 100644
+--- a/apps/frontend/src/components/settings/authentication.component.tsx
++++ b/apps/frontend/src/components/settings/authentication.component.tsx
+@@ -43,8 +43,10 @@ const AuthenticationComponent = () => {
+   }
+ 
+   return (
+-    <div className="my-[16px] mt-[16px] bg-sixth border-fifth border rounded-[4px] p-[24px] flex flex-col gap-[24px]">
+-      <div className="mt-[4px]">{t('authentication', 'Authentication')}</div>
++    <div className="my-[16px] border-newTableBorder border rounded-[14px] p-[20px] mobile:p-[16px] flex flex-col gap-[24px]">
++      <div className="text-[15px] font-[700]">
++        {t('authentication', 'Authentication')}
++      </div>
+       <div className="flex items-center justify-between gap-[24px]">
+         <div className="text-[14px]">{method.label}</div>
+         {method.showEmail && (
+diff --git a/apps/frontend/src/components/settings/auto-link-preview.component.tsx b/apps/frontend/src/components/settings/auto-link-preview.component.tsx
+index a958db6c..092a93cc 100644
+--- a/apps/frontend/src/components/settings/auto-link-preview.component.tsx
++++ b/apps/frontend/src/components/settings/auto-link-preview.component.tsx
+@@ -53,15 +53,15 @@ const AutoLinkPreviewComponent = () => {
+ 
+   if (isLoading) {
+     return (
+-      <div className="my-[16px] mt-[16px] bg-sixth border-fifth border rounded-[4px] p-[24px]">
++      <div className="my-[16px] border-newTableBorder border rounded-[14px] p-[20px] mobile:p-[16px]">
+         <div className="animate-pulse">{t('loading', 'Loading...')}</div>
+       </div>
+     );
+   }
+ 
+   return (
+-    <div className="my-[16px] mt-[16px] bg-sixth border-fifth border rounded-[4px] p-[24px] flex flex-col gap-[24px]">
+-      <div className="mt-[4px]">
++    <div className="my-[16px] border-newTableBorder border rounded-[14px] p-[20px] mobile:p-[16px] flex flex-col gap-[24px]">
++      <div className="text-[15px] font-[700]">
+         {t('link_preview_cards', 'Link Preview Cards')}
+       </div>
+       <div className="flex items-center justify-between gap-[24px]">
+@@ -69,7 +69,7 @@ const AutoLinkPreviewComponent = () => {
+           <div className="text-[14px]">
+             {t('auto_link_preview', 'Automatic link preview cards')}
+           </div>
+-          <div className="text-[12px] text-customColor18">
++          <div className="text-[13px] leading-[1.5] text-textItemBlur text-pretty">
+             {t(
+               'auto_link_preview_description',
+               'Facebook and LinkedIn posts without media get a link preview card for the first link in their text. Each channel shows the link in its Link preview URL setting, where you can change it or clear it for no card. Applies to posts created in the editor, the public API and MCP.'
+diff --git a/apps/frontend/src/components/settings/delete-account.component.tsx b/apps/frontend/src/components/settings/delete-account.component.tsx
+index ad764de2..51c8d5a3 100644
+--- a/apps/frontend/src/components/settings/delete-account.component.tsx
++++ b/apps/frontend/src/components/settings/delete-account.component.tsx
+@@ -144,15 +144,17 @@ const DeleteAccountComponent: FC<{ isLink?: boolean }> = ({ isLink }) => {
+   }
+ 
+   return (
+-    <div className="my-[16px] mt-[16px] bg-sixth border-fifth border rounded-[4px] p-[24px] flex flex-col gap-[24px]">
++    <div className="my-[16px] border-newTableBorder border rounded-[14px] p-[20px] mobile:p-[16px] flex flex-col gap-[24px]">
+       {loadingOverlay}
+-      <div className="mt-[4px]">{t('delete_account', 'Delete Account')}</div>
+-      <div className="flex items-center justify-between">
++      <div className="text-[15px] font-[700]">
++        {t('delete_account', 'Delete Account')}
++      </div>
++      <div className="flex items-center justify-between gap-[24px]">
+         <div className="flex flex-col">
+           <div className="text-[14px]">
+             {t('delete_your_account', 'Delete your account')}
+           </div>
+-          <div className="text-[12px] text-textItemBlur">
++          <div className="text-[13px] leading-[1.5] text-textItemBlur text-pretty">
+             {t(
+               'delete_account_description',
+               'Your account, organizations and channels will be deleted permanently'
+@@ -160,7 +162,7 @@ const DeleteAccountComponent: FC<{ isLink?: boolean }> = ({ isLink }) => {
+           </div>
+         </div>
+         <Button
+-          className="!bg-red-800"
++          className="!bg-[#d02c20] !text-white"
+           loading={loading}
+           onClick={deleteAccount}
+         >
+diff --git a/apps/frontend/src/components/settings/delete-account.link.tsx b/apps/frontend/src/components/settings/delete-account.link.tsx
+index 2e8b0b1d..8db57947 100644
+--- a/apps/frontend/src/components/settings/delete-account.link.tsx
++++ b/apps/frontend/src/components/settings/delete-account.link.tsx
+@@ -123,7 +123,7 @@ export const DeleteAccountLink: FC<{ token: string; logged: boolean }> = ({
+             <Button
+               onClick={deleteAccount}
+               loading={deleting}
+-              className="!bg-red-700 rounded-[4px]"
++              className="!bg-[#d02c20] !text-white rounded-[10px]"
+             >
+               {t('delete_account', 'Delete Account')}
+             </Button>
+@@ -154,7 +154,7 @@ export const DeleteAccountLink: FC<{ token: string; logged: boolean }> = ({
+               onClick={() =>
+                 (window.location.href = logged ? '/' : '/auth/login')
+               }
+-              className="rounded-[4px]"
++              className="rounded-[10px]"
+             >
+               {logged
+                 ? t('go_to_dashboard', 'Go to dashboard')
+diff --git a/apps/frontend/src/components/settings/email-notifications.component.tsx b/apps/frontend/src/components/settings/email-notifications.component.tsx
+index 4dec323c..7a9899fd 100644
+--- a/apps/frontend/src/components/settings/email-notifications.component.tsx
++++ b/apps/frontend/src/components/settings/email-notifications.component.tsx
+@@ -107,25 +107,23 @@ const EmailNotificationsComponent = () => {
+ 
+   if (isLoading) {
+     return (
+-      <div className="my-[16px] mt-[16px] bg-sixth border-fifth border rounded-[4px] p-[24px]">
+-        <div className="animate-pulse">
+-          {t('loading', 'Loading...')}
+-        </div>
++      <div className="my-[16px] border-newTableBorder border rounded-[14px] p-[20px] mobile:p-[16px]">
++        <div className="animate-pulse">{t('loading', 'Loading...')}</div>
+       </div>
+     );
+   }
+ 
+   return (
+-    <div className="my-[16px] mt-[16px] bg-sixth border-fifth border rounded-[4px] p-[24px] flex flex-col gap-[24px]">
+-      <div className="mt-[4px]">
++    <div className="my-[16px] border-newTableBorder border rounded-[14px] p-[20px] mobile:p-[16px] flex flex-col gap-[24px]">
++      <div className="text-[15px] font-[700]">
+         {t('email_notifications', 'Email Notifications')}
+       </div>
+-      <div className="flex items-center justify-between">
++      <div className="flex items-center justify-between gap-[24px]">
+         <div className="flex flex-col">
+           <div className="text-[14px]">
+             {t('success_emails', 'Success Emails')}
+           </div>
+-          <div className="text-[12px] text-customColor18">
++          <div className="text-[13px] leading-[1.5] text-textItemBlur text-pretty">
+             {t(
+               'success_emails_description',
+               'Receive email notifications when posts are published successfully'
+@@ -138,12 +136,12 @@ const EmailNotificationsComponent = () => {
+           fill={true}
+         />
+       </div>
+-      <div className="flex items-center justify-between">
++      <div className="flex items-center justify-between gap-[24px]">
+         <div className="flex flex-col">
+           <div className="text-[14px]">
+             {t('failure_emails', 'Failure Emails')}
+           </div>
+-          <div className="text-[12px] text-customColor18">
++          <div className="text-[13px] leading-[1.5] text-textItemBlur text-pretty">
+             {t(
+               'failure_emails_description',
+               'Receive email notifications when posts fail to publish'
+@@ -156,12 +154,12 @@ const EmailNotificationsComponent = () => {
+           fill={true}
+         />
+       </div>
+-      <div className="flex items-center justify-between">
++      <div className="flex items-center justify-between gap-[24px]">
+         <div className="flex flex-col">
+           <div className="text-[14px]">
+             {t('streak_emails', 'Streak Reminder Emails')}
+           </div>
+-          <div className="text-[12px] text-customColor18">
++          <div className="text-[13px] leading-[1.5] text-textItemBlur text-pretty">
+             {t(
+               'streak_emails_description',
+               'Receive email reminders when your posting streak is about to end'
+@@ -174,12 +172,12 @@ const EmailNotificationsComponent = () => {
+           fill={true}
+         />
+       </div>
+-      <div className="flex items-center justify-between">
++      <div className="flex items-center justify-between gap-[24px]">
+         <div className="flex flex-col">
+           <div className="text-[14px]">
+             {t('info_emails', 'Channel Status Emails')}
+           </div>
+-          <div className="text-[12px] text-customColor18">
++          <div className="text-[13px] leading-[1.5] text-textItemBlur text-pretty">
+             {t(
+               'info_emails_description',
+               'Receive email notifications when a channel needs to be reconnected or is disabled, including for each post that could not be published because of it'
+@@ -197,4 +195,3 @@ const EmailNotificationsComponent = () => {
+ };
+ 
+ export default EmailNotificationsComponent;
+-
+diff --git a/apps/frontend/src/components/settings/github.component.tsx b/apps/frontend/src/components/settings/github.component.tsx
+index 11ad6f4c..e32958ac 100644
+--- a/apps/frontend/src/components/settings/github.component.tsx
++++ b/apps/frontend/src/components/settings/github.component.tsx
+@@ -32,10 +32,15 @@ const ConnectedComponent: FC<{
+   const t = useT();
+ 
+   return (
+-    <div className="my-[16px] mt-[16px] h-[90px] bg-sixth border-fifth border rounded-[4px] p-[24px]">
++    <div className="my-[16px] mt-[16px] h-[90px] border-newTableBorder border rounded-[14px] p-[20px] mobile:p-[16px]">
+       <div className={`flex items-center gap-[8px]`}>
+         <div>
+-          <SafeImage src="/icons/github.svg" alt="GitHub" width={40} height={40} />
++          <SafeImage
++            src="/icons/github.svg"
++            alt="GitHub"
++            width={40}
++            height={40}
++          />
+         </div>
+         <div className="flex-1">
+           <strong>{t('connected', 'Connected:')}</strong> {login}
+@@ -87,10 +92,15 @@ const ConnectComponent: FC<{
+   const t = useT();
+ 
+   return (
+-    <div className="my-[16px] mt-[16px] h-[100px] bg-sixth border-fifth border rounded-[4px] px-[24px] flex">
++    <div className="my-[16px] mt-[16px] h-[100px] border-newTableBorder border rounded-[10px] px-[24px] flex">
+       <div className={`flex items-center gap-[8px] flex-1`}>
+         <div>
+-          <SafeImage src="/icons/github.svg" alt="GitHub" width={40} height={40} />
++          <SafeImage
++            src="/icons/github.svg"
++            alt="GitHub"
++            width={40}
++            height={40}
++          />
+         </div>
+         <div className="flex-1">
+           {t('connect_your_repository', 'Connect your repository')}
+@@ -194,7 +204,7 @@ export const GithubComponent: FC<{
+         </Fragment>
+       ))}
+       {githubState.filter((f) => !f.login).length === 0 && (
+-        <div className="my-[16px] mt-[16px] h-[90px] bg-sixth border-fifth border rounded-[4px] p-[24px]">
++        <div className="my-[16px] mt-[16px] h-[90px] border-newTableBorder border rounded-[14px] p-[20px] mobile:p-[16px]">
+           <div className={`flex items-center gap-[8px]`}>
+             <div>
+               <SafeImage
+diff --git a/apps/frontend/src/components/settings/global.settings.tsx b/apps/frontend/src/components/settings/global.settings.tsx
+index e925c19a..51908dea 100644
+--- a/apps/frontend/src/components/settings/global.settings.tsx
++++ b/apps/frontend/src/components/settings/global.settings.tsx
+@@ -1,5 +1,6 @@
+ 'use client';
+ 
++import { SourceCodeComponent } from '@gitroom/frontend/components/settings/source.code.component';
+ import React from 'react';
+ import { useT } from '@gitroom/react/translation/get.transation.service.client';
+ import dynamic from 'next/dynamic';
+@@ -20,13 +21,16 @@ export const GlobalSettings = () => {
+   const t = useT();
+   return (
+     <div className="flex flex-col">
+-      <h3 className="text-[20px]">{t('global_settings', 'Global Settings')}</h3>
++      <h3 className="text-[20px] font-[700] tracking-[-0.01em]">
++        {t('global_settings', 'Global Settings')}
++      </h3>
+       <AuthenticationComponent />
+       <MetricComponent />
+       <EmailNotificationsComponent />
+       <ShortlinkPreferenceComponent />
+       <AutoLinkPreviewComponent />
+       <DeleteAccountComponent />
++      <SourceCodeComponent />
+     </div>
+   );
+ };
 diff --git a/apps/frontend/src/components/settings/metric.component.tsx b/apps/frontend/src/components/settings/metric.component.tsx
-index d406ef0d..1ff60b20 100644
+index d406ef0d..e9abcefe 100644
 --- a/apps/frontend/src/components/settings/metric.component.tsx
 +++ b/apps/frontend/src/components/settings/metric.component.tsx
-@@ -58,7 +58,7 @@ const MetricComponent = () => {
+@@ -13,8 +13,8 @@ import {
+   isTimezone,
+ } from '@gitroom/frontend/components/layout/set.timezone';
+ const dateMetrics = [
+-  { label: 'AM:PM', value: 'US' },
+-  { label: '24 hours', value: 'GLOBAL' },
++  { label: '2:30 PM', value: 'US' },
++  { label: '14:30', value: 'GLOBAL' },
+ ];
+ 
+ // the list has names that aren't IANA timezones (Europe/Zaporizhzhia)
+@@ -57,39 +57,46 @@ const MetricComponent = () => {
+     []
    );
    return (
-     <div className="my-[16px] mt-[16px] bg-sixth border-fifth border rounded-[4px] p-[24px] flex flex-col gap-[24px]">
+-    <div className="my-[16px] mt-[16px] bg-sixth border-fifth border rounded-[4px] p-[24px] flex flex-col gap-[24px]">
 -      <div className="mt-[4px]">Date Metrics</div>
-+      <div className="mt-[4px]">Time format</div>
-       <Select name="metric" disableForm={true} label="" onChange={changeMetric} value={currentMetric ? 'US' : 'GLOBAL'}>
-         {dateMetrics.map((metric) => (
-           <option
+-      <Select name="metric" disableForm={true} label="" onChange={changeMetric} value={currentMetric ? 'US' : 'GLOBAL'}>
+-        {dateMetrics.map((metric) => (
+-          <option
+-            key={metric.value}
+-            value={metric.value}
+-          >
+-            {metric.label}
++    <div className="my-[16px] border-newTableBorder border rounded-[14px] p-[20px] mobile:p-[16px] flex flex-col gap-[24px]">
++      <div className="text-[15px] font-[700]">
++        {t('date_and_time', 'Date and time')}
++      </div>
++      <div className="grid grid-cols-2 mobile:grid-cols-1 gap-[16px]">
++        <Select
++          name="metric"
++          disableForm={true}
++          label="Time format"
++          hideErrors={true}
++          onChange={changeMetric}
++          value={currentMetric ? 'US' : 'GLOBAL'}
++        >
++          {dateMetrics.map((metric) => (
++            <option key={metric.value} value={metric.value}>
++              {metric.label}
++            </option>
++          ))}
++        </Select>
++        <Select
++          name="timezone"
++          disableForm={true}
++          hideErrors={true}
++          label="Timezone"
++          onChange={changeTimezone}
++          value={timezone}
++        >
++          <option value="">
++            {t('automatic_timezone', 'Automatic ({{timezone}})', {
++              timezone: browserTimezone(),
++              interpolation: { escapeValue: false },
++            })}
+           </option>
+-        ))}
+-      </Select>
+-
+-      <div className="mt-[4px]">{t('timezone', 'Timezone')}</div>
+-      <Select
+-        name="timezone"
+-        disableForm={true}
+-        label=""
+-        onChange={changeTimezone}
+-        value={timezone}
+-      >
+-        <option value="">
+-          {t('automatic_timezone', 'Automatic ({{timezone}})', {
+-            timezone: browserTimezone(),
+-            interpolation: { escapeValue: false },
+-          })}
+-        </option>
+-        {timezoneOptions.map((zone) => (
+-          <option key={zone.tzCode} value={zone.tzCode}>
+-            {zone.label}
+-          </option>
+-        ))}
+-      </Select>
++          {timezoneOptions.map((zone) => (
++            <option key={zone.tzCode} value={zone.tzCode}>
++              {zone.label}
++            </option>
++          ))}
++        </Select>
++      </div>
+     </div>
+   );
+ };
+diff --git a/apps/frontend/src/components/settings/settings.list.tsx b/apps/frontend/src/components/settings/settings.list.tsx
+new file mode 100644
+index 00000000..2be791db
+--- /dev/null
++++ b/apps/frontend/src/components/settings/settings.list.tsx
+@@ -0,0 +1,91 @@
++import { FC, ReactNode } from 'react';
++import clsx from 'clsx';
++import { Button } from '@gitroom/react/form/button';
++import { useT } from '@gitroom/react/translation/get.transation.service.client';
++
++// A settings tab that is a list of things: title and "add" on top, one row
++// per thing, and a sentence instead of an empty box when there is nothing yet
++export const SettingsList: FC<{
++  title: ReactNode;
++  description: ReactNode;
++  addLabel?: string;
++  onAdd?: () => void;
++  empty?: string;
++  children?: ReactNode[];
++}> = ({ title, description, addLabel, onAdd, empty, children }) => {
++  return (
++    <div className="flex flex-col">
++      <div className="flex items-start justify-between gap-[16px] mobile:flex-col">
++        <div className="min-w-0">
++          <h3 className="text-[20px] font-[700] tracking-[-0.01em]">{title}</h3>
++          <div className="text-[14px] leading-[1.5] text-textItemBlur mt-[4px] max-w-[64ch] text-pretty">
++            {description}
++          </div>
++        </div>
++        {!!onAdd && (
++          <Button onClick={onAdd} className="shrink-0 mobile:w-full">
++            {addLabel}
++          </Button>
++        )}
++      </div>
++      <div className="my-[20px] border border-newTableBorder rounded-[14px] divide-y divide-newTableBorder">
++        {children?.length ? (
++          children
++        ) : (
++          <div className="px-[20px] py-[36px] text-center text-[14px] text-textItemBlur">
++            {empty}
++          </div>
++        )}
++      </div>
++    </div>
++  );
++};
++
++export const SettingsRow: FC<{
++  title: ReactNode;
++  detail?: ReactNode;
++  onEdit?: () => void;
++  onDelete?: () => void;
++  deleteLabel?: string;
++  children?: ReactNode;
++}> = ({ title, detail, onEdit, onDelete, deleteLabel, children }) => {
++  const t = useT();
++  const action =
++    'h-[36px] px-[12px] rounded-[8px] text-[13px] font-[600] transition-colors';
++  return (
++    <div className="flex flex-wrap items-center gap-x-[16px] gap-y-[8px] min-h-[68px] px-[20px] mobile:px-[16px] py-[12px]">
++      <div className="flex-1 min-w-[160px]">
++        <div className="text-[14px] font-[600] truncate">{title}</div>
++        {!!detail && (
++          <div className="mt-[2px] text-[13px] text-textItemBlur truncate">
++            {detail}
++          </div>
++        )}
++      </div>
++      <div className="flex items-center gap-[4px] me-[-8px]">
++        {children}
++        {!!onEdit && (
++          <button
++            type="button"
++            onClick={onEdit}
++            className={clsx(action, 'text-newTextColor hover:bg-boxHover')}
++          >
++            {t('edit', 'Edit')}
++          </button>
++        )}
++        {!!onDelete && (
++          <button
++            type="button"
++            onClick={onDelete}
++            className={clsx(
++              action,
++              'text-textItemBlur hover:text-bad hover:bg-boxHover'
++            )}
++          >
++            {deleteLabel || t('delete', 'Delete')}
++          </button>
++        )}
++      </div>
++    </div>
++  );
++};
+diff --git a/apps/frontend/src/components/settings/shortlink-preference.component.tsx b/apps/frontend/src/components/settings/shortlink-preference.component.tsx
+index fa622695..a157006e 100644
+--- a/apps/frontend/src/components/settings/shortlink-preference.component.tsx
++++ b/apps/frontend/src/components/settings/shortlink-preference.component.tsx
+@@ -65,15 +65,15 @@ const ShortlinkPreferenceComponent = () => {
+ 
+   if (isLoading) {
+     return (
+-      <div className="my-[16px] mt-[16px] bg-sixth border-fifth border rounded-[4px] p-[24px]">
++      <div className="my-[16px] border-newTableBorder border rounded-[14px] p-[20px] mobile:p-[16px]">
+         <div className="animate-pulse">{t('loading', 'Loading...')}</div>
+       </div>
+     );
+   }
+ 
+   return (
+-    <div className="my-[16px] mt-[16px] bg-sixth border-fifth border rounded-[4px] p-[24px] flex flex-col gap-[24px]">
+-      <div className="mt-[4px]">
++    <div className="my-[16px] border-newTableBorder border rounded-[14px] p-[20px] mobile:p-[16px] flex flex-col gap-[24px]">
++      <div className="text-[15px] font-[700]">
+         {t('shortlink_settings', 'Shortlink Settings')}
+       </div>
+       <div className="flex items-center justify-between gap-[24px]">
+@@ -81,7 +81,7 @@ const ShortlinkPreferenceComponent = () => {
+           <div className="text-[14px]">
+             {t('shortlink_preference', 'Shortlink Preference')}
+           </div>
+-          <div className="text-[12px] text-customColor18">
++          <div className="text-[13px] leading-[1.5] text-textItemBlur text-pretty">
+             {t(
+               'shortlink_preference_description',
+               'Control how URLs in your posts are handled. Shortlinks provide click statistics.'
+@@ -97,15 +97,11 @@ const ShortlinkPreferenceComponent = () => {
+             value={localValue}
+             onChange={handleChange}
+           >
+-            <option value="ASK">
+-              {t('shortlink_ask', 'Ask every time')}
+-            </option>
++            <option value="ASK">{t('shortlink_ask', 'Ask every time')}</option>
+             <option value="YES">
+               {t('shortlink_yes', 'Always shortlink')}
+             </option>
+-            <option value="NO">
+-              {t('shortlink_no', 'Never shortlink')}
+-            </option>
++            <option value="NO">{t('shortlink_no', 'Never shortlink')}</option>
+           </Select>
+         </div>
+       </div>
+@@ -114,4 +110,3 @@ const ShortlinkPreferenceComponent = () => {
+ };
+ 
+ export default ShortlinkPreferenceComponent;
+-
+diff --git a/apps/frontend/src/components/settings/signatures.component.tsx b/apps/frontend/src/components/settings/signatures.component.tsx
+index 655f2ab4..80050642 100644
+--- a/apps/frontend/src/components/settings/signatures.component.tsx
++++ b/apps/frontend/src/components/settings/signatures.component.tsx
+@@ -1,3 +1,7 @@
++import {
++  SettingsList,
++  SettingsRow,
++} from '@gitroom/frontend/components/settings/settings.list';
+ import React, { FC, useCallback } from 'react';
+ import { useFetch } from '@gitroom/helpers/utils/custom.fetch';
+ import useSWR from 'swr';
+@@ -59,104 +63,39 @@ export const SignaturesComponent: FC<{
+   const t = useT();
+ 
+   return (
+-    <div className="flex flex-col">
+-      <h3 className="text-[20px]">{t('signatures', 'Signatures')}</h3>
+-      <div className="text-customColor18 mt-[4px]">
+-        {t(
+-          'you_can_add_signatures_to_your_account_to_be_used_in_your_posts',
+-          'You can add signatures to your account to be used in your posts.'
+-        )}
+-      </div>
+-      <div className="my-[16px] mt-[16px] bg-sixth border-fifth items-center border rounded-[4px] p-[24px] mobile:p-[12px] flex gap-[24px]">
+-        <div className="flex flex-col w-full">
+-          {!!data?.length && (
+-            <div
+-              className={`grid ${
+-                !!appendSignature
+-                  ? 'grid-cols-[1fr,1fr,1fr,1fr,1fr]'
+-                  : 'grid-cols-[1fr,1fr,1fr,1fr]'
+-              } mobile:grid-cols-1 w-full gap-y-[10px] mobile:gap-y-[8px]`}
+-            >
+-              <div className="mobile:hidden">{t('content', 'Content')}</div>
+-              <div className="text-center mobile:hidden">
+-                {t('auto_add', 'Auto Add?')}
+-              </div>
+-              {!!appendSignature && (
+-                <div className="text-center mobile:hidden">
+-                  {t('actions', 'Actions')}
+-                </div>
+-              )}
+-              <div className="text-center mobile:hidden">{t('edit', 'Edit')}</div>
+-              <div className="text-center mobile:hidden">
+-                {t('delete', 'Delete')}
+-              </div>
+-              {data?.map((p: any) => (
+-                // a row of the table, a card on phones
+-                <div
+-                  key={p.id}
+-                  className="contents mobile:flex mobile:flex-wrap mobile:gap-[8px] mobile:p-[12px] mobile:rounded-[8px] mobile:border mobile:border-newColColor"
+-                >
+-                  <div className="relative flex-1 me-[20px] overflow-x-hidden mobile:basis-full mobile:me-0">
+-                    <div className="absolute start-0 line-clamp-1 top-[50%] -translate-y-[50%] text-ellipsis mobile:static mobile:translate-y-0">
+-                      {p.content.slice(0, 15) + '...'}
+-                    </div>
+-                  </div>
+-                  <div className="flex flex-col justify-center relative me-[20px] mobile:basis-full mobile:me-0">
+-                    <div className="text-center w-full absolute start-0 line-clamp-1 top-[50%] -translate-y-[50%] mobile:static mobile:translate-y-0 mobile:text-start mobile:text-[12px] mobile:text-newTextColor/60">
+-                      <span className="hidden mobile:inline">
+-                        {t('auto_add', 'Auto Add?')}{' '}
+-                      </span>
+-                      {p.autoAdd ? 'Yes' : 'No'}
+-                    </div>
+-                  </div>
+-                  {!!appendSignature && (
+-                    <div className="flex justify-center mobile:basis-full">
+-                      <Button
+-                        className="mobile:w-full mobile:px-[12px]"
+-                        onClick={() => appendSignature(p.content)}
+-                      >
+-                        {t('use_signature', 'Use Signature')}
+-                      </Button>
+-                    </div>
+-                  )}
+-                  <div className="flex justify-center mobile:flex-1">
+-                    <div className="mobile:w-full">
+-                      <Button
+-                        className="mobile:w-full mobile:px-[12px]"
+-                        onClick={addSignature(p)}
+-                      >
+-                        {t('edit', 'Edit')}
+-                      </Button>
+-                    </div>
+-                  </div>
+-                  <div className="flex justify-center mobile:flex-1">
+-                    <div className="mobile:w-full">
+-                      <Button
+-                        className="mobile:w-full mobile:px-[12px]"
+-                        onClick={deleteSignature(p)}
+-                      >
+-                        {t('delete', 'Delete')}
+-                      </Button>
+-                    </div>
+-                  </div>
+-                </div>
+-              ))}
+-            </div>
+-          )}
+-          <div>
++    <SettingsList
++      title={t('signatures', 'Signatures')}
++      description={t(
++        'you_can_add_signatures_to_your_account_to_be_used_in_your_posts',
++        'You can add signatures to your account to be used in your posts.'
++      )}
++      addLabel={t('add_a_signature', 'Add a signature')}
++      onAdd={addSignature()}
++      empty={t('no_signatures_yet', 'No signatures yet.')}
++    >
++      {data?.map((p: any) => (
++        <SettingsRow
++          key={p.id}
++          title={p.content}
++          detail={
++            p.autoAdd
++              ? t('added_to_every_post', 'Added to every new post')
++              : undefined
++          }
++          onEdit={addSignature(p)}
++          onDelete={deleteSignature(p)}
++        >
++          {!!appendSignature && (
+             <Button
+-              onClick={addSignature()}
+-              className={clsx(
+-                (data?.length || 0) > 0 && 'my-[16px]',
+-                'mobile:w-full'
+-              )}
++              className="!h-[36px] !px-[14px] !text-[13px]"
++              onClick={() => appendSignature(p.content)}
+             >
+-              {t('add_a_signature', 'Add a signature')}
++              {t('use_signature', 'Use Signature')}
+             </Button>
+-          </div>
+-        </div>
+-      </div>
+-    </div>
++          )}
++        </SettingsRow>
++      ))}
++    </SettingsList>
+   );
+ };
+ const details = object().shape({
+@@ -203,7 +142,7 @@ const AddOrRemoveSignature: FC<{
+   return (
+     <FormProvider {...form}>
+       <form onSubmit={form.handleSubmit(callBack)}>
+-        <div className="relative flex gap-[20px] flex-col flex-1 rounded-[4px] pt-0">
++        <div className="relative flex gap-[20px] flex-col flex-1 rounded-[10px] pt-0">
+           <button
+             className="outline-none absolute end-[20px] top-[15px] mantine-UnstyledButton-root mantine-ActionIcon-root hover:bg-tableBorder cursor-pointer mantine-Modal-close mantine-1dcetaa"
+             type="button"
+@@ -225,7 +164,7 @@ const AddOrRemoveSignature: FC<{
+             </svg>
+           </button>
+ 
+-          <div className="relative bg-customColor2">
++          <div className="relative bg-newBgColorInner">
+             <CopilotTextarea
+               disableBranding={true}
+               className={clsx(
+@@ -250,12 +189,8 @@ const AddOrRemoveSignature: FC<{
+               setValueAs: (value) => value === 'true',
+             })}
+           >
+-            <option value="false">
+-              {t('no', 'No')}
+-            </option>
+-            <option value="true">
+-              {t('yes', 'Yes')}
+-            </option>
++            <option value="false">{t('no', 'No')}</option>
++            <option value="true">{t('yes', 'Yes')}</option>
+           </Select>
+ 
+           <Button type="submit">{t('save', 'Save')}</Button>
+diff --git a/apps/frontend/src/components/settings/source.code.component.tsx b/apps/frontend/src/components/settings/source.code.component.tsx
+new file mode 100644
+index 00000000..f7aa8988
+--- /dev/null
++++ b/apps/frontend/src/components/settings/source.code.component.tsx
+@@ -0,0 +1,19 @@
++import { useT } from '@gitroom/react/translation/get.transation.service.client';
++
++// AGPL-3.0, section 13: who uses the app over the network is offered its source
++export const SourceCodeComponent = () => {
++  const t = useT();
++  return (
++    <p className="pb-[8px] text-[13px] text-textItemBlur">
++      {t('open_source_note', 'SocialFLy is free software under AGPL-3.0.')}{' '}
++      <a
++        className="underline hover:text-newTextColor"
++        href="https://github.com/insym-io/socialfly-app/tree/socialfly"
++        target="_blank"
++        rel="noreferrer"
++      >
++        {t('source_code', 'Source code')}
++      </a>
++    </p>
++  );
++};
+diff --git a/apps/frontend/src/components/settings/teams.component.tsx b/apps/frontend/src/components/settings/teams.component.tsx
+index aae26ffe..840d2aa6 100644
+--- a/apps/frontend/src/components/settings/teams.component.tsx
++++ b/apps/frontend/src/components/settings/teams.component.tsx
+@@ -1,5 +1,9 @@
+ 'use client';
+ 
++import {
++  SettingsList,
++  SettingsRow,
++} from '@gitroom/frontend/components/settings/settings.list';
+ import { Button } from '@gitroom/react/form/button';
+ import { useFetch } from '@gitroom/helpers/utils/custom.fetch';
+ import useSWR from 'swr';
+@@ -93,7 +97,7 @@ export const AddMember = () => {
+   return (
+     <FormProvider {...form}>
+       <form onSubmit={form.handleSubmit(submit)}>
+-        <div className="relative flex gap-[10px] flex-col flex-1 p-[16px] pt-0">
++        <div className="relative flex gap-[10px] flex-col flex-1">
+           {sendEmail && (
+             <Input
+               label="Email"
+@@ -109,7 +113,7 @@ export const AddMember = () => {
+               </option>
+             ))}
+           </Select>
+-          <div className="flex gap-[5px]">
++          <div className="flex items-center gap-[10px] text-[14px]">
+             <div>
+               <Checkbox name="sendEmail" />
+             </div>
+@@ -118,7 +122,9 @@ export const AddMember = () => {
+             </div>
+           </div>
+           <Button type="submit" className="mt-[18px]">
+-            {sendEmail ? t('send_invitation_link', 'Send Invitation Link') : t('copy_link', 'Copy Link')}
++            {sendEmail
++              ? t('send_invitation_link', 'Send Invitation Link')
++              : t('copy_link', 'Copy Link')}
+           </Button>
+         </div>
+       </form>
+@@ -223,7 +229,10 @@ export const TeamsComponent = () => {
+       async () => {
+         if (
+           !(await deleteDialog(
+-            t('are_you_sure_remove_team_member', 'Are you sure you want to remove this team member?')
++            t(
++              'are_you_sure_remove_team_member',
++              'Are you sure you want to remove this team member?'
++            )
+           ))
+         ) {
+           return;
+@@ -237,80 +246,47 @@ export const TeamsComponent = () => {
+   );
+ 
+   return (
+-    <div className="flex flex-col">
+-      <h3 className="text-[20px]">{t('team_members', 'Team Members')}</h3>
+-      <div className="text-customColor18 mt-[4px]">
+-        {t(
+-          'invite_your_assistant_or_team_member_to_manage_your_account',
+-          'Invite your assistant or team member to manage your account'
+-        )}
+-      </div>
+-      <div className="my-[16px] mt-[16px] bg-sixth border-fifth border rounded-[4px] p-[24px] flex flex-col gap-[24px]">
+-        <div className="flex flex-col gap-[16px]">
+-          {(data || []).map((p) => (
+-            <div key={p.user.id} className="flex items-center">
+-              <div className="flex-1">
+-                {capitalize(p.user.email.split('@')[0]).split('.')[0]}
+-              </div>
+-              <div className="flex-1">
+-                {+myLevel === 2 && +getLevel(p.role) < 2 ? (
+-                  <Select
+-                    label=""
+-                    name={`role-${p.user.id}`}
+-                    disableForm={true}
+-                    hideErrors={true}
+-                    value={p.role}
+-                    onChange={changeRole(p)}
+-                  >
+-                    <option value="USER">{t('user', 'User')}</option>
+-                    <option value="ADMIN">{t('admin', 'Admin')}</option>
+-                  </Select>
+-                ) : p.role === 'USER' ? (
+-                  t('user', 'User')
+-                ) : p.role === 'ADMIN' ? (
+-                  t('admin', 'Admin')
+-                ) : (
+-                  t('super_admin', 'Super Admin')
+-                )}
+-              </div>
+-              {+myLevel > +getLevel(p.role) ? (
+-                <div className="flex-1 flex justify-end">
+-                  <Button
+-                    className={`!bg-customColor3 !h-[24px] border border-customColor21 rounded-[4px] text-[12px]`}
+-                    onClick={remove(p)}
+-                    secondary={true}
+-                  >
+-                    <div className="flex justify-center items-center gap-[4px]">
+-                      <div>
+-                        <svg
+-                          xmlns="http://www.w3.org/2000/svg"
+-                          width="14"
+-                          height="15"
+-                          viewBox="0 0 14 15"
+-                          fill="none"
+-                        >
+-                          <path
+-                            d="M11.8125 3.125H9.625V2.6875C9.625 2.3394 9.48672 2.00556 9.24058 1.75942C8.99444 1.51328 8.6606 1.375 8.3125 1.375H5.6875C5.3394 1.375 5.00556 1.51328 4.75942 1.75942C4.51328 2.00556 4.375 2.3394 4.375 2.6875V3.125H2.1875C2.07147 3.125 1.96019 3.17109 1.87814 3.25314C1.79609 3.33519 1.75 3.44647 1.75 3.5625C1.75 3.67853 1.79609 3.78981 1.87814 3.87186C1.96019 3.95391 2.07147 4 2.1875 4H2.625V11.875C2.625 12.1071 2.71719 12.3296 2.88128 12.4937C3.04538 12.6578 3.26794 12.75 3.5 12.75H10.5C10.7321 12.75 10.9546 12.6578 11.1187 12.4937C11.2828 12.3296 11.375 12.1071 11.375 11.875V4H11.8125C11.9285 4 12.0398 3.95391 12.1219 3.87186C12.2039 3.78981 12.25 3.67853 12.25 3.5625C12.25 3.44647 12.2039 3.33519 12.1219 3.25314C12.0398 3.17109 11.9285 3.125 11.8125 3.125ZM5.25 2.6875C5.25 2.57147 5.29609 2.46019 5.37814 2.37814C5.46019 2.29609 5.57147 2.25 5.6875 2.25H8.3125C8.42853 2.25 8.53981 2.29609 8.62186 2.37814C8.70391 2.46019 8.75 2.57147 8.75 2.6875V3.125H5.25V2.6875ZM10.5 11.875H3.5V4H10.5V11.875ZM6.125 6.1875V9.6875C6.125 9.80353 6.07891 9.91481 5.99686 9.99686C5.91481 10.0789 5.80353 10.125 5.6875 10.125C5.57147 10.125 5.46019 10.0789 5.37814 9.99686C5.29609 9.91481 5.25 9.80353 5.25 9.6875V6.1875C5.25 6.07147 5.29609 5.96019 5.37814 5.87814C5.46019 5.79609 5.57147 5.75 5.6875 5.75C5.80353 5.75 5.91481 5.79609 5.99686 5.87814C6.07891 5.96019 6.125 6.07147 6.125 6.1875ZM8.75 6.1875V9.6875C8.75 9.80353 8.70391 9.91481 8.62186 9.99686C8.53981 10.0789 8.42853 10.125 8.3125 10.125C8.19647 10.125 8.08519 10.0789 8.00314 9.99686C7.92109 9.91481 7.875 9.80353 7.875 9.6875V6.1875C7.875 6.07147 7.92109 5.96019 8.00314 5.87814C8.08519 5.79609 8.19647 5.75 8.3125 5.75C8.42853 5.75 8.53981 5.79609 8.62186 5.87814C8.70391 5.96019 8.75 6.07147 8.75 6.1875Z"
+-                            fill="currentColor"
+-                          />
+-                        </svg>
+-                      </div>
+-                      <div>{t('remove', 'Remove')}</div>
+-                    </div>
+-                  </Button>
+-                </div>
+-              ) : (
+-                <div className="flex-1" />
+-              )}
++    <SettingsList
++      title={t('team_members', 'Team Members')}
++      description={t(
++        'invite_your_assistant_or_team_member_to_manage_your_account',
++        'Invite your assistant or team member to manage your account'
++      )}
++      addLabel={t('add_another_member', 'Add another member')}
++      onAdd={addMember}
++    >
++      {data?.map((p) => (
++        <SettingsRow
++          key={p.user.id}
++          title={p.user.email}
++          onDelete={+myLevel > +getLevel(p.role) ? remove(p) : undefined}
++          deleteLabel={t('remove', 'Remove')}
++        >
++          {+myLevel === 2 && +getLevel(p.role) < 2 ? (
++            <div className="w-[130px]">
++              <Select
++                label=""
++                name={`role-${p.user.id}`}
++                disableForm={true}
++                hideErrors={true}
++                value={p.role}
++                onChange={changeRole(p)}
++              >
++                <option value="USER">{t('user', 'User')}</option>
++                <option value="ADMIN">{t('admin', 'Admin')}</option>
++              </Select>
+             </div>
+-          ))}
+-        </div>
+-        <div>
+-          <Button onClick={addMember}>
+-            {t('add_another_member', 'Add another member')}
+-          </Button>
+-        </div>
+-      </div>
+-    </div>
++          ) : (
++            <span className="px-[12px] text-[13px] text-textItemBlur">
++              {p.role === 'USER'
++                ? t('user', 'User')
++                : p.role === 'ADMIN'
++                ? t('admin', 'Admin')
++                : t('super_admin', 'Super Admin')}
++            </span>
++          )}
++        </SettingsRow>
++      ))}
++    </SettingsList>
+   );
+ };
+diff --git a/apps/frontend/src/components/third-parties/third-party.component.tsx b/apps/frontend/src/components/third-parties/third-party.component.tsx
+index cbe979ba..c57c96db 100644
+--- a/apps/frontend/src/components/third-parties/third-party.component.tsx
++++ b/apps/frontend/src/components/third-parties/third-party.component.tsx
+@@ -110,18 +110,18 @@ export const ThirdPartyComponent = () => {
+   return (
+     <div className="flex flex-col gap-[20px]">
+       <div className="flex flex-col">
+-        <h3 className="text-[20px]">{t('integrations', 'Integrations')}</h3>
++        <h3 className="text-[20px] font-[700] tracking-[-0.01em]">{t('integrations', 'Integrations')}</h3>
+       </div>
+       {!isLoading && (
+-        <div className="bg-sixth border-fifth border rounded-[4px] p-[24px]">
++        <div className="border-newTableBorder border rounded-[14px] p-[20px] mobile:p-[16px]">
+           {!data?.length ? (
+-            <div className="text-customColor18">No Integrations Yet</div>
++            <div className="text-textItemBlur">No Integrations Yet</div>
+           ) : (
+             <div className="flex flex-col gap-[16px]">
+               {data?.map((p: any) => (
+                 <div
+                   key={p.id}
+-                  className="flex items-center justify-between gap-[12px] p-[12px] border border-fifth rounded-[4px]"
++                  className="flex items-center justify-between gap-[12px] p-[12px] border border-newTableBorder rounded-[10px]"
+                 >
+                   <div className="flex items-center gap-[12px] min-w-0">
+                     <ImageWithFallback
 diff --git a/apps/frontend/src/components/third-parties/third-party.media-library.tsx b/apps/frontend/src/components/third-parties/third-party.media-library.tsx
-index 82d946cb..1046206b 100644
+index 82d946cb..9fd26bdf 100644
 --- a/apps/frontend/src/components/third-parties/third-party.media-library.tsx
 +++ b/apps/frontend/src/components/third-parties/third-party.media-library.tsx
 @@ -119,7 +119,7 @@ const ThirdPartyMediaLibraryBrowser: FC<{
@@ -6020,7 +8743,15 @@ index 82d946cb..1046206b 100644
                            : 'border-transparent'
                        )}
                      >
-@@ -134,7 +134,7 @@ const ThirdPartyMediaLibraryBrowser: FC<{
+@@ -127,14 +127,14 @@ const ThirdPartyMediaLibraryBrowser: FC<{
+                         <VideoFrame url={item.thumbnail || item.url} />
+                       ) : (
+                         <img
+-                          className="w-full h-full object-cover rounded-[4px]"
++                          className="w-full h-full object-cover rounded-[10px]"
+                           src={item.thumbnail || item.url}
+                           alt={item.name || ''}
+                         />
                        )}
                      </div>
                      {isSelected && (
@@ -6131,6 +8862,134 @@ index 00000000..b3e81c7d
 +    () => window.matchMedia(query).matches,
 +    () => false
 +  );
+diff --git a/apps/frontend/src/components/webhooks/webhooks.tsx b/apps/frontend/src/components/webhooks/webhooks.tsx
+index 2dfdb54b..9795179c 100644
+--- a/apps/frontend/src/components/webhooks/webhooks.tsx
++++ b/apps/frontend/src/components/webhooks/webhooks.tsx
+@@ -1,5 +1,9 @@
+ 'use client';
+ 
++import {
++  SettingsList,
++  SettingsRow,
++} from '@gitroom/frontend/components/settings/settings.list';
+ import React, { FC, Fragment, useCallback, useState } from 'react';
+ import { useFetch } from '@gitroom/helpers/utils/custom.fetch';
+ import useSWR from 'swr';
+@@ -30,7 +34,9 @@ export const Webhooks: FC = () => {
+   const addWebhook = useCallback(
+     (data?: any) => () => {
+       modal.openModal({
+-        title: data ? t('update_webhook', 'Update webhook') : t('add_webhook', 'Add webhook'),
++        title: data
++          ? t('update_webhook', 'Update webhook')
++          : t('add_webhook', 'Add webhook'),
+         withCloseButton: true,
+         children: <AddOrEditWebhook data={data} reload={mutate} />,
+       });
+@@ -52,64 +58,41 @@ export const Webhooks: FC = () => {
+           method: 'DELETE',
+         });
+         mutate();
+-        toaster.show(t('webhook_deleted_successfully', 'Webhook deleted successfully'), 'success');
++        toaster.show(
++          t('webhook_deleted_successfully', 'Webhook deleted successfully'),
++          'success'
++        );
+       }
+     },
+     []
+   );
+ 
+   return (
+-    <div className="flex flex-col">
+-      <h3 className="text-[20px]">
+-        {t('webhooks', 'Webhooks')} ({data?.length || 0}/{user?.tier?.webhooks})
+-      </h3>
+-      <div className="text-customColor18 mt-[4px]">
+-        {t(
+-          'webhooks_are_a_way_to_get_notified_when_something_happens_in_postiz_via_an_http_request',
+-          'Webhooks are a way to get notified when something happens in SocialFLy via\n        an HTTP request.'
+-        )}
+-      </div>
+-      <div className="my-[16px] mt-[16px] bg-sixth border-fifth items-center border rounded-[4px] p-[24px] flex gap-[24px]">
+-        <div className="flex flex-col w-full">
+-          {!!data?.length && (
+-            <div className="grid grid-cols-[1fr,1fr,1fr,1fr] w-full gap-y-[10px]">
+-              <div>{t('name', 'Name')}</div>
+-              <div>{t('url', 'URL')}</div>
+-              <div>{t('edit', 'Edit')}</div>
+-              <div>{t('delete', 'Delete')}</div>
+-              {data?.map((p: any) => (
+-                <Fragment key={p.id}>
+-                  <div className="flex flex-col justify-center">{p.name}</div>
+-                  <div className="flex flex-col justify-center">{p.url}</div>
+-                  <div className="flex flex-col justify-center">
+-                    <div>
+-                      <Button onClick={addWebhook(p)}>
+-                        {t('edit', 'Edit')}
+-                      </Button>
+-                    </div>
+-                  </div>
+-                  <div className="flex flex-col justify-center">
+-                    <div>
+-                      <Button onClick={deleteHook(p)}>
+-                        {t('delete', 'Delete')}
+-                      </Button>
+-                    </div>
+-                  </div>
+-                </Fragment>
+-              ))}
+-            </div>
+-          )}
+-          <div>
+-            <Button
+-              onClick={addWebhook()}
+-              className={clsx((data?.length || 0) > 0 && 'my-[16px]')}
+-            >
+-              {t('add_a_webhook', 'Add a webhook')}
+-            </Button>
+-          </div>
+-        </div>
+-      </div>
+-    </div>
++    <SettingsList
++      title={
++        // the plan's limit, when it is one somebody can reach
++        (user?.tier?.webhooks || 0) < 1000
++          ? `${t('webhooks', 'Webhooks')} (${data?.length || 0}/${user?.tier?.webhooks})`
++          : t('webhooks', 'Webhooks')
++      }
++      description={t(
++        'webhooks_are_a_way_to_get_notified_when_something_happens_in_postiz_via_an_http_request',
++        'Webhooks are a way to get notified when something happens in SocialFLy via\n        an HTTP request.'
++      )}
++      addLabel={t('add_a_webhook', 'Add a webhook')}
++      onAdd={addWebhook()}
++      empty={t('no_webhooks_yet', 'No webhooks yet.')}
++    >
++      {data?.map((p: any) => (
++        <SettingsRow
++          key={p.id}
++          title={p.name}
++          detail={p.url}
++          onEdit={addWebhook(p)}
++          onDelete={deleteHook(p)}
++        />
++      ))}
++    </SettingsList>
+   );
+ };
+ const details = object().shape({
+@@ -244,7 +227,7 @@ export const AddOrEditWebhook: FC<{
+   return (
+     <FormProvider {...form}>
+       <form onSubmit={form.handleSubmit(callBack)}>
+-        <div className="relative flex gap-[20px] flex-col flex-1 rounded-[4px] pt-0">
++        <div className="relative flex gap-[20px] flex-col flex-1 rounded-[10px] pt-0">
+           <div>
+             <Input
+               label="Name"
 diff --git a/apps/frontend/tailwind.config.cjs b/apps/frontend/tailwind.config.cjs
 index 07f1172a..d0823680 100644
 --- a/apps/frontend/tailwind.config.cjs
@@ -6319,10 +9178,68 @@ index 2bae281b..10328935 100644
        )}
      >
 diff --git a/libraries/react-shared-libraries/src/form/input.tsx b/libraries/react-shared-libraries/src/form/input.tsx
-index 7a74e828..ca364fe7 100644
+index 7a74e828..c6c2fc71 100644
 --- a/libraries/react-shared-libraries/src/form/input.tsx
 +++ b/libraries/react-shared-libraries/src/form/input.tsx
-@@ -62,7 +62,7 @@ export const Input: FC<
+@@ -7,9 +7,11 @@ import {
+   ReactNode,
+   useEffect,
+   useMemo,
++  useState,
+ } from 'react';
+ import { clsx } from 'clsx';
+ import { useFormContext, useWatch } from 'react-hook-form';
++import { useT } from '../translation/get.transation.service.client';
+ import { TranslatedLabel } from '../translation/translated-label';
+ 
+ export const Input: FC<
+@@ -21,6 +23,8 @@ export const Input: FC<
+     label: string;
+     name: string;
+     icon?: ReactNode;
++    // next to the label, at the end of the line
++    labelEnd?: ReactNode;
+     translationKey?: string;
+     translationParams?: Record<string, string | number>;
+   }
+@@ -28,6 +32,7 @@ export const Input: FC<
+   const {
+     label,
+     icon,
++    labelEnd,
+     removeError,
+     customUpdate,
+     className,
+@@ -38,6 +43,9 @@ export const Input: FC<
+     ...rest
+   } = props;
+   const form = useFormContext();
++  const t = useT();
++  const [shown, setShown] = useState(false);
++  const isPassword = rest.type === 'password';
+   const err = useMemo(() => {
+     if (error) return error;
+     if (!form || !form.formState.errors[props?.name!]) return;
+@@ -52,32 +60,60 @@ export const Input: FC<
+   return (
+     <div className="flex flex-col gap-[6px]">
+       {!!label && (
+-        <div className={`text-[14px]`}>
+-          <TranslatedLabel
+-            label={label}
+-            translationKey={translationKey}
+-            translationParams={translationParams}
+-          />
++        <div className="text-[14px] flex items-center justify-between gap-[12px]">
++          <span>
++            <TranslatedLabel
++              label={label}
++              translationKey={translationKey}
++              translationParams={translationParams}
++            />
++          </span>
++          {labelEnd}
+         </div>
        )}
        <div
          className={clsx(
@@ -6331,8 +9248,41 @@ index 7a74e828..ca364fe7 100644
            className
          )}
        >
-@@ -77,7 +77,7 @@ export const Input: FC<
+         {icon && <div className="ps-[16px]">{icon}</div>}
+         <input
+           className={clsx(
+-            'h-full bg-transparent outline-none flex-1 text-[14px] text-textColor',
++            'h-full min-w-0 bg-transparent outline-none flex-1 text-[14px] text-textColor',
+             icon ? 'pl-[8px] pe-[16px]' : 'px-[16px]'
+           )}
+           {...(disableForm ? {} : form.register(props.name))}
+           {...rest}
++          {...(isPassword && shown ? { type: 'text' } : {})}
          />
++        {isPassword && (
++          <button
++            type="button"
++            aria-pressed={shown}
++            aria-label={t('show_password', 'Show password')}
++            onClick={() => setShown(!shown)}
++            className="shrink-0 h-full px-[12px] text-textItemBlur hover:text-newTextColor transition-colors"
++          >
++            <svg
++              width="18"
++              height="18"
++              viewBox="0 0 24 24"
++              fill="none"
++              stroke="currentColor"
++              strokeWidth="1.8"
++              strokeLinecap="round"
++              strokeLinejoin="round"
++            >
++              <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z" />
++              <circle cx="12" cy="12" r="3" />
++              {!shown && <path d="M4 20 20 4" />}
++            </svg>
++          </button>
++        )}
        </div>
        {!removeError && (
 -        <div className="text-red-400 text-[12px]">{err || <>&nbsp;</>}</div>

@@ -351,7 +351,7 @@ const McpSection = ({
           <div className="text-[15px] font-[600]">
             {t('mcp_client_configuration', 'MCP Client Configuration')}
           </div>
-          <div className="text-[13px] text-customColor18 mt-[2px]">
+          <div className="text-[13px] text-textItemBlur mt-[2px]">
             {t(
               'connect_your_mcp_client_to_postiz_to_schedule_your_posts_faster',
               'Connect SocialFLy MCP server to your client (Http streaming) to schedule your posts faster.'
@@ -384,7 +384,7 @@ const McpSection = ({
       <div className="p-[20px] mobile:p-[14px] flex flex-col gap-[16px]">
         {(tab === 'official' || !chatOnly) && (
           <div className="flex flex-col gap-[6px]">
-            <div className="text-[13px] font-[600] text-customColor18">
+            <div className="text-[13px] font-[600] text-textItemBlur">
               {t('auth_method', 'Authentication')}
             </div>
             <div className="flex flex-wrap gap-[6px]">
@@ -396,7 +396,7 @@ const McpSection = ({
                     'cursor-pointer px-[14px] h-[36px] text-[13px] font-[500] rounded-[8px] transition-colors',
                     tab === m
                       ? 'bg-btnPrimary text-white'
-                      : 'bg-btnSimple text-customColor18 hover:bg-boxHover hover:text-textColor'
+                      : 'bg-btnSimple text-textItemBlur hover:bg-boxHover hover:text-textColor'
                   )}
                   onClick={() => setTab(m)}
                 >
@@ -412,7 +412,7 @@ const McpSection = ({
         )}
         {tab === 'official' ? (
           <div className="flex flex-col gap-[8px]">
-            <div className="text-[12px] text-customColor18 font-[500]">
+            <div className="text-[13px] leading-[1.5] text-textItemBlur text-pretty font-[500]">
               {isSelfHosted
                 ? t(
                     'connector_self_hosted_description',
@@ -447,7 +447,7 @@ const McpSection = ({
         ) : (
           <>
         <div className="flex flex-col gap-[6px]">
-          <div className="text-[13px] font-[600] text-customColor18">
+          <div className="text-[13px] font-[600] text-textItemBlur">
             {t('mcp_client', 'Client')}
           </div>
           <div className="flex flex-wrap gap-[6px]">
@@ -462,7 +462,7 @@ const McpSection = ({
                   'cursor-pointer px-[14px] h-[36px] text-[13px] font-[500] rounded-[8px] transition-colors flex items-center gap-[8px]',
                   activeClient === client
                     ? 'bg-btnPrimary text-white'
-                    : 'bg-btnSimple text-customColor18 hover:bg-boxHover hover:text-textColor'
+                    : 'bg-btnSimple text-textItemBlur hover:bg-boxHover hover:text-textColor'
                 )}
                 onClick={() =>
                   setActiveClient(client as AnyMcpClient)
@@ -475,7 +475,7 @@ const McpSection = ({
           </div>
         </div>
         <div className="flex flex-col gap-[8px]">
-          <div className="text-[12px] text-customColor18 font-[500]">
+          <div className="text-[13px] leading-[1.5] text-textItemBlur text-pretty font-[500]">
             {hint}
             {auth === 'oauth' &&
               !chatOnly &&
@@ -600,23 +600,20 @@ const PublicApiContent = () => {
   const mcpBase = mcpUrl || backendUrl;
 
   return (
-    <div className="flex flex-col gap-[40px]">
-      <div className="text-[14px] text-textColor leading-[1.7]">
+    <div className="flex flex-col gap-[20px]">
+      <div className="text-[14px] text-textItemBlur leading-[1.6] max-w-[72ch]">
         {t(
           'api_auth_note_line1',
           'Use your API Key to automate your own account.'
-        )}
-        <br />
+        )}{' '}
         {t(
           'api_auth_note_line2',
           'If you are building a product that schedules posts on behalf of other SocialFLy users,'
-        )}
-        <br />
+        )}{' '}
         {t(
           'api_auth_note_line3',
           'create an OAuth App under the "Apps" tab. Your users will authorize your app via OAuth2,'
-        )}
-        <br />
+        )}{' '}
         {t(
           'api_auth_note_line4',
           'and you will receive a pos_ prefixed token that works with the API, MCP, and CLI — just like an API Key.'
@@ -628,7 +625,7 @@ const PublicApiContent = () => {
             <div className="text-[15px] font-[600]">
               {t('api_key', 'API Key')}
             </div>
-            <div className="text-[13px] text-customColor18 mt-[2px]">
+            <div className="text-[13px] text-textItemBlur mt-[2px]">
               {t(
                 'use_postiz_api_to_integrate_with_your_tools',
                 'Use SocialFLy API to integrate with your tools.'
@@ -746,7 +743,7 @@ export const PublicComponent = () => {
 
   return (
     <div className="flex flex-col gap-[20px]">
-      <h3 className="text-[20px]">{t('agents', 'Agents')}</h3>
+      <h3 className="text-[20px] font-[700] tracking-[-0.01em]">{t('agents', 'Agents')}</h3>
       <PublicApiContent />
     </div>
   );

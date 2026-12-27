@@ -71,7 +71,7 @@ export const AutomationPreview: FC<{
 
   const variationsNote = (count: number) =>
     count > 1 ? (
-      <span className="text-[11px] text-textItemBlur">
+      <span className="text-[12px] text-textItemBlur">
         {t('preview_one_of_variations', '1 of {{count}}, picked at random', {
           count,
         })}
@@ -80,12 +80,12 @@ export const AutomationPreview: FC<{
 
   return (
     <div className="flex flex-col gap-[12px]">
-      <div className="text-[12px] font-[600] uppercase tracking-[0.04em] text-textItemBlur">
+      <div className="text-[12px] font-[600] text-textItemBlur">
         {t('preview', 'Preview')}
       </div>
       <div className="rounded-[24px] border border-newTableBorder bg-newBgColor p-[14px] flex flex-col gap-[14px]">
         <div className="flex flex-col gap-[10px]">
-          <div className="text-[11px] font-[600] uppercase tracking-[0.04em] text-textItemBlur">
+          <div className="text-[12px] font-[600] text-textItemBlur">
             {t('preview_under_your_post', 'Under your post')}
           </div>
           <div className="flex gap-[8px] items-start">
@@ -110,7 +110,7 @@ export const AutomationPreview: FC<{
         </div>
         <div className="h-[1px] bg-newTableBorder" />
         <div className="flex flex-col gap-[10px]">
-          <div className="text-[11px] font-[600] uppercase tracking-[0.04em] text-textItemBlur">
+          <div className="text-[12px] font-[600] text-textItemBlur">
             {t('preview_in_their_messages', 'In their messages')}
           </div>
           {dm ? (

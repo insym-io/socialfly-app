@@ -434,11 +434,6 @@ export const ContinueIntegration: FC<{
   if (successState) {
     return (
       <div className="flex flex-1 items-center justify-center text-white relative overflow-hidden">
-        {/* Background gradient decoration */}
-        <div className="absolute inset-0 opacity-30">
-          <div className="absolute top-[20%] left-[10%] w-[300px] h-[300px] bg-btnPrimary rounded-full blur-[120px]" />
-          <div className="absolute bottom-[20%] right-[10%] w-[250px] h-[250px] bg-[#7fa6ff] rounded-full blur-[120px]" />
-        </div>
 
         <div className="relative z-10 text-center">
           <div className="w-[80px] h-[80px] mx-auto mb-[24px] rounded-full bg-green-500/20 flex items-center justify-center">
@@ -457,7 +452,7 @@ export const ContinueIntegration: FC<{
           <div className="text-[28px] font-semibold mb-[12px]">
             {t('channel_connected', 'Channel Connected!')}
           </div>
-          <div className="text-[16px] text-gray-400 max-w-[400px]">
+          <div className="text-[16px] text-[#96a3bb] max-w-[400px]">
             {successState.message ||
               t(
                 'channel_connected_description',
@@ -478,11 +473,6 @@ export const ContinueIntegration: FC<{
     };
     return (
       <div className="flex flex-1 items-center justify-center text-white relative overflow-hidden">
-        {/* Background gradient decoration */}
-        <div className="absolute inset-0 opacity-30">
-          <div className="absolute top-[20%] left-[10%] w-[300px] h-[300px] bg-btnPrimary rounded-full blur-[120px]" />
-          <div className="absolute bottom-[20%] right-[10%] w-[250px] h-[250px] bg-[#7fa6ff] rounded-full blur-[120px]" />
-        </div>
 
         <div className="relative z-10 w-full max-w-[550px] mx-auto px-[20px]">
           <div className="bg-[#151c2b] rounded-[16px] p-[32px] flex flex-col gap-[24px]">
@@ -548,11 +538,6 @@ export const ContinueIntegration: FC<{
   if (error) {
     return (
       <div className="flex flex-1 items-center justify-center text-white relative overflow-hidden">
-        {/* Background gradient decoration */}
-        <div className="absolute inset-0 opacity-30">
-          <div className="absolute top-[20%] left-[10%] w-[300px] h-[300px] bg-btnPrimary rounded-full blur-[120px]" />
-          <div className="absolute bottom-[20%] right-[10%] w-[250px] h-[250px] bg-[#7fa6ff] rounded-full blur-[120px]" />
-        </div>
 
         <div className="relative z-10 text-center">
           <div className="w-[80px] h-[80px] mx-auto mb-[24px] rounded-full bg-red-500/20 flex items-center justify-center">
@@ -571,7 +556,7 @@ export const ContinueIntegration: FC<{
           <div className="text-[28px] font-semibold mb-[12px]">
             {t('could_not_add_provider', 'Could not add provider')}
           </div>
-          <div className="text-[16px] text-gray-400 max-w-[400px]">
+          <div className="text-[16px] text-[#96a3bb] max-w-[400px]">
             {errorMessage ||
               t(
                 'you_are_being_redirected_back',
@@ -593,11 +578,6 @@ export const ContinueIntegration: FC<{
     return (
       <div className="flex flex-1 items-center justify-center text-white relative overflow-hidden">
         <ToolTip />
-        {/* Background gradient decoration */}
-        <div className="absolute inset-0 opacity-30">
-          <div className="absolute top-[20%] left-[10%] w-[300px] h-[300px] bg-btnPrimary rounded-full blur-[120px]" />
-          <div className="absolute bottom-[20%] right-[10%] w-[250px] h-[250px] bg-[#7fa6ff] rounded-full blur-[120px]" />
-        </div>
 
         {/* Content */}
         <div className="relative z-10 w-full max-w-[550px] mx-auto px-[20px]">
@@ -608,7 +588,7 @@ export const ContinueIntegration: FC<{
                   ? t('configure_your_channels', 'Configure Your Channel(s)')
                   : t('configure_your_channel', 'Configure Your Channel')}
               </h1>
-              <p className="text-[14px] text-gray-400">
+              <p className="text-[14px] text-[#96a3bb]">
                 {multiple
                   ? t(
                       'select_the_pages_or_accounts',
@@ -678,17 +658,12 @@ export const ContinueIntegration: FC<{
   // Loading state
   return (
     <div className="flex flex-1 items-center justify-center text-white relative overflow-hidden">
-      {/* Background gradient decoration */}
-      <div className="absolute inset-0 opacity-30">
-        <div className="absolute top-[20%] left-[10%] w-[300px] h-[300px] bg-btnPrimary rounded-full blur-[120px]" />
-        <div className="absolute bottom-[20%] right-[10%] w-[250px] h-[250px] bg-[#7fa6ff] rounded-full blur-[120px]" />
-      </div>
 
       <div className="relative z-10 text-center">
         <div className="text-[28px] font-semibold mb-[12px]">
           {t('adding_channel', 'Adding Channel')}
         </div>
-        <div className="text-[16px] text-gray-400">
+        <div className="text-[16px] text-[#96a3bb]">
           {t('please_wait', 'Please wait while we connect your account...')}
         </div>
         {/* Loading spinner */}

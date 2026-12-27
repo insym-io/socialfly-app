@@ -1,5 +1,9 @@
 'use client';
 
+import {
+  AuthHeader,
+  authLink,
+} from '@gitroom/frontend/components/auth/auth.header';
 import { useForm, SubmitHandler, FormProvider } from 'react-hook-form';
 import { useFetch } from '@gitroom/helpers/utils/custom.fetch';
 import Link from 'next/link';
@@ -36,58 +40,46 @@ export function Forgot() {
     setLoading(false);
   };
   return (
-    <div className="flex flex-1 flex-col">
-      <FormProvider {...form}>
-        <form onSubmit={form.handleSubmit(onSubmit)}>
-          <div>
-            <h1 className="text-[32px] leading-[1.15] font-[700] tracking-[-0.02em] text-start mb-4">
-              {t('forgot_password_1', 'Forgot Password')}
-            </h1>
-          </div>
-          {!state ? (
-            <>
-              <div className="space-y-4 text-textColor">
-                <Input
-                  label="Email"
-                  translationKey="label_email"
-                  {...form.register('email')}
-                  type="email"
-                  placeholder={t('email_address', 'Email Address')}
-                />
-              </div>
-              <div className="text-center mt-6">
-                <div className="w-full flex">
-                  <Button type="submit" className="flex-1 !h-[48px] !rounded-[10px]" loading={loading}>
-                    {t(
-                      'send_password_reset_email',
-                      'Send Password Reset Email'
-                    )}
-                  </Button>
-                </div>
-                <p className="mt-4 text-sm">
-                  <Link href="/auth/login" className="underline cursor-pointer">
-                    {t('go_back_to_login', 'Go back to login')}
-                  </Link>
-                </p>
-              </div>
-            </>
-          ) : (
-            <>
-              <div className="text-start mt-6">
-                {t(
-                  'we_have_send_you_an_email_with_a_link_to_reset_your_password',
-                  'We have send you an email with a link to reset your password.'
-                )}
-              </div>
-              <p className="mt-4 text-sm">
-                <Link href="/auth/login" className="underline cursor-pointer">
-                  {t('go_back_to_login', 'Go back to login')}
-                </Link>
-              </p>
-            </>
-          )}
-        </form>
-      </FormProvider>
-    </div>
+    <FormProvider {...form}>
+      <form onSubmit={form.handleSubmit(onSubmit)}>
+        {!state ? (
+          <>
+            <AuthHeader title={t('reset_your_password', 'Reset your password')}>
+              {t(
+                'reset_password_explanation',
+                'Enter your email and we will send you a link to choose a new one.'
+              )}
+            </AuthHeader>
+            <Input
+              label="Email"
+              translationKey="label_email"
+              {...form.register('email')}
+              type="email"
+              autoComplete="email"
+              className="!h-[48px]"
+            />
+            <Button
+              type="submit"
+              className="w-full !h-[48px]"
+              loading={loading}
+            >
+              {t('send_reset_link', 'Send the link')}
+            </Button>
+          </>
+        ) : (
+          <AuthHeader title={t('check_your_email', 'Check your email')}>
+            {t(
+              'reset_link_on_its_way',
+              'If there is an account for this address, a link to choose a new password is on its way.'
+            )}
+          </AuthHeader>
+        )}
+        <p className="mt-[24px] text-center text-[14px]">
+          <Link href="/auth/login" className={authLink}>
+            {t('back_to_sign_in', 'Back to sign in')}
+          </Link>
+        </p>
+      </form>
+    </FormProvider>
   );
 }

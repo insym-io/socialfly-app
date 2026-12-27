@@ -33,11 +33,6 @@ const useConnectLink = (token: string) => {
 
 const Wrapper: FC<{ children: ReactNode }> = ({ children }) => (
   <div className="flex flex-1 items-center justify-center text-white relative overflow-hidden">
-    {/* Background gradient decoration */}
-    <div className="absolute inset-0 opacity-30">
-      <div className="absolute top-[20%] left-[10%] w-[300px] h-[300px] bg-btnPrimary rounded-full blur-[120px]" />
-      <div className="absolute bottom-[20%] right-[10%] w-[250px] h-[250px] bg-[#7fa6ff] rounded-full blur-[120px]" />
-    </div>
     {children}
   </div>
 );
@@ -147,11 +142,8 @@ export const ConnectLink: FC<{ token: string }> = ({ token }) => {
     <Wrapper>
       <div className="relative z-10 w-full max-w-[500px] mx-auto px-[20px] py-[40px]">
         <div className="bg-[#151c2b] rounded-[16px] overflow-hidden flex flex-col">
-          <div className="relative h-[140px] bg-[#141313] overflow-hidden flex items-center justify-center gap-[14px]">
-            <div className="absolute -top-[70px] left-[5%] w-[260px] h-[200px] bg-btnPrimary rounded-full blur-[60px] opacity-80" />
-            <div className="absolute -bottom-[90px] right-0 w-[240px] h-[200px] bg-[#7fa6ff] rounded-full blur-[70px] opacity-60" />
-            <div className="absolute inset-0 bg-[radial-gradient(rgba(255,255,255,0.22)_1px,transparent_1px)] bg-[length:7px_7px]" />
-            <div className="relative w-[72px] h-[72px] rounded-[18px] bg-[#0d1320] border-[2px] border-white/20 shadow-[0_8px_24px_rgba(0,0,0,0.45)] flex items-center justify-center">
+          <div className="relative h-[128px] bg-[#0d1320] overflow-hidden flex items-center justify-center gap-[14px]">
+            <div className="relative w-[72px] h-[72px] rounded-[18px] bg-[#0d1320] border border-[#263046] flex items-center justify-center">
               <img
                 src="/brand.svg"
                 alt="SocialFLy"
@@ -173,7 +165,7 @@ export const ConnectLink: FC<{ token: string }> = ({ token }) => {
                 <path d="M8 12h8" />
               </svg>
             </div>
-            <div className="relative w-[72px] h-[72px] rounded-[18px] bg-[#0d1320] border-[2px] border-white/20 shadow-[0_8px_24px_rgba(0,0,0,0.45)] flex items-center justify-center">
+            <div className="relative w-[72px] h-[72px] rounded-[18px] bg-[#0d1320] border border-[#263046] flex items-center justify-center">
               <PlatformIcon
                 identifier={data.identifier}
                 size={44}
@@ -203,9 +195,7 @@ export const ConnectLink: FC<{ token: string }> = ({ token }) => {
                   'Only continue if you trust whoever sent you this link'
                 )}
               </Row>
-              <Row
-                icon={<path d="M13 3L5 13.5h6L10 21l8-10.5h-6L13 3z" />}
-              >
+              <Row icon={<path d="M13 3L5 13.5h6L10 21l8-10.5h-6L13 3z" />}>
                 {t(
                   'connect_link_automate',
                   'SocialFLy will automate your {{platform}} account: it can schedule and publish posts on your behalf',
@@ -245,7 +235,7 @@ export const ConnectLink: FC<{ token: string }> = ({ token }) => {
               )}
             </div>
 
-            <div className="text-[12px] uppercase tracking-[0.5px] text-[#96a3bb] text-center">
+            <div className="text-[13px] leading-[1.5] text-[#96a3bb] text-center text-balance">
               {t(
                 'connect_link_next',
                 'You will be taken to {{platform}} to sign in and approve the access',
@@ -257,7 +247,7 @@ export const ConnectLink: FC<{ token: string }> = ({ token }) => {
               <button
                 onClick={connect}
                 disabled={submitting}
-                className="bg-btnPrimary hover:bg-btnPrimary disabled:opacity-50 text-white rounded-[8px] py-[12px] px-[16px] text-[14px] font-semibold transition-colors"
+                className="bg-btnPrimary hover:bg-btnPrimary disabled:opacity-50 text-white rounded-[10px] h-[48px] px-[16px] text-[14px] font-semibold transition-[filter] hover:brightness-110"
               >
                 {submitting
                   ? t('connect_link_connecting', 'Connecting...')
@@ -287,7 +277,6 @@ export const ConnectLink: FC<{ token: string }> = ({ token }) => {
         </div>
 
         <div className="mt-[20px] flex items-center justify-center gap-[8px] text-[14px] text-[#96a3bb]">
-          {t('connect_link_secured_by', 'Secured by')}
           <span className="text-white flex">
             <LogoTextComponent />
           </span>

@@ -46,7 +46,7 @@ export const OrganizationSelector: FC<{ asOpenSelect?: boolean }> = ({
       <div className="hover:text-newTextColor">
         <div className="group text-[12px] relative">
           {asOpenSelect && (
-            <div className="bg-btnPrimary !flex !relative max-w-[500px] mx-auto py-[12px] px-[12px]">Select Organization</div>
+            <div className="!flex !relative max-w-[500px] mx-auto pb-[12px] text-[16px] font-[700]">Choose an organization</div>
           )}
           {!asOpenSelect && (
             <div className="flex items-center gap-[6px]">
@@ -71,7 +71,7 @@ export const OrganizationSelector: FC<{ asOpenSelect?: boolean }> = ({
           {data?.length > 1 && (
             <div
               className={clsx(
-                'hidden py-[12px] px-[12px] group-hover:flex absolute top-[100%] end-0 w-max max-w-[400px] bg-third border-tableBorder border gap-[12px] cursor-pointer flex-col',
+                'hidden p-[6px] group-hover:flex absolute top-[100%] end-0 w-max min-w-[200px] max-w-[min(400px,90vw)] bg-newBgColorInner text-newTextColor text-[14px] border-newTableBorder border rounded-[12px] shadow-menu gap-[2px] cursor-pointer flex-col z-[600]',
                 asOpenSelect ? '!flex !relative max-w-[500px] mx-auto mb-[10px]' : '',
               )}
             >
@@ -84,15 +84,15 @@ export const OrganizationSelector: FC<{ asOpenSelect?: boolean }> = ({
                   <div
                     key={org?.id}
                     onClick={changeOrg(org)}
-                    className="whitespace-nowrap truncate"
+                    className="whitespace-nowrap truncate px-[12px] py-[10px] rounded-[8px] hover:bg-boxHover"
                   >
                     {org?.name}
                     {!!org?.users?.[0]?.role && (
-                      <span className="text-customColor18">
+                      <span className="text-textItemBlur">
                         {' '}
                         (
                         {org?.users?.[0]?.role === 'SUPERADMIN'
-                          ? 'Super-Admin'
+                          ? 'Super Admin'
                           : org?.users?.[0]?.role === 'ADMIN'
                           ? 'Admin'
                           : 'User'}

@@ -144,7 +144,7 @@ const Stat: FC<{ label: string; value: number; danger?: boolean }> = (
   const { label, value, danger } = props;
   return (
     <div className="flex flex-col items-end min-w-[56px]">
-      <div className="text-[11px] font-[500] uppercase tracking-[0.04em] text-textItemBlur">
+      <div className="text-[12px] font-[500] text-textItemBlur">
         {label}
       </div>
       <div

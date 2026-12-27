@@ -149,17 +149,11 @@ export const OAuthAuthorize: FC<{ logged: boolean }> = ({ logged }) => {
   if (loading) {
     return (
       <div className="flex flex-1 items-center justify-center text-white relative overflow-hidden">
-        <div className="absolute inset-0 opacity-30">
-          <div className="absolute top-[20%] left-[10%] w-[300px] h-[300px] bg-btnPrimary rounded-full blur-[120px]" />
-          <div className="absolute bottom-[20%] right-[10%] w-[250px] h-[250px] bg-[#7fa6ff] rounded-full blur-[120px]" />
-        </div>
         <div className="relative z-10 text-center">
           <div className="flex justify-center mb-[24px]">
             <Logo />
           </div>
-          <div className="text-[16px] text-gray-400">
-            Please wait...
-          </div>
+          <div className="text-[16px] text-[#96a3bb]">Please wait...</div>
           <div className="mt-[32px] flex justify-center">
             <div className="w-[48px] h-[48px] border-[3px] border-btnPrimary border-t-transparent rounded-full animate-spin" />
           </div>
@@ -171,10 +165,6 @@ export const OAuthAuthorize: FC<{ logged: boolean }> = ({ logged }) => {
   if (error) {
     return (
       <div className="flex flex-1 items-center justify-center text-white relative overflow-hidden">
-        <div className="absolute inset-0 opacity-30">
-          <div className="absolute top-[20%] left-[10%] w-[300px] h-[300px] bg-btnPrimary rounded-full blur-[120px]" />
-          <div className="absolute bottom-[20%] right-[10%] w-[250px] h-[250px] bg-[#7fa6ff] rounded-full blur-[120px]" />
-        </div>
         <div className="relative z-10 text-center">
           <div className="flex justify-center mb-[24px]">
             <Logo />
@@ -193,9 +183,9 @@ export const OAuthAuthorize: FC<{ logged: boolean }> = ({ logged }) => {
             </svg>
           </div>
           <div className="text-[28px] font-semibold mb-[12px]">
-            Authorization Error
+            Could not authorize
           </div>
-          <div className="text-[16px] text-gray-400 max-w-[400px]">
+          <div className="text-[16px] text-[#96a3bb] max-w-[400px]">
             {error}
           </div>
         </div>
@@ -209,11 +199,6 @@ export const OAuthAuthorize: FC<{ logged: boolean }> = ({ logged }) => {
 
   return (
     <div className="flex flex-1 items-center justify-center text-white relative overflow-hidden">
-      <div className="absolute inset-0 opacity-30">
-        <div className="absolute top-[20%] left-[10%] w-[300px] h-[300px] bg-btnPrimary rounded-full blur-[120px]" />
-        <div className="absolute bottom-[20%] right-[10%] w-[250px] h-[250px] bg-[#7fa6ff] rounded-full blur-[120px]" />
-      </div>
-
       <div className="relative z-10 w-full max-w-[500px] mx-auto px-[20px]">
         <div className="flex justify-center mb-[32px]">
           <Logo />
@@ -228,15 +213,15 @@ export const OAuthAuthorize: FC<{ logged: boolean }> = ({ logged }) => {
                 className="w-[64px] h-[64px] rounded-full object-cover"
               />
             ) : (
-              <div className="w-[64px] h-[64px] rounded-full bg-[#263046] flex items-center justify-center text-[24px] text-gray-400">
+              <div className="w-[64px] h-[64px] rounded-full bg-[#263046] flex items-center justify-center text-[24px] text-[#96a3bb]">
                 {appInfo.app.name?.[0]?.toUpperCase() || '?'}
               </div>
             )}
-            <h2 className="text-[24px] font-semibold text-center">
+            <h2 className="text-[22px] font-[700] text-center">
               {appInfo.app.name}
             </h2>
             {appInfo.app.description && (
-              <div className="text-gray-400 text-center text-[14px]">
+              <div className="text-[#96a3bb] text-center text-[14px]">
                 {appInfo.app.description}
               </div>
             )}
@@ -259,7 +244,7 @@ export const OAuthAuthorize: FC<{ logged: boolean }> = ({ logged }) => {
           ) : (
             <>
               <div className="border-t border-[#263046] pt-[16px]">
-                <div className="text-[14px] text-gray-400 mb-[12px]">
+                <div className="text-[14px] text-[#96a3bb] mb-[12px]">
                   This application is requesting access to your SocialFLy
                   account. It will be able to:
                 </div>
@@ -271,7 +256,7 @@ export const OAuthAuthorize: FC<{ logged: boolean }> = ({ logged }) => {
               </div>
 
               {logged && (
-                <div className="text-[14px] text-gray-400">
+                <div className="text-[14px] text-[#96a3bb]">
                   Access will be granted to the organization{' '}
                   <span className="text-white font-semibold">
                     {organization?.name || '...'}
@@ -284,14 +269,14 @@ export const OAuthAuthorize: FC<{ logged: boolean }> = ({ logged }) => {
                   <button
                     onClick={() => handleAction('approve')}
                     disabled={submitting || !organization}
-                    className="flex-1 bg-btnPrimary hover:bg-btnPrimary disabled:opacity-50 text-white rounded-[8px] py-[10px] px-[16px] text-[14px] font-semibold transition-colors"
+                    className="flex-1 bg-btnPrimary hover:bg-btnPrimary disabled:opacity-50 text-white rounded-[10px] h-[48px] px-[16px] text-[14px] font-semibold transition-[filter] hover:brightness-110"
                   >
                     Authorize
                   </button>
                   <button
                     onClick={() => handleAction('deny')}
                     disabled={submitting}
-                    className="flex-1 bg-[#263046] hover:bg-[#33405c] disabled:opacity-50 text-white rounded-[8px] py-[10px] px-[16px] text-[14px] font-semibold transition-colors"
+                    className="flex-1 bg-[#263046] hover:bg-[#33405c] disabled:opacity-50 text-white rounded-[10px] h-[48px] px-[16px] text-[14px] font-semibold transition-[filter] hover:brightness-110"
                   >
                     Deny
                   </button>
@@ -299,7 +284,7 @@ export const OAuthAuthorize: FC<{ logged: boolean }> = ({ logged }) => {
               ) : (
                 <button
                   onClick={signIn}
-                  className="bg-btnPrimary hover:bg-btnPrimary text-white rounded-[8px] py-[10px] px-[16px] text-[14px] font-semibold transition-colors"
+                  className="bg-btnPrimary hover:bg-btnPrimary text-white rounded-[10px] h-[48px] px-[16px] text-[14px] font-semibold transition-[filter] hover:brightness-110"
                 >
                   Sign in to SocialFLy
                 </button>
@@ -309,7 +294,7 @@ export const OAuthAuthorize: FC<{ logged: boolean }> = ({ logged }) => {
                 <button
                   onClick={() => setSelfHosted(true)}
                   disabled={submitting}
-                  className="text-[14px] text-gray-400 hover:text-white disabled:opacity-50 transition-colors"
+                  className="text-[14px] text-[#96a3bb] hover:text-white disabled:opacity-50 transition-colors"
                 >
                   Use self-hosted
                 </button>

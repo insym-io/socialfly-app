@@ -101,7 +101,7 @@ export const TopPosts: FC<{ integrationId: string; date: number }> = ({
       <div className="text-[15px] font-[600] pb-[4px]">
         {t('analytics_top_posts', 'Top posts')}
       </div>
-      <div className="flex items-center gap-[12px] px-[8px] text-[12px] font-[500] uppercase tracking-[0.04em] text-textItemBlur mobile:hidden">
+      <div className="flex items-center gap-[12px] px-[8px] text-[12px] font-[500] text-textItemBlur mobile:hidden">
         <div className="flex-1">{t('post', 'Post')}</div>
         <div className="w-[80px]">{t('published', 'Published')}</div>
         {columns.map((column) => (
@@ -110,7 +110,7 @@ export const TopPosts: FC<{ integrationId: string; date: number }> = ({
             key={column}
             onClick={() => setSortBy(column)}
             className={clsx(
-              'w-[110px] text-end uppercase truncate',
+              'w-[110px] text-end truncate',
               column === sortColumn && 'text-newTextColor'
             )}
           >

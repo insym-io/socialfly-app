@@ -123,7 +123,7 @@ export const DeleteAccountLink: FC<{ token: string; logged: boolean }> = ({
             <Button
               onClick={deleteAccount}
               loading={deleting}
-              className="!bg-red-700 rounded-[4px]"
+              className="!bg-[#d02c20] !text-white rounded-[10px]"
             >
               {t('delete_account', 'Delete Account')}
             </Button>
@@ -154,7 +154,7 @@ export const DeleteAccountLink: FC<{ token: string; logged: boolean }> = ({
               onClick={() =>
                 (window.location.href = logged ? '/' : '/auth/login')
               }
-              className="rounded-[4px]"
+              className="rounded-[10px]"
             >
               {logged
                 ? t('go_to_dashboard', 'Go to dashboard')

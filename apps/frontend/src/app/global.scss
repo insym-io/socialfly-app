@@ -828,6 +828,10 @@ html[dir='rtl'] [dir='ltr'] {
 }
 
 /* native picker icons follow the theme */
+// the browser's own scrollbars and pickers follow the theme
+html:has(body.dark) {
+  color-scheme: dark;
+}
 .dark input[type='date'],
 .dark input[type='time'] {
   color-scheme: dark;

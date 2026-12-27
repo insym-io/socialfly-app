@@ -1,4 +1,8 @@
 'use client';
+import {
+  AuthHeader,
+  authLink,
+} from '@gitroom/frontend/components/auth/auth.header';
 import { useForm, SubmitHandler, FormProvider } from 'react-hook-form';
 import { useFetch } from '@gitroom/helpers/utils/custom.fetch';
 import Link from 'next/link';
@@ -42,7 +46,10 @@ export function ForgotReturn({ token }: { token: string }) {
     if (!reset) {
       form.setError('password', {
         type: 'manual',
-        message: t('password_reset_link_expired', 'Your password reset link has expired. Please try again.'),
+        message: t(
+          'password_reset_link_expired',
+          'Your password reset link has expired. Please try again.'
+        ),
       });
       return false;
     }
@@ -51,57 +58,48 @@ export function ForgotReturn({ token }: { token: string }) {
   return (
     <FormProvider {...form}>
       <form onSubmit={form.handleSubmit(onSubmit)}>
-        <div>
-          <h1 className="text-[32px] leading-[1.15] font-[700] tracking-[-0.02em] text-start mb-4">
-            {t('forgot_password_1', 'Forgot Password')}
-          </h1>
-        </div>
         {!state ? (
           <>
-            <div className="space-y-4 text-textColor">
-              <Input
-                label="New Password"
-                translationKey="label_new_password"
-                {...form.register('password')}
-                type="password"
-                placeholder={t('label_password', 'Password')}
-              />
-              <Input
-                label="Repeat Password"
-                translationKey="label_repeat_password"
-                {...form.register('repeatPassword')}
-                type="password"
-                placeholder={t('label_repeat_password', 'Repeat Password')}
-              />
-            </div>
-            <div className="text-center mt-6">
-              <div className="w-full flex">
-                <Button type="submit" className="flex-1" loading={loading}>
-                  {t('change_password', 'Change Password')}
-                </Button>
-              </div>
-              <p className="mt-4 text-sm">
-                <Link href="/auth/login" className="underline cursor-pointer">
-                  {t('go_back_to_login', 'Go back to login')}
-                </Link>
-              </p>
-            </div>
+            <AuthHeader
+              title={t('choose_a_new_password', 'Choose a new password')}
+            />
+            <Input
+              label="New Password"
+              translationKey="label_new_password"
+              {...form.register('password')}
+              type="password"
+              autoComplete="new-password"
+              className="!h-[48px]"
+            />
+            <Input
+              label="Repeat Password"
+              translationKey="label_repeat_password"
+              {...form.register('repeatPassword')}
+              type="password"
+              autoComplete="new-password"
+              className="!h-[48px]"
+            />
+            <Button
+              type="submit"
+              className="w-full !h-[48px]"
+              loading={loading}
+            >
+              {t('change_password', 'Change Password')}
+            </Button>
           </>
         ) : (
-          <>
-            <div className="text-start mt-6">
-              {t(
-                'we_successfully_reset_your_password_you_can_now_login_with_your',
-                'We successfully reset your password. You can now login with your'
-              )}
-            </div>
-            <p className="mt-4 text-sm">
-              <Link href="/auth/login" className="underline cursor-pointer">
-                {t('go_back_to_login', 'Go back to login')}
-              </Link>
-            </p>
-          </>
+          <AuthHeader title={t('password_changed', 'Password changed')}>
+            {t(
+              'sign_in_with_new_password',
+              'You can now sign in with your new password.'
+            )}
+          </AuthHeader>
         )}
+        <p className="mt-[24px] text-center text-[14px]">
+          <Link href="/auth/login" className={authLink}>
+            {t('back_to_sign_in', 'Back to sign in')}
+          </Link>
+        </p>
       </form>
     </FormProvider>
   );

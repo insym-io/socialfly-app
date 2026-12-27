@@ -91,11 +91,11 @@ export const Plugs = () => {
   return (
     <div className="flex flex-col gap-[20px]">
       <div className="flex flex-col">
-        <h3 className="text-[20px]">{t('plugs', 'Plugs')}</h3>
+        <h3 className="text-[20px] font-[700] tracking-[-0.01em]">{t('plugs', 'Plugs')}</h3>
       </div>
       {!sortedIntegrations.length ? (
-        <div className="bg-sixth border-fifth border rounded-[4px] p-[24px] flex flex-col gap-[16px] items-start">
-          <div className="text-customColor18">
+        <div className="border-newTableBorder border rounded-[14px] p-[20px] mobile:p-[16px] flex flex-col gap-[16px] items-start">
+          <div className="text-textItemBlur">
             {t(
               'there_are_not_plugs_matching_your_channels',
               'There are not plugs matching your channels'
@@ -149,7 +149,7 @@ export const Plugs = () => {
                   {(integration.inBetweenSteps ||
                     integration.refreshNeeded) && (
                     <div className="absolute start-0 top-0 w-[36px] h-[36px] cursor-pointer">
-                      <div className="bg-red-500 w-[15px] h-[15px] rounded-full start-0 -top-[5px] absolute z-[200] text-[10px] flex justify-center items-center">
+                      <div className="bg-[#d02c20] text-white w-[15px] h-[15px] rounded-full start-0 -top-[5px] absolute z-[200] text-[10px] flex justify-center items-center">
                         !
                       </div>
                       <div className="bg-primary/60 w-[36px] h-[36px] start-0 top-0 absolute rounded-full z-[199]" />
@@ -165,7 +165,7 @@ export const Plugs = () => {
                   />
                   <SafeImage
                     src={`/icons/platforms/${integration.identifier}.png`}
-                    className="rounded-[8px] absolute z-10 bottom-[-5px] -end-[5px] border border-fifth"
+                    className="rounded-[8px] absolute z-10 bottom-[-5px] -end-[5px] border border-newTableBorder"
                     alt={integration.identifier}
                     width={18.41}
                     height={18.41}

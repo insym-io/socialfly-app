@@ -135,6 +135,12 @@ export const SettingsPopup: FC<{
           {list.map(({ tab: tabKey, label }) => (
             <button
               type="button"
+              // phones: the tabs scroll sideways, keep the open one in sight
+              ref={(el) => {
+                if (el && tabKey === tab) {
+                  el.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+                }
+              }}
               aria-pressed={tabKey === tab}
               key={tabKey}
               className={clsx(

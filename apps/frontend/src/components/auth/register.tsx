@@ -1,5 +1,9 @@
 'use client';
 
+import {
+  AuthHeader,
+  authLink,
+} from '@gitroom/frontend/components/auth/auth.header';
 import { FormProvider, SubmitHandler, useForm } from 'react-hook-form';
 import { useFetch } from '@gitroom/helpers/utils/custom.fetch';
 import Link from 'next/link';
@@ -92,7 +96,10 @@ export function Register() {
           'We could not sign you in. The sign-in may have expired or continued in another browser. Please try again.'
         )}
         <br />
-        <Link className="underline hover:text-textItemFocused" href="/auth/login">
+        <Link
+          className="underline hover:text-textItemFocused"
+          href="/auth/login"
+        >
           {t('sign_in', 'Sign In')}
         </Link>
       </div>
@@ -192,92 +199,64 @@ export function RegisterAfter({
   };
   return (
     <FormProvider {...form}>
-      <form className="flex-1 flex" onSubmit={form.handleSubmit(onSubmit)}>
-        <div className="flex flex-col flex-1">
-          <div>
-            <h1 className="text-[32px] leading-[1.15] font-[700] tracking-[-0.02em] text-start">
-              {t('sign_up', 'Sign Up')}
-            </h1>
-          </div>
-          <div className="flex flex-col text-[14px] mt-[32px]">
-            <div className="flex flex-col gap-[12px]">
-              <div className="text-textColor">
-                {!isAfterProvider && (
-                  <>
-                    <Input
-                      label="Email"
-                      translationKey="label_email"
-                      {...form.register('email')}
-                      type="email"
-                      placeholder={t('email_address', 'Email Address')}
-                    />
-                    <Input
-                      label="Password"
-                      translationKey="label_password"
-                      {...form.register('password')}
-                      autoComplete="off"
-                      type="password"
-                      placeholder={t('label_password', 'Password')}
-                    />
-                  </>
-                )}
-                <Input
-                  label="Company"
-                  translationKey="label_company"
-                  {...form.register('company')}
-                  autoComplete="off"
-                  type="text"
-                  placeholder={t('label_company', 'Company')}
-                />
-              </div>
-              <div className={clsx('text-[12px]')}>
-                {t(
-                  'by_registering_you_agree_to_our',
-                  'By registering you agree to our'
-                )}
-                &nbsp;
-                <a
-                  href={`https://socialfly.site/terms`}
-                  className="underline hover:text-textItemFocused"
-                  rel="nofollow"
-                >
-                  {t('terms_of_service', 'Terms of Service')}
-                </a>
-                &nbsp;
-                {t('and', 'and')}&nbsp;
-                <a
-                  href={`https://socialfly.site/privacy`}
-                  rel="nofollow"
-                  className="underline hover:text-textItemFocused"
-                >
-                  {t('privacy_policy', 'Privacy Policy')}
-                </a>
-                &nbsp;
-              </div>
-              <div className="text-center mt-6">
-                <div className="w-full flex">
-                  <Button
-                    type="submit"
-                    className="flex-1 rounded-[10px] !h-[48px]"
-                    loading={loading}
-                  >
-                    {t('create_account', 'Create Account')}
-                  </Button>
-                </div>
-                <p className="mt-4 text-sm">
-                  {t('already_have_an_account', 'Already Have An Account?')}
-                  &nbsp;
-                  <Link
-                    href="/auth/login"
-                    className="underline  cursor-pointer"
-                  >
-                    {t('sign_in', 'Sign In')}
-                  </Link>
-                </p>
-              </div>
-            </div>
-          </div>
-        </div>
+      <form onSubmit={form.handleSubmit(onSubmit)}>
+        <AuthHeader title={t('create_your_account', 'Create your account')} />
+        {!isAfterProvider && (
+          <>
+            <Input
+              label="Email"
+              translationKey="label_email"
+              {...form.register('email')}
+              type="email"
+              autoComplete="email"
+              className="!h-[48px]"
+            />
+            <Input
+              label="Password"
+              translationKey="label_password"
+              {...form.register('password')}
+              type="password"
+              autoComplete="new-password"
+              className="!h-[48px]"
+            />
+          </>
+        )}
+        <Input
+          label="Company"
+          translationKey="label_company"
+          {...form.register('company')}
+          type="text"
+          autoComplete="organization"
+          className="!h-[48px]"
+        />
+        <Button type="submit" className="w-full !h-[48px]" loading={loading}>
+          {t('create_account', 'Create Account')}
+        </Button>
+        <p className="mt-[14px] text-center text-[13px] leading-[1.5] text-textItemBlur text-balance">
+          {t(
+            'by_registering_you_agree_to_our',
+            'By registering you agree to our'
+          )}{' '}
+          <a
+            href="https://socialfly.site/terms"
+            className="underline hover:text-newTextColor"
+          >
+            {t('terms_of_service', 'Terms of Service')}
+          </a>{' '}
+          {t('and', 'and')}{' '}
+          <a
+            href="https://socialfly.site/privacy"
+            className="underline hover:text-newTextColor"
+          >
+            {t('privacy_policy', 'Privacy Policy')}
+          </a>
+        </p>
+        <p className="mt-[24px] text-center text-[14px] text-textItemBlur">
+          {t('have_an_account', 'Already have an account?')}{' '}
+          <Link href="/auth/login" className={authLink}>
+            {t('sign_in_1', 'Sign in')}
+          </Link>
+        </p>
       </form>
     </FormProvider>
   );

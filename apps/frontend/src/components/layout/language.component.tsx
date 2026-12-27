@@ -93,12 +93,16 @@ export const ChangeLanguageComponent = () => {
 
   return (
     <div className="relative">
-      <div className="grid grid-cols-4 gap-2">
+      <div className="grid grid-cols-3 mobile:grid-cols-2 gap-[4px]">
         {availableLanguages.map((language) => (
-          <div
+          <button
+            type="button"
+            aria-pressed={language === currentLanguage}
             className={clsx(
-              'flex items-center flex-col bg-newTableHeader hover:bg-newTableBorder p-[20px] cursor-pointer gap-2',
-              language === currentLanguage ? 'border border-textColor' : ''
+              'flex items-center h-[46px] px-[12px] gap-[12px] rounded-[10px] text-start text-[14px] transition-colors',
+              language === currentLanguage
+                ? 'bg-boxFocused text-textItemFocused font-[600]'
+                : 'hover:bg-boxHover'
             )}
             key={language}
             onClick={() => handleLanguageChange(language)}
@@ -107,15 +111,15 @@ export const ChangeLanguageComponent = () => {
               countryCode={getCountryCodeForFlag(language)}
               svg
               style={{
-                width: '1.5em',
-                height: '1.5em',
+                width: '20px',
+                height: '20px',
+                borderRadius: '50%',
+                objectFit: 'cover',
               }}
               title={language}
             />
-            <Text weight={language === currentLanguage ? 'bold' : 'normal'}>
-              {getLanguageName(language)}
-            </Text>
-          </div>
+            <span className="truncate">{getLanguageName(language)}</span>
+          </button>
         ))}
       </div>
     </div>
@@ -133,7 +137,9 @@ export const LanguageComponent = () => {
     });
   };
   return (
-    <div
+    <button
+      type="button"
+      aria-label={t('change_language', 'Change Language')}
       onClick={openModal}
       className="rounded-full overflow-hidden h-[22px] w-[22px] relative cursor-pointer"
     >
@@ -151,6 +157,6 @@ export const LanguageComponent = () => {
         }}
         title={currentLanguage}
       />
-    </div>
+    </button>
   );
 };

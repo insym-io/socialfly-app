@@ -1,5 +1,9 @@
 'use client';
 
+import {
+  SettingsList,
+  SettingsRow,
+} from '@gitroom/frontend/components/settings/settings.list';
 import React, { FC, Fragment, useCallback, useMemo, useState } from 'react';
 import { useFetch } from '@gitroom/helpers/utils/custom.fetch';
 import useSWR from 'swr';
@@ -29,7 +33,9 @@ export const Autopost: FC = () => {
   const addWebhook = useCallback(
     (data?: any) => () => {
       modal.openModal({
-        title: data ? t('edit_autopost', 'Edit Autopost') : t('add_autopost_title', 'Add Autopost'),
+        title: data
+          ? t('edit_autopost', 'Edit Autopost')
+          : t('add_autopost_title', 'Add Autopost'),
         withCloseButton: true,
         children: <AddOrEditWebhook data={data} reload={mutate} />,
       });
@@ -51,7 +57,10 @@ export const Autopost: FC = () => {
           method: 'DELETE',
         });
         mutate();
-        toaster.show(t('webhook_deleted_successfully', 'Webhook deleted successfully'), 'success');
+        toaster.show(
+          t('webhook_deleted_successfully', 'Webhook deleted successfully'),
+          'success'
+        );
       }
     },
     []
@@ -69,63 +78,34 @@ export const Autopost: FC = () => {
     [mutate]
   );
   return (
-    <div className="flex flex-col">
-      <h3 className="text-[20px]">{t('autopost', 'Autopost')}</h3>
-      <div className="text-customColor18 mt-[4px]">
-        {t(
-          'autopost_creates_drafts_from_your_rss_new_items',
-          'Autopost creates drafts from your RSS new items, review and schedule them from the calendar to publish them'
-        )}
-      </div>
-      <div className="my-[16px] mt-[16px] bg-sixth border-fifth items-center border rounded-[4px] p-[24px] flex gap-[24px]">
-        <div className="flex flex-col w-full">
-          {!!data?.length && (
-            <div className="grid grid-cols-[1fr,1fr,1fr,1fr,1fr] w-full gap-y-[10px]">
-              <div>{t('title', 'Title')}</div>
-              <div>{t('url', 'URL')}</div>
-              <div>{t('edit', 'Edit')}</div>
-              <div>{t('delete', 'Delete')}</div>
-              <div>{t('active', 'Active')}</div>
-              {data?.map((p: any) => (
-                <Fragment key={p.id}>
-                  <div className="flex flex-col justify-center">{p.title}</div>
-                  <div className="flex flex-col justify-center">{p.url}</div>
-                  <div className="flex flex-col justify-center">
-                    <div>
-                      <Button onClick={addWebhook(p)}>
-                        {t('edit', 'Edit')}
-                      </Button>
-                    </div>
-                  </div>
-                  <div className="flex flex-col justify-center">
-                    <div>
-                      <Button onClick={deleteHook(p)}>
-                        {t('delete', 'Delete')}
-                      </Button>
-                    </div>
-                  </div>
-                  <div>
-                    <Slider
-                      value={p.active ? 'on' : 'off'}
-                      onChange={changeActive(p)}
-                      fill={true}
-                    />
-                  </div>
-                </Fragment>
-              ))}
-            </div>
-          )}
-          <div>
-            <Button
-              onClick={addWebhook()}
-              className={clsx((data?.length || 0) > 0 && 'my-[16px]')}
-            >
-              {t('add_an_autopost', 'Add an autopost')}
-            </Button>
+    <SettingsList
+      title={t('autopost', 'Autopost')}
+      description={t(
+        'autopost_creates_drafts_from_your_rss_new_items',
+        'Autopost creates drafts from your RSS new items, review and schedule them from the calendar to publish them'
+      )}
+      addLabel={t('add_an_autopost', 'Add an autopost')}
+      onAdd={addWebhook()}
+      empty={t('no_autoposts_yet', 'No feeds yet.')}
+    >
+      {data?.map((p: any) => (
+        <SettingsRow
+          key={p.id}
+          title={p.title}
+          detail={p.url}
+          onEdit={addWebhook(p)}
+          onDelete={deleteHook(p)}
+        >
+          <div className="me-[8px]">
+            <Slider
+              value={p.active ? 'on' : 'off'}
+              onChange={changeActive(p)}
+              fill={true}
+            />
           </div>
-        </div>
-      </div>
-    </div>
+        </SettingsRow>
+      ))}
+    </SettingsList>
   );
 };
 const details = object().shape({
@@ -229,24 +209,27 @@ export const AddOrEditWebhook: FC<{
   });
   const callBack = useCallback(
     async (values: any) => {
-      const response = await fetch(data?.id ? `/autopost/${data?.id}` : '/autopost', {
-        method: data?.id ? 'PUT' : 'POST',
-        body: JSON.stringify({
-          ...(data?.id
-            ? {
-                id: data.id,
-              }
-            : {}),
-          ...values,
-          ...(!syncLast
-            ? {
-                lastUrl,
-              }
-            : {
-                lastUrl: '',
-              }),
-        }),
-      });
+      const response = await fetch(
+        data?.id ? `/autopost/${data?.id}` : '/autopost',
+        {
+          method: data?.id ? 'PUT' : 'POST',
+          body: JSON.stringify({
+            ...(data?.id
+              ? {
+                  id: data.id,
+                }
+              : {}),
+            ...values,
+            ...(!syncLast
+              ? {
+                  lastUrl,
+                }
+              : {
+                  lastUrl: '',
+                }),
+          }),
+        }
+      );
       if (!response.ok) {
         return;
       }
@@ -274,7 +257,10 @@ export const AddOrEditWebhook: FC<{
       ).json();
       if (!success) {
         setValid('');
-        toast.show(t('could_not_use_rss_feed', 'Could not use this RSS feed'), 'warning');
+        toast.show(
+          t('could_not_use_rss_feed', 'Could not use this RSS feed'),
+          'warning'
+        );
         return;
       }
       toast.show(t('rss_valid', 'RSS valid!'), 'success');
@@ -288,7 +274,7 @@ export const AddOrEditWebhook: FC<{
   return (
     <FormProvider {...form}>
       <form onSubmit={form.handleSubmit(callBack)}>
-        <div className="relative flex gap-[20px] flex-col flex-1 rounded-[4px] border border-customColor6 pt-0">
+        <div className="relative flex gap-[20px] flex-col flex-1 pt-0">
           <div>
             <Input
               label="Title"
@@ -336,13 +322,16 @@ export const AddOrEditWebhook: FC<{
                 <CopilotTextarea
                   disableBranding={true}
                   className={clsx(
-                    '!min-h-40 !max-h-80 p-2 overflow-x-hidden scrollbar scrollbar-thumb-[#1f5eff] bg-customColor2 outline-none mb-[16px] border-fifth border rounded-[4px]'
+                    '!min-h-40 !max-h-80 p-2 overflow-x-hidden scrollbar scrollbar-thumb-[#1f5eff] bg-newBgColorInner outline-none mb-[16px] border-newTableBorder border rounded-[10px]'
                   )}
                   value={content}
                   onChange={(e) => {
                     form.setValue('content', e.target.value);
                   }}
-                  placeholder={t('write_your_post_placeholder', 'Write your post...')}
+                  placeholder={t(
+                    'write_your_post_placeholder',
+                    'Write your post...'
+                  )}
                   autosuggestionsConfig={{
                     textareaPurpose: `Assist me in writing social media post`,
                     chatApiConfigs: {},
