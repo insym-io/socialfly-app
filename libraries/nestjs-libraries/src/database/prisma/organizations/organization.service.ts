@@ -38,6 +38,10 @@ export class OrganizationService {
     return this._organizationRepository.createMaxUser(id, name, saasName, email);
   }
 
+  isInviteUsed(id: string) {
+    return this._organizationRepository.isInviteUsed(id);
+  }
+
   addUserToOrg(
     userId: string,
     id: string,
@@ -133,6 +137,9 @@ export class OrganizationService {
         timeLimit,
         id,
       })}`;
+    if (body.sendEmail && !this._notificationsService.hasEmailProvider()) {
+      return { url, emailFailed: true };
+    }
     if (body.sendEmail) {
       const inviter = user.name
         ? `${user.name} (${user.email})`

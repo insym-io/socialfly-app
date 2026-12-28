@@ -37,7 +37,11 @@ export class AuthService {
     return isDisposableEmailDomain(domain) || !!isFakeDomain(domain);
   }
 
-  async canRegister(provider: string, email?: string) {
+  async canRegister(
+    provider: string,
+    email?: string,
+    invite?: boolean | { orgId: string; role: 'USER' | 'ADMIN'; id: string; email?: string }
+  ) {
     const allowed = (process.env.SIGNUP_ALLOWED_EMAILS || '')
       .split(',')
       .map((p) => p.trim().toLowerCase())
@@ -53,7 +57,29 @@ export class AuthService {
       return true;
     }
 
+    if (
+      email &&
+      (await this.invitedEmail(invite)) === email.toLowerCase()
+    ) {
+      return true;
+    }
+
     return (await this._organizationService.getCount()) === 0;
+  }
+
+  // The address an invitation was made for, while it can still be used
+  async invitedEmail(invite?: boolean | { orgId: string; role: 'USER' | 'ADMIN'; id: string; email?: string }) {
+    if (
+      !invite ||
+      typeof invite === 'boolean' ||
+      typeof invite.email !== 'string' ||
+      !invite.email ||
+      (await this._organizationService.isInviteUsed(invite.id))
+    ) {
+      return undefined;
+    }
+
+    return invite.email.toLowerCase();
   }
 
   async routeAuth(
@@ -61,7 +87,7 @@ export class AuthService {
     body: CreateOrgUserDto | LoginUserDto,
     ip: string,
     userAgent: string,
-    addToOrg?: boolean | { orgId: string; role: 'USER' | 'ADMIN'; id: string },
+    addToOrg?: boolean | { orgId: string; role: 'USER' | 'ADMIN'; id: string; email?: string },
     pixel?: ReturnType<TrackService['identify']>
   ) {
     if (provider === Provider.LOCAL) {
@@ -83,8 +109,12 @@ export class AuthService {
           throw new Error('Email already exists');
         }
 
-        if (!(await this.canRegister(provider, body.email))) {
-          throw new Error('Registration is disabled');
+        if (!(await this.canRegister(provider, body.email, addToOrg))) {
+          throw new Error(
+            (await this.invitedEmail(addToOrg))
+              ? 'This invitation is for another email address'
+              : 'Registration is disabled'
+          );
         }
 
         const create = await this._organizationService.createOrgAndUser(

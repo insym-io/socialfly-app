@@ -42,7 +42,7 @@ type Inputs = {
   providerToken: string;
   provider: string;
 };
-export function Register() {
+export function Register({ email }: { email?: string }) {
   const t = useT();
   const getQuery = useSearchParams();
   const fetch = useFetch();
@@ -82,7 +82,7 @@ export function Register() {
     }
   }, [provider, code]);
   if (!code && !provider) {
-    return <RegisterAfter token="" provider="LOCAL" />;
+    return <RegisterAfter token="" provider="LOCAL" email={email} />;
   }
   if (failed) {
     return (
@@ -117,9 +117,11 @@ function getHelpfulReasonForRegistrationFailure(httpCode: number) {
 export function RegisterAfter({
   token,
   provider,
+  email,
 }: {
   token: string;
   provider: string;
+  email?: string;
 }) {
   const t = useT();
   const {
@@ -147,6 +149,7 @@ export function RegisterAfter({
     defaultValues: {
       providerToken: token,
       provider: provider,
+      ...(email ? { email } : {}),
     },
   });
   const fetchData = useFetch();

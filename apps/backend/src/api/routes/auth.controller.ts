@@ -42,9 +42,15 @@ export class AuthController {
   ) {}
 
   @Get('/can-register')
-  async canRegister() {
+  async canRegister(@Req() req: Request) {
+    const email = await this._authService.invitedEmail(
+      this._authService.getOrgFromCookie(req?.cookies?.org)
+    );
     return {
-      register: await this._authService.canRegister(Provider.LOCAL as string),
+      register:
+        !!email ||
+        (await this._authService.canRegister(Provider.LOCAL as string)),
+      email,
     };
   }
 
@@ -87,6 +93,20 @@ export class AuthController {
 
       const activationRequired =
         body.provider === 'LOCAL' && this._emailService.hasProvider();
+
+      if (
+        activationRequired &&
+        typeof addedOrg !== 'boolean' &&
+        addedOrg?.organizationId
+      ) {
+        response.cookie('showorg', addedOrg.organizationId, {
+          domain: getCookieUrlFromDomain(process.env.FRONTEND_URL!),
+          ...(!process.env.NOT_SECURED
+            ? { secure: true, httpOnly: true, sameSite: 'none' }
+            : {}),
+          expires: new Date(Date.now() + 1000 * 60 * 60 * 24 * 365),
+        });
+      }
 
       if (activationRequired) {
         response.header('activate', 'true');
