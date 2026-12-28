@@ -1855,7 +1855,7 @@ index 4218faba..ed4f40b4 100644
          </h1>
        </div>
 diff --git a/apps/frontend/src/components/auth/register.tsx b/apps/frontend/src/components/auth/register.tsx
-index dd052b01..40a9660d 100644
+index 58c3ff8c..9804b1c3 100644
 --- a/apps/frontend/src/components/auth/register.tsx
 +++ b/apps/frontend/src/components/auth/register.tsx
 @@ -1,5 +1,9 @@
@@ -1868,7 +1868,7 @@ index dd052b01..40a9660d 100644
  import { FormProvider, SubmitHandler, useForm } from 'react-hook-form';
  import { useFetch } from '@gitroom/helpers/utils/custom.fetch';
  import Link from 'next/link';
-@@ -92,7 +96,10 @@ export function Register() {
+@@ -92,7 +96,10 @@ export function Register({ email }: { email?: string }) {
            'We could not sign you in. The sign-in may have expired or continued in another browser. Please try again.'
          )}
          <br />
@@ -1880,7 +1880,7 @@ index dd052b01..40a9660d 100644
            {t('sign_in', 'Sign In')}
          </Link>
        </div>
-@@ -192,92 +199,64 @@ export function RegisterAfter({
+@@ -195,92 +202,64 @@ export function RegisterAfter({
    };
    return (
      <FormProvider {...form}>
@@ -21781,7 +21781,7 @@ index 00000000..f7aa8988
 +  );
 +};
 diff --git a/apps/frontend/src/components/settings/teams.component.tsx b/apps/frontend/src/components/settings/teams.component.tsx
-index aae26ffe..840d2aa6 100644
+index d14c8929..75c0eee3 100644
 --- a/apps/frontend/src/components/settings/teams.component.tsx
 +++ b/apps/frontend/src/components/settings/teams.component.tsx
 @@ -1,5 +1,9 @@
@@ -21800,10 +21800,10 @@ index aae26ffe..840d2aa6 100644
        <form onSubmit={form.handleSubmit(submit)}>
 -        <div className="relative flex gap-[10px] flex-col flex-1 p-[16px] pt-0">
 +        <div className="relative flex gap-[10px] flex-col flex-1">
-           {sendEmail && (
-             <Input
-               label="Email"
-@@ -109,7 +113,7 @@ export const AddMember = () => {
+           <Input
+             label="Email"
+             placeholder={t('enter_email', 'Enter email')}
+@@ -107,7 +111,7 @@ export const AddMember = () => {
                </option>
              ))}
            </Select>
@@ -21812,7 +21812,7 @@ index aae26ffe..840d2aa6 100644
              <div>
                <Checkbox name="sendEmail" />
              </div>
-@@ -118,7 +122,9 @@ export const AddMember = () => {
+@@ -116,7 +120,9 @@ export const AddMember = () => {
              </div>
            </div>
            <Button type="submit" className="mt-[18px]">
@@ -21823,7 +21823,7 @@ index aae26ffe..840d2aa6 100644
            </Button>
          </div>
        </form>
-@@ -223,7 +229,10 @@ export const TeamsComponent = () => {
+@@ -221,7 +227,10 @@ export const TeamsComponent = () => {
        async () => {
          if (
            !(await deleteDialog(
@@ -21835,7 +21835,7 @@ index aae26ffe..840d2aa6 100644
            ))
          ) {
            return;
-@@ -237,80 +246,47 @@ export const TeamsComponent = () => {
+@@ -235,80 +244,47 @@ export const TeamsComponent = () => {
    );
  
    return (

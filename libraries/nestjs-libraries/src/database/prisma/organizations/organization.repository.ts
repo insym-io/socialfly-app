@@ -411,6 +411,13 @@ export class OrganizationRepository {
     });
   }
 
+  async isInviteUsed(id: string) {
+    return !!(await this._user.model.user.findFirst({
+      where: { inviteId: id },
+      select: { id: true },
+    }));
+  }
+
   async addUserToOrg(
     userId: string,
     id: string,

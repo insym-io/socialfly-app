@@ -354,6 +354,120 @@ edit(Path("apps/backend/src/services/auth/auth.service.ts"),
      ("        if (!(await this.canRegister(provider))) {\n          throw new Error('Registration is disabled');\n        }\n\n        const create = await this._organizationService.createOrgAndUser(\n          body,",
       "        if (!(await this.canRegister(provider, body.email))) {\n          throw new Error('Registration is disabled');\n        }\n\n        const create = await this._organizationService.createOrgAndUser(\n          body,"))
 
+# ---------------------------------------------------------------- invitations
+# While sign-up is closed, an unused and unexpired team invitation lets the one address it names open an account.
+# So every invitation names an address, also when its link is copied, and without an email service the link is
+# copied instead of a message that is never sent.
+AUTH = Path("apps/backend/src/services/auth/auth.service.ts")
+INVITE = "boolean | { orgId: string; role: 'USER' | 'ADMIN'; id: string; email?: string }"
+edit(AUTH,
+     ("async canRegister(provider: string, email?: string) {\n",
+      f"async canRegister(\n    provider: string,\n    email?: string,\n    invite?: {INVITE}\n  ) {{\n"),
+     ("    return (await this._organizationService.getCount()) === 0;\n  }\n",
+      """    if (
+      email &&
+      (await this.invitedEmail(invite)) === email.toLowerCase()
+    ) {
+      return true;
+    }
+
+    return (await this._organizationService.getCount()) === 0;
+  }
+
+  // The address an invitation was made for, while it can still be used
+  async invitedEmail(invite?: %s) {
+    if (
+      !invite ||
+      typeof invite === 'boolean' ||
+      typeof invite.email !== 'string' ||
+      !invite.email ||
+      (await this._organizationService.isInviteUsed(invite.id))
+    ) {
+      return undefined;
+    }
+
+    return invite.email.toLowerCase();
+  }
+""" % INVITE),
+     ("    addToOrg?: boolean | { orgId: string; role: 'USER' | 'ADMIN'; id: string },\n    pixel?",
+      f"    addToOrg?: {INVITE},\n    pixel?"),
+     ("        if (!(await this.canRegister(provider, body.email))) {\n          throw new Error('Registration is disabled');\n",
+      "        if (!(await this.canRegister(provider, body.email, addToOrg))) {\n          throw new Error(\n"
+      "            (await this.invitedEmail(addToOrg))\n              ? 'This invitation is for another email address'\n"
+      "              : 'Registration is disabled'\n          );\n"))
+edit(Path("apps/backend/src/api/routes/auth.controller.ts"),
+     ("  async canRegister() {\n    return {\n      register: await this._authService.canRegister(Provider.LOCAL as string),\n    };\n",
+      """  async canRegister(@Req() req: Request) {
+    const email = await this._authService.invitedEmail(
+      this._authService.getOrgFromCookie(req?.cookies?.org)
+    );
+    return {
+      register:
+        !!email ||
+        (await this._authService.canRegister(Provider.LOCAL as string)),
+      email,
+    };
+"""),
+     # an invited person who first confirms the address by email still arrives in the workspace that invited them
+     ("      if (activationRequired) {\n",
+      """      if (
+        activationRequired &&
+        typeof addedOrg !== 'boolean' &&
+        addedOrg?.organizationId
+      ) {
+        response.cookie('showorg', addedOrg.organizationId, {
+          domain: getCookieUrlFromDomain(process.env.FRONTEND_URL!),
+          ...(!process.env.NOT_SECURED
+            ? { secure: true, httpOnly: true, sameSite: 'none' }
+            : {}),
+          expires: new Date(Date.now() + 1000 * 60 * 60 * 24 * 365),
+        });
+      }
+
+      if (activationRequired) {
+"""))
+ORGS = NEST / "database/prisma/organizations"
+edit(ORGS / "organization.repository.ts",
+     ("  async addUserToOrg(\n",
+      """  async isInviteUsed(id: string) {
+    return !!(await this._user.model.user.findFirst({
+      where: { inviteId: id },
+      select: { id: true },
+    }));
+  }
+
+  async addUserToOrg(
+"""))
+edit(ORGS / "organization.service.ts",
+     ("  addUserToOrg(\n", "  isInviteUsed(id: string) {\n    return this._organizationRepository.isInviteUsed(id);\n  }\n\n  addUserToOrg(\n"),
+     ("    if (body.sendEmail) {\n      const inviter",
+      "    if (body.sendEmail && !this._notificationsService.hasEmailProvider()) {\n      return { url, emailFailed: true };\n    }\n"
+      "    if (body.sendEmail) {\n      const inviter"))
+edit(NEST / "dtos/settings/add.team.member.dto.ts",
+     ("  @ValidateIf((o) => o.sendEmail)\n", ""), ("  IsString,\n  ValidateIf,\n", "  IsString,\n"))
+cut(UI / "settings/teams.component.tsx",
+    r"          \{sendEmail && \(\n            <Input\n              label=\"Email\"\n(.*?)            />\n          \)\}\n",
+    "          <Input\n            label=\"Email\"\n            placeholder={t('enter_email', 'Enter email')}\n            name=\"email\"\n          />\n")
+edit(WEB / "src/app/(app)/auth/page.tsx",
+     ("import Link from 'next/link';\n", "import Link from 'next/link';\nimport { cookies } from 'next/headers';\n"),
+     ("    const canRegister = (\n      await (await internalFetch('/auth/can-register')).json()\n    ).register;\n",
+      """    const invite = (await cookies()).get('org')?.value;
+    const { register: canRegister, email } = await (
+      await internalFetch('/auth/can-register', {
+        ...(invite
+          ? { headers: { cookie: `org=${encodeURIComponent(invite)}` } }
+          : {}),
+      })
+    ).json();
+"""),
+     ("      );\n    }\n  }\n  return <Register />;", "      );\n    }\n    return <Register email={email} />;\n  }\n  return <Register />;"))
+edit(UI / "auth/register.tsx",
+     ("export function Register() {\n", "export function Register({ email }: { email?: string }) {\n"),
+     ("    return <RegisterAfter token=\"\" provider=\"LOCAL\" />;\n", "    return <RegisterAfter token=\"\" provider=\"LOCAL\" email={email} />;\n"),
+     ("export function RegisterAfter({\n  token,\n  provider,\n}: {\n  token: string;\n  provider: string;\n",
+      "export function RegisterAfter({\n  token,\n  provider,\n  email,\n}: {\n  token: string;\n  provider: string;\n  email?: string;\n"),
+     ("      provider: provider,\n    },\n", "      provider: provider,\n      ...(email ? { email } : {}),\n    },\n"))
+
 # ---------------------------------------------------------------- comments on Facebook posts
 # Meta ties the first comment (pages_manage_engagement) to pages_read_user_content. We ask for it and use it
 # for one thing: how many comments a published post has. No comment text or author is read or kept.
